@@ -1,0 +1,41 @@
+import { test, expect } from "@playwright/test";
+import path from "node:path";
+test("entry, explicit demo, responsive navigation and session-only edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "个人研究工作区" }),
+  ).toBeVisible();
+  if (process.env.FIELDWORK_SCREENSHOTS)
+    await page.screenshot({
+      path: path.join(process.env.FIELDWORK_SCREENSHOTS, "01-entry.png"),
+    });
+  await page.getByRole("button", { name: "体验 Demo" }).click();
+  await expect(page.getByText("Demo data", { exact: true })).toBeVisible();
+  if (process.env.FIELDWORK_SCREENSHOTS)
+    await page.screenshot({
+      path: path.join(process.env.FIELDWORK_SCREENSHOTS, "02-demo.png"),
+      fullPage: true,
+    });
+  await page.getByRole("button", { name: "New task", exact: true }).click();
+  await page.getByLabel("Task title").fill("Phase 2A review");
+  await page.getByRole("button", { name: "Create task", exact: true }).click();
+  await expect(page.getByText("Phase 2A review")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Open navigation").click();
+  await page.locator("nav").getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Interface language").selectOption("zh");
+  await expect(
+    page.getByRole("heading", { name: "设置", exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.getByRole("button", { name: "退出演示" }).click();
+  await expect(
+    page.getByRole("heading", { name: "个人研究工作区" }),
+  ).toBeVisible();
+});

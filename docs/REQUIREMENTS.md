@@ -2,6 +2,8 @@
 
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
 
+The Phase 1 table below records the initial delivery plan. The approved revision brings authentication, persistence, RLS and backup into 2A. Complete project/task and calendar editing follows in 2B. The [current roadmap](ROADMAP.md) defines the phase gates.
+
 | Area | Required behaviour and acceptance example | Delivery |
 |---|---|---|
 | Today | Show agenda, time blocks, three open priorities, deadlines and completion. Completing a task updates the relevant summaries. | Sample implemented in 1, live data in 2–3 |
@@ -17,4 +19,3 @@ The owner plans experiments, simulations, papers, teaching and personal activiti
 | Portability | Responsive bilingual UI, dark/light themes, configurable category colours, JSON backup and restore, task CSV, calendar ICS, offline reads of previously synced data. | Prototype themes in 1, exports in 2–4, PWA/offline in 6 |
 
 Each phase delivers a working version, a test record, verification steps and limitations. Account approval, paid services and external actions have separate gates in the roadmap.
-

@@ -24,3 +24,4 @@ data/
 playwright-report/
 test-results/
 
+fieldwork-backup-*.json

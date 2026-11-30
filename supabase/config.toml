@@ -1,0 +1,15 @@
+project_id = "fieldwork-qa"
+[api]
+port = 55431
+schemas = ["public"]
+[db]
+port = 55432
+shadow_port = 55430
+major_version = 17
+[auth]
+site_url = "http://127.0.0.1:3137"
+enable_signup = true
+[auth.email]
+enable_confirmations = false
+[analytics]
+enabled = false

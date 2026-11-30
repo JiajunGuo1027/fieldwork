@@ -1,13 +1,13 @@
 # Delivery and authorisation
 
-| Phase | Working version and exit check | Owner action |
-|---|---|---|
-| 1 · Prototype | Local dashboard with labelled fixtures, reviewable architecture, schema and seven views. Exercise the README walkthrough. | Review navigation, hierarchy, date semantics and scope before starting Phase 2. |
-| 2 · Core planner | Persistent local project/milestone/task/subtask editing, dependencies, task fields, deadline tracking, daily/weekly/monthly planning, drag and form rescheduling. Verify records survive restart and exports round-trip. | Approve Phase 2 after prototype review. |
-| 3 · Private cloud | Supabase Auth, migrations, RLS and two-device reconciliation. Deliver private deployment and test two-account isolation and recovery. | Select GitHub owner/private repository, Supabase organisation/region, allowed account and sign-in method. Approve Vercel project, repository access, hosting region and deployment access. |
-| 4 · Calendar | Google-authoritative events, native reminders, incremental sync, recurrence and deletion recovery. Test a change made in Apple Calendar on a user-selected test calendar. | Register/approve OAuth client, select calendars, approve minimum read/write scopes, enable calendar notifications on devices. Confirm individual external meeting changes. |
-| 5 · Email and AI | Read-only Gmail/Graph ingestion or manual import, duplicate prevention, evidence-based review, planning proposals and conflict checks. Test hostile email text, retries and disabled AI. | Select account/folders and data retention. Grant delegated read consent and obtain HKU tenant admin approval if required. Select AI route, allowed data, usage budget and provider before implementation. |
-| 6 · Mobile and reliability | Installable PWA, offline reads, recovery, advanced research views and configurable colours. Test on Windows, macOS and iPhone, including reconnection across networks. | Approve device testing and any future change in hosted services. |
+| 阶段 | 范围与验收 |
+|---|---|
+| 1 · 已验收 | 交互原型、需求与方案，Git 基线 a395af3。 |
+| 2A · 当前 | 私有 Git 基础、Supabase 持久化、Auth 会话、所有者隔离、迁移与备份。完成真实双账户、刷新与重登录验证后提交用户验收。状态见 [验收记录](PHASE_2A.md)。 |
+| 2B · 等待 2A 验收 | 项目→里程碑→任务→子任务编辑、归档、排序、任务依赖与循环检测、笔记/实验/文献、预计与实际耗时、每周目标、未排程清单、四种任务状态。日周月视图、全天、拖动/调整时长、一任务多时间块、提醒与重复规则。提供桌面和移动端可重复测试。 |
+| 3 · 部署与跨设备 | 私有部署、跨设备联测、网络可达性与恢复演练。Vercel 审核期间可评估 Netlify。 |
+| 4 · Google Calendar | 单独授权 OAuth、事件双向同步、原生提醒、冲突与手改保护。 |
+| 5 · Email / AI | 先人工导入和审核，再按账户权限实现只读邮箱及可选模型服务。 |
+| 6 · 移动与可靠性 | PWA、离线读取、设备和跨区域验证。 |
 
-At every gate record the release, checks run, failures, known gaps and reproduction instructions. Explicit approval precedes purchases of domains, servers, subscriptions or API credits. Mail sending and deletion are outside the requested read/extraction integration and require separate approval.
-
+域名、付费服务和 API 额度由所有者另行批准。真实邮箱及外部会议操作不属于 2A。

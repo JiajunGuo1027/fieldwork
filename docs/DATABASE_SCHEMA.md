@@ -1,6 +1,15 @@
-# Proposed PostgreSQL schema
+# Database schema
 
-Logical design for review. SQL migrations and isolation tests belong to Phase 3. All user-facing rows have an owner UUID referencing auth.users, creation and modification timestamps (timestamptz), and a UUID primary key unless stated otherwise. Mutable rows have a revision counter for optimistic updates. All foreign keys between owned rows include owner_id. Add unique (owner_id, id) keys to support these constraints.
+## Phase 2A implemented schema
+
+The ordered SQL files under `supabase/migrations/` are the executable source of truth. The first migration creates projects, tasks, scheduled_blocks, suggestions and preferences with private composite keys, owner-scoped foreign keys and authenticated RLS. It provides the task update timestamp, version 1 JSON snapshot and transactional suggestion review. The second migration adds transactional restore and restricts RPC grants. Run both before enabling users.
+
+Tasks use a nullable date, independent priority and status. Execution times belong to scheduled_blocks, which can reference the same task repeatedly. Timestamps are instants, displayed in Hong Kong time. Recurrence and reminder fields reserve the data model for 2B. Future migrations will introduce exclusive all-day civil date ranges, milestones, dependencies, notes and resource links. JSON restore supports version 1; introduce an explicit converter when changing the format. See [backup and restore](PHASE_2A.md).
+
+## Later design targets
+
+
+The following design describes planned extensions. Only the objects named in the 2A migrations currently exist. All user-facing rows have an owner UUID referencing auth.users, creation and modification timestamps (timestamptz), and a UUID primary key unless stated otherwise. Mutable rows have a revision counter for optimistic updates. All foreign keys between owned rows include owner_id. Add unique (owner_id, id) keys to support these constraints.
 
 | Table | Principal columns and relationships |
 |---|---|
@@ -33,4 +42,3 @@ Logical design for review. SQL migrations and isolation tests belong to Phase 3.
 Enable RLS before granting browser access. For authenticated rows, use owner_id = (select auth.uid()) in both USING and WITH CHECK policies. Composite foreign keys prevent referencing another owner even if a UUID is guessed. Deny anonymous access. Revoke browser roles from worker tables, credentials and cursor data. Derive ownership server-side for imports and background work.
 
 Run migrations against a disposable database before connecting real accounts. Test anonymous reads, two distinct users, cross-owner insert/update/link attempts, cyclic moves, concurrent acceptance, stale revisions, deleted remote events, overdue local dates near midnight, recurring exceptions and all-day ranges. Export only the authenticated owner's records. Use versioned JSON for backups, escaped CSV for task lists and ICS with stable UIDs for calendar interchange. Verify a restore into an empty database before enabling backup in production.
-

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 · Phase 2A review candidate
+
+- Recorded the approved Phase 1 Git baseline. Added Supabase Auth and five owner-scoped PostgreSQL tables, migrations, JSON backup and transactional restore.
+- Connected the existing dashboard to authenticated records. Added opt-in Demo, Hong Kong current date, derived totals and stable priority order.
+- Added isolated PostgreSQL, Auth integration and browser suites. See [test evidence, remaining Auth gate and screenshots](PHASE_2A.md).
+
 ## 0.1.0 · 30 November 2026 · Phase 1 review
 
 - Established the Next.js/React/TypeScript project and locked dependencies. Added Tailwind, responsive navigation, light/dark themes and English/Chinese interface controls.
@@ -7,4 +13,3 @@
 - Documented acceptance criteria, schema, ownership, sync/conflict handling, AI options, authorisations and six release gates.
 - Verified the production build, typecheck, local HTTP response and representative desktop interactions. See README for observations and the verification walkthrough.
 - Durable editing, cloud services, live OAuth, production deployment and PWA features are scheduled for later phases.
-

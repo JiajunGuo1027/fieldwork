@@ -1,6 +1,12 @@
 # Architecture and decisions
 
-## Phase 1 runtime
+## Current Phase 2A runtime
+
+Next prerenders the entry point. The browser SDK authenticates the existing email/password account, refreshes the session and queries PostgREST using the user JWT. PostgreSQL authorises each request through authenticated-only RLS and enforces ownership on references. No server-role credential or provider token is needed by this application. The account boundary unmounts private state at logout or user change. Demo uses its own in-memory snapshot.
+
+The deployment build is standard Next.js; platform evaluation, current limitations and the test boundary are recorded in [Phase 2A](PHASE_2A.md). Realtime reconciliation and provider workers below are future design. The full-workspace snapshot matches a single researcher's current data scale; measure payload size before adding pagination for large archives.
+
+## Phase 1 runtime (historical)
 
 Next.js App Router serves a prerendered dashboard and React handles local interactions. The seven views share one client-side state so accepting a suggestion or completing a priority updates other views immediately. The project uses TypeScript, Tailwind CSS and Lucide. Native dialog, input and select elements provide the initial controls. The shadcn/ui component layer is deferred until shared production editing forms are built. There are no external font, image or runtime API dependencies. A fixed fixture date keeps acceptance tests reproducible.
 
@@ -30,4 +36,3 @@ Consume change notifications as prompts to fetch incremental updates. Renew chan
 3. **Independent server pipeline.** Start with structured manual import or deterministic parsing. For background extraction, obtain Gmail/Microsoft delegated read permission, validate reply fields and present evidence for review. Optional model calls are separately metered by model, input and output. Estimate monthly message volume × tokens per message at the chosen rates, agree a spending cap, then request approval before activating billing. Hosting quotas and job execution costs must also be checked. [Billing separation](https://help.openai.com/en/articles/9039756) · [API pricing](https://openai.com/api/pricing/)
 
 Provider content never becomes tool instructions. Render evidence as text, validate allowed fields, limit size, and require a user decision before creating tasks. Exclude raw message bodies, attachments and credentials from logs. Refresh tokens live in an encrypted, server-only store with a rotation and revocation path. Public client configuration may contain only intended publishable values. A service-role key must never reach the browser.
-
