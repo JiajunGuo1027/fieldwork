@@ -1,0 +1,20 @@
+# Requirements and acceptance criteria
+
+The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
+
+| Area | Required behaviour and acceptance example | Delivery |
+|---|---|---|
+| Today | Show agenda, time blocks, three open priorities, deadlines and completion. Completing a task updates the relevant summaries. | Sample implemented in 1, live data in 2–3 |
+| Research | Project → milestone → task → subtask. Create, edit, move, reorder and archive items. Show objectives, descriptions, notes, links, dependencies and effort. Moving a parent preserves valid descendants. | Sample detail in 1, editing in 2 |
+| Tasks | Store title, description, project, milestone, parent, priority P0–P3, Not Started/In Progress/Waiting/Completed, deadlines, estimates, scheduled work, dependencies, reminders, notes, links, source and timestamps. | Completion and creation demo in 1, full record in 2 |
+| Calendar | Day, week and month views with create, edit, delete, drag and reschedule. Support categories, all-day dates, start/end times, recurrence and optional reminders. A deadline alone creates no event. | Day preview in 1, local planner in 2, Google in 4 |
+| Deadlines | Distinguish overdue, today, upcoming and completed. Show priority, remaining calendar days and completion. | Sample tracker in 1, full filters in 2 |
+| Inbox | Retain sender, source reference, brief evidence, suggested action, priority and deadline. Accept, edit, merge or dismiss. Replaying the same thread action creates at most one task. Provide manual import and review. | Sample accept/dismiss in 1, ingestion in 5 |
+| Planning | Daily/weekly priority proposals, time blocks, conflict checks and follow-ups require review. Core planning works with AI disabled. | Manual in 2, assisted in 5 |
+| Calendar interoperability | Google owns event data. Edits via Apple Calendar using the same Google account round-trip. Test creation, edit, deletion and recurring exceptions on both clients. | 4 |
+| Reminders | Support none, at start, 10/30/60/1440 minutes and custom provider-supported offsets. Use native calendar notifications and display unsupported intervals before saving. | 4 |
+| Privacy | Single-owner authentication, owner-scoped RLS, server-side secrets and least-privilege OAuth. Mail text is inert. Sending/deleting mail and changing external meetings require approval. | Design in 1, enforce before each integration |
+| Portability | Responsive bilingual UI, dark/light themes, configurable category colours, JSON backup and restore, task CSV, calendar ICS, offline reads of previously synced data. | Prototype themes in 1, exports in 2–4, PWA/offline in 6 |
+
+Each phase delivers a working version, a test record, verification steps and limitations. Account approval, paid services and external actions have separate gates in the roadmap.
+
