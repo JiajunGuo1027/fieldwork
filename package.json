@@ -9,7 +9,8 @@
     "check": "tsc --noEmit",
     "test": "node --test tests/postgres.test.mjs tests/priority.test.ts",
     "test:auth": "node --test tests/local-auth.test.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:cloud": "playwright test --config tests/cloud.config.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

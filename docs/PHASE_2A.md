@@ -2,6 +2,42 @@
 
 Phase 1 已验收，基线提交为 `a395af3`。开发分支为 `codex/phase-2a`。本机已实现 Supabase 数据路径，真实 Auth 双账户联测和用户云项目启用仍待验证。Phase 2B 等待独立验收。
 
+## 最终验收记录（2026-11-30）
+
+**结论：待验收。** 已认可的 2A 应用提交为 `99d4a7a`，包含 Phase 1 提交历史。本次只调整验收脚本和说明。
+
+| 验收项 | 本轮实测或阻塞点 |
+|---|---|
+| Git | 检查时有两个已有提交、零远端。待本人指定空的私有仓库并完成 GitHub 授权。远端验收需核对分支 tip 与本机 SHA 一致，且 Phase 1、2A 提交均为其祖先。 |
+| 凭据 | 检查已有全部可达提交的 58 个不同文件对象及暂存区。常见私钥、令牌、带密码连接串及环境赋值扫描只命中空模板和测试代码动态生成的随机密码。未发现真实凭据。已验证本地 QA 配置、个人配置和备份命中忽略规则。模式扫描不能识别所有任意字符串。 |
+| 本机测试 | 本轮 `pnpm test` 的 5 项数据库、隔离、恢复及日期测试通过。新增云端验收用例通过 TypeScript 检查。空 QA 配置在网络调用前被拒绝。 |
+| 真实服务 | Docker 版本检查无法连接 Linux 引擎命名管道。当前没有独立 Cloud QA 项目配置或两名已确认的测试用户。本轮未执行真实登录、云端 CRUD、浏览器刷新、重新登录及云端备份恢复，均待记录。 |
+
+### 环境选择
+
+优先创建 **fieldwork-qa**。它使用独立 PostgreSQL、Auth 用户池、URL 和 publishable key，只放合成数据。另一个项目 **fieldwork-personal** 在 QA 通过后启用，专用于个人科研记录。两者使用相同的版本化迁移。测试配置放在被 Git 忽略的 `.env.fieldwork-qa`；日常运行的公开客户端配置放在 `.env.local`。每次 CLI link 或迁移前在控制台核对项目标识，个人项目不运行测试。
+
+Docker 路线已有固定在回环端口的测试，不占用 Cloud 项目额度，但需要可运行的 Linux 引擎。独立 Cloud 路线能实测托管 Auth、网络、PostgREST 和 RLS，也需要空闲的免费名额。官方免费项目上限为两个，跨本人作为 Owner 或 Administrator 的组织合计；实际可用名额请以本人控制台为准。名额不足时保留现有数据，改用 Docker 或先只启用 QA。[免费项目规则](https://supabase.com/docs/guides/platform/billing-on-supabase)
+
+### 本人授权与独立云端测试
+
+1. 在 [GitHub 新建仓库](https://github.com/new) 选择自己的 Owner、填写名称、选择 **Private**，保留空仓库。将无凭据的 HTTPS 地址提供给协作者。连接、推送和远端核对在确认目标后执行。Git 的登录授权在本机浏览器或凭据管理器完成。
+2. 在 [Supabase 控制台](https://supabase.com/dashboard) 选择 **Free** 组织并新建 **fieldwork-qa**。数据库密码存入自己的密码管理器。确认这是无个人记录的专用测试项目。在 Connect / Settings 中找到 Project URL、Project Reference 和 publishable key。新建的本地 QA 文件已预填字段名；新检出时按下表创建同名文件。
+3. 在该项目启用 Email 登录，关闭公开注册。在 Authentication → Users → Add user → Create new user 创建 `fieldwork-qa-a@example.test`、`fieldwork-qa-b@example.test`，分别设置随机密码并勾选 Auto Confirm。选创建用户即可，无需寄邀请邮件。测试使用普通用户权限。
+4. 在**本机编辑器**填写下表，密码只用于这两个测试用户。含特殊字符的值可按 dotenv 语法加引号。修改前用 `git check-ignore .env.fieldwork-qa` 核对文件已被排除。浏览器包中只出现测试项目的 URL 与公开 key。请勿填入管理员 key、数据库密码或 GitHub token。
+
+| 本地 QA 变量 | 填写内容 |
+|---|---|
+| FIELDWORK_QA_PROJECT_REF | 本人核对过的 fieldwork-qa 项目标识 |
+| FIELDWORK_QA_URL | 该项目的 https://项目标识.supabase.co |
+| FIELDWORK_QA_PUBLIC_KEY | 该项目以 sb_publishable_ 开头的公开客户端 key |
+| FIELDWORK_QA_EMAIL_A / FIELDWORK_QA_PASSWORD_A | 第一个已确认 QA 用户与密码 |
+| FIELDWORK_QA_EMAIL_B / FIELDWORK_QA_PASSWORD_B | 第二个已确认 QA 用户与密码 |
+
+5. 登录 Supabase CLI 并按下文的 link、db push --dry-run、db push 顺序，仅向已核对的 QA 项目应用两份迁移。然后执行 `pnpm test:cloud`。该命令启动独立的 3141 回环开发服务器，显式指定 QA URL 和公开 key，浏览器只允许请求此服务器与指定 QA origin。无须覆盖日常账户配置或现有预览。
+6. 用例先检查两个身份不同、两者业务记录为空且偏好为默认值。A 创建关联项目、任务、时段、建议和偏好，修改任务，验证 B 无法跨账户读取、修改、删除或关联。浏览器用 A 登录、完成任务、刷新、重新登录、下载实际 JSON，再用 B 上传恢复，比较五类快照并验证非空恢复遭拒。删除只针对本次生成的 UUID 和指定所有者，随后再次登录验证删除持久性及另一账户的副本完整性。成功后仅清理本次合成记录，留下测试身份。若中途失败，保留现场供诊断，不整库清空。
+7. 真实运行后在本节补充远端提交 SHA、QA 测试时间、用例结果及遗留项。仓库连接、真实数据隔离和恢复全部通过，再出最终验收结论。个人项目单独配置在后，不参与这些写入或删除。
+
 ## 当前行为
 
 打开应用后进入账户入口，配置 Supabase 后可用已有邮箱和密码登录。SDK 在当前浏览器持久化会话、刷新令牌，应用按登录用户重新挂载工作区；退出后清除当前会话。页面读取一次由数据库生成的一致快照，每次成功写入后重新读取。页面报告保存错误，重新读取可确认服务端实际状态。再次打开或登录会重新取数。其他设备在刷新后读取最新数据，本版未启用实时推送。
