@@ -166,6 +166,29 @@ export default function ResearchManager({
   async function action(d: Draft, op: "archive" | "delete" | "complete") {
     const { kind, row } = d;
     setNotice("");
+    const hasTimeBlocks =
+      kind === "tasks" && data.blocks.some((b) => b.task_id === row.id);
+    if (
+      hasTimeBlocks &&
+      op === "archive" &&
+      !row.archived_at &&
+      !confirm(
+        l(
+          "Archive this task and keep its linked calendar blocks?",
+          "归档此任务并保留其关联日程？",
+        ),
+      )
+    )
+      return;
+    if (hasTimeBlocks && op === "delete") {
+      setNotice(
+        l(
+          "Calendar blocks still reference this task. Archive it to preserve its history, or unlink those blocks before deleting.",
+          "日程仍关联此任务。可归档任务保留历史，或先解除时间块关联再删除。",
+        ),
+      );
+      return;
+    }
     if (op === "delete") {
       const linked =
         kind === "projects"
@@ -175,7 +198,6 @@ export default function ResearchManager({
           : kind === "milestones"
             ? data.tasks.some((t) => t.milestone_id === row.id)
             : data.tasks.some((t) => t.parent_id === row.id) ||
-              data.blocks.some((b) => b.task_id === row.id) ||
               data.suggestions.some((s) => s.task_id === row.id);
       if (linked) {
         setNotice(

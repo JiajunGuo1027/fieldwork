@@ -1,5 +1,13 @@
 # Architecture and decisions
 
+## Phase 2B.2 calendar and scheduling
+
+The Calendar route inside the existing dashboard loads FullCalendar Standard on demand. Its time grid, month grid, external drag and resize interactions use the React adapter, Luxon and Asia/Hong_Kong. Pointer gestures and the mobile editor share one save path. Calendar events and the Today agenda expand the same series and exceptions. Deadlines are rendered as read-only date markers and never enter the duration calculation.
+
+`lib/calendar.ts` expands basic RRULEs in Hong Kong wall time, applies occurrence overrides, totals linked time and evaluates proposed changes against the loaded workspace. An event keeps a stable task ID. A stale revision blocks a conflicting edit to the same event. A single invoker-rights database RPC updates a block or its occurrence exception; the client reloads the workspace after success. Demo uses the same occurrence and accounting logic with an in-memory reducer. Reminder and external-sync fields are persisted for a later integration.
+
+FullCalendar Standard supplies the required views under MIT. The checked-in lockfile pins the v6 React adapter and standard plugins to 6.1.22. The application does not require a platform-specific scheduling backend. [FullCalendar licensing](https://fullcalendar.io/license)
+
 ## Phase 2B.1 research management
 
 Research and Tasks use one owner-scoped workspace snapshot. `app/research-manager.tsx` renders an expandable tree or a filterable list. Both open `app/research-editor.tsx` with the same database identity. Today and Deadlines derive their rows from the same snapshot after each successful write. `lib/research.ts` supplies effective archive visibility, active-leaf progress, task ordering and status grouping for a future board. The reusable `TaskSummary` component takes a task record, prerequisites and an open-details callback.

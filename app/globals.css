@@ -1059,3 +1059,244 @@ button:disabled {
 .leafProgress progress::-webkit-progress-value {
   background: var(--accent);
 }
+
+.calendarSpace {
+  min-width: 0;
+}
+.calendarTools,
+.calNav,
+.calendarCommands,
+.calActions,
+.calColor,
+.planTaskHead,
+.calCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.calendarTools {
+  justify-content: space-between;
+}
+.calNav h2 {
+  margin: 0 3px;
+  font-size: 1.12rem;
+}
+.calNav button,
+.calendarCommands button:not(.primary),
+.calSwitch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: var(--card);
+  cursor: pointer;
+}
+.calNav svg {
+  width: 16px;
+}
+.calSwitch {
+  display: flex;
+  gap: 3px;
+}
+.calSwitch button[aria-pressed="true"],
+.calendarCommands button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+}
+.calendarCommands {
+  margin: 12px 0;
+}
+.calendarCommands small,
+.calStatus,
+.schedulingPanel small,
+.planTask dl {
+  color: var(--muted);
+}
+.calendarLayout {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+.calendarLayout.withPanel {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 25%);
+}
+.calendarGrid,
+.schedulingPanel {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.calendarGrid .fc {
+  font-size: 0.8rem;
+  --fc-border-color: var(--line);
+  --fc-page-bg-color: var(--card);
+  --fc-today-bg-color: color-mix(in srgb, var(--active) 50%, transparent);
+  --fc-non-business-color: color-mix(in srgb, var(--line) 26%, transparent);
+  --fc-now-indicator-color: #c35855;
+}
+.calendarGrid .fc a {
+  color: inherit;
+}
+.calendarGrid .fc-timegrid-slot {
+  height: 1.55rem;
+}
+.calendarGrid .fc-daygrid-event,
+.calendarGrid .fc-timegrid-event {
+  cursor: pointer;
+}
+.calendarGrid .fc .calendarDeadline {
+  background: var(--active);
+  color: var(--accent);
+  border: 0;
+  border-left: 3px solid currentColor;
+}
+.calendarGrid .fc .pastDue {
+  color: #a54142;
+  background: #f7e3e3;
+}
+.calendarGrid .calendarDeadline .fc-event-main {
+  color: inherit;
+}
+.schedulingPanel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.schedulingPanel h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.schedulingPanel input,
+.schedulingPanel select,
+.calendarDialog textarea,
+.calendarDialog input,
+.calendarDialog select {
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
+  font: inherit;
+}
+.planFilters,
+.calPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.schedulingPanel .calCheck,
+.calendarDialog .calCheck {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+.calCheck input {
+  width: auto;
+}
+.planTask {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.planTaskHead {
+  flex-wrap: nowrap;
+}
+.planTaskHead strong {
+  flex: 1;
+}
+.planTaskGrip {
+  cursor: grab;
+  touch-action: none;
+}
+.planTask dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 9px 0;
+  font-size: 0.75rem;
+}
+.planTask dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.planTask .secondary {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+}
+.calendarDialog {
+  width: min(540px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+}
+.calendarDialog form {
+  display: grid;
+  gap: 9px;
+}
+.calendarDialog label {
+  margin: 0;
+}
+.calendarDialog input[type="color"] {
+  height: 32px;
+  padding: 2px;
+}
+.calendarDialog .calActions {
+  justify-content: space-between;
+}
+.categoryForm {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 10px;
+}
+@media (max-width: 1000px) {
+  .calendarLayout.withPanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedulingPanel {
+    grid-row: 1;
+  }
+}
+@media (max-width: 760px) {
+  .calendarGrid {
+    padding: 5px;
+  }
+  .calendarTools {
+    gap: 8px;
+  }
+  .calNav h2 {
+    font-size: 1rem;
+  }
+  .calendarCommands {
+    gap: 5px;
+  }
+  .calendarCommands small {
+    margin-left: auto;
+  }
+  .calendarDialog .calPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.calendarGrid .fc-timegrid-event .fc-event-main {
+  padding: 1px 3px;
+}
+.calendarGrid .fc-timegrid-event .fc-event-title {
+  line-height: 1.25;
+}
+.calendarGrid .fc-timegrid-event .fc-event-time {
+  font-size: 0.72rem;
+}
+.planTask dd small {
+  display: inline;
+}

@@ -61,3 +61,34 @@ test("demo supports inline hierarchy editing without a cloud session", async ({
     "Collect samples",
   );
 });
+
+test("calendar demo saves weekend preferences, supports Chinese dark mode and form-based planning", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "体验 Demo" }).click();
+  const nav = (s: string) =>
+    page.locator("nav").getByRole("button", { name: s, exact: true }).click();
+  await nav("Settings");
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await page.getByLabel("Interface language").selectOption("zh");
+  await nav("日历");
+  const grid = page.locator(".calendarGrid");
+  await expect(grid.locator(".fc-timeGridWeek-view")).toBeVisible();
+  await page.getByRole("button", { name: "日历设置", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("显示周末").uncheck();
+  await dialog.getByRole("button", { name: "保存设置" }).click();
+  await expect(grid.locator(".fc-col-header-cell")).toHaveCount(5);
+  await page.getByRole("button", { name: "新建日程", exact: true }).click();
+  await dialog.getByLabel("标题", { exact: true }).fill("合成排程");
+  page.on("dialog", (d) => d.accept());
+  await dialog.getByRole("button", { name: "保存日程" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "月", exact: true }).click();
+  await expect(grid.locator(".fc-dayGridMonth-view")).toBeVisible();
+  await nav("设置");
+  await expect(
+    page.getByRole("button", { name: "深色", exact: true }),
+  ).toBeVisible();
+});

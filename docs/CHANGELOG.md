@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 · 1 December 2026 · Phase 2B.2
+
+- Added Hong Kong day/week/month views, an all-day lane, recurring series with single-occurrence exceptions, working hours, custom categories, reminder settings and a deadline overlay.
+- Added task-to-calendar drag and equivalent form scheduling, event move/resize, workload totals and conflict confirmation. Series revisions protect stale edits.
+- Extended Supabase owner isolation and backup to v3; v1/v2 imports remain available. See the [QA report and screenshots](PHASE_2B_2.md).
+
 ## 0.2.1 · 1 December 2026 · Phase 2B.1
 
 - Added persistent milestones, nested tasks and prerequisite edges with owner-scoped references and cycle checks.

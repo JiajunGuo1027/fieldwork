@@ -1,6 +1,21 @@
 # Database schema
 
-## Implemented through Phase 2B.1
+## Phase 2B.2 calendar schema and JSON v3
+
+`20261201000200_calendar.sql` extends the three earlier migrations. All new tables enforce authenticated owner RLS.
+
+| Relation | Identity and behavior |
+|---|---|
+| scheduled_blocks | Original (owner_id, id) key and optional same-owner task FK. Adds description, notes, custom category FK, optional color, revision UUID and external-sync metadata. UTC instants define a half-open interval, displayed in Hong Kong. All-day form writes use consecutive local midnight boundaries. |
+| calendar_exceptions | (owner_id, block_id, ordinal) identifies one occurrence, starting at zero. A cancellation suppresses it. An override stores its edited fields, local category FK and absolute interval. Task and external identity come from the series. Deleting the series cascades only to its own exceptions. |
+| calendar_categories | Owner-scoped ID, unique name per owner and hex color. Defaults are built into the UI. Custom categories retain the same ID on rename. |
+| calendar_settings | One row per owner, working start/end in minutes since midnight and weekend visibility. Defaults 09:00–18:00, weekends visible. |
+
+The new event RPC compares the client revision, locks the owner/series and changes the series or exception in one transaction. Each successful edit changes the series revision. Scheduled duration is computed from linked time intervals after applying exceptions. Changing a schedule leaves actual duration and task status intact. Archiving a task preserves its time blocks; a foreign key prevents deleting a task with linked blocks.
+
+JSON v3 includes categories, exceptions, preferences, calendar settings and all event metadata. V2 imports populate new block fields with defaults and assign revision IDs. V1 imports retain the original conversion path. All versions restore atomically into an empty business workspace, with row ownership taken from the session. See [calendar acceptance](PHASE_2B_2.md).
+
+## Phase 2B.1 schema history
 
 Apply all migrations in timestamp order. The two Phase 2A migrations are unchanged. The third, `20261201000100_research.sql`, extends existing rows in place. Authenticated RLS and composite owner/record references cover both new tables.
 

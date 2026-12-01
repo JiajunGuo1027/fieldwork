@@ -2,14 +2,14 @@
 
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
 
-The Phase 1 table below records the initial delivery plan. The approved revision brings authentication, persistence, RLS and backup into 2A. Phase 2B.1 delivers research and task management. Calendar editing, Today/Deadlines and usability each have their own later gate. The [current roadmap](ROADMAP.md) defines the phase gates.
+The Phase 1 table below records the initial delivery plan. The approved revision brings authentication, persistence, RLS and backup into 2A. Phase 2B.1 delivers research and task management. Phase 2B.2 delivers calendar editing and scheduling. Today/Deadlines and usability retain their separate later gates. The [current roadmap](ROADMAP.md) defines the phase gates.
 
 | Area | Required behaviour and acceptance example | Delivery |
 |---|---|---|
 | Today | Show agenda, time blocks, three open priorities, deadlines and completion. Completing a task updates the relevant summaries. | Sample implemented in 1, live data in 2–3 |
 | Research | Project → milestone → task → subtask. Create, edit, move, reorder and archive items. Show objectives, descriptions, notes, links, dependencies and effort. Moving a parent preserves valid descendants. | Sample detail in 1, editing in 2 |
 | Tasks | Store title, description, project, milestone, parent, priority P0–P3, Not Started/In Progress/Waiting/Completed, deadlines, estimates, scheduled work, dependencies, reminders, notes, links, source and timestamps. | Completion and creation demo in 1, full record in 2 |
-| Calendar | Day, week and month views with create, edit, delete, drag and reschedule. Support categories, all-day dates, start/end times, recurrence and optional reminders. A deadline alone creates no event. | Day preview in 1, local planner in 2, Google in 4 |
+| Calendar | Day, week and month views with create, edit, delete, drag and reschedule. Support categories, all-day dates, start/end times, recurrence and optional reminders. A deadline alone creates no event. | Day preview in 1, private persisted calendar in 2B.2, Google in 4 |
 | Deadlines | Distinguish overdue, today, upcoming and completed. Show priority, remaining calendar days and completion. | Sample tracker in 1, full filters in 2 |
 | Inbox | Retain sender, source reference, brief evidence, suggested action, priority and deadline. Accept, edit, merge or dismiss. Replaying the same thread action creates at most one task. Provide manual import and review. | Sample accept/dismiss in 1, ingestion in 5 |
 | Planning | Daily/weekly priority proposals, time blocks, conflict checks and follow-ups require review. Core planning works with AI disabled. | Manual in 2, assisted in 5 |

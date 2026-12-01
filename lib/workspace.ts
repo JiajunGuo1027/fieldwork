@@ -55,18 +55,57 @@ export type TaskRecord = OrderedRecord & {
   source: string;
   updated_at: string;
 };
-export type Block = {
-  id: string;
-  task_id: string | null;
+export const blockDefaults = {
+  description: "",
+  notes: "",
+  color: null,
+  category_id: null,
+  event_source: "local",
+  external_calendar_id: null,
+  external_event_id: null,
+  sync_status: "local",
+  last_synced_at: null,
+  external_revision: null,
+  conflict_resolution: null,
+};
+export const defaultCalendar = {
+  work_start: 540,
+  work_end: 1080,
+  show_weekends: true,
+};
+export type CalendarSettings = typeof defaultCalendar;
+export type Category = { id: string; name: string; color: string };
+export type EventFields = {
   title: string;
   starts_at: string;
   ends_at: string;
-  category: string;
-  location: string;
-  timezone: string;
   all_day: boolean;
-  recurrence_rule: string | null;
+  description: string;
+  notes: string;
+  location: string;
+  category: string;
+  category_id: string | null;
+  color: string | null;
   reminder_minutes: number | null;
+};
+export type CalendarException = EventFields & {
+  block_id: string;
+  ordinal: number;
+  cancelled: boolean;
+};
+export type Block = EventFields & {
+  revision: string;
+  event_source: string;
+  external_calendar_id: string | null;
+  external_event_id: string | null;
+  sync_status: string;
+  last_synced_at: string | null;
+  external_revision: string | null;
+  conflict_resolution: string | null;
+  id: string;
+  task_id: string | null;
+  timezone: string;
+  recurrence_rule: string | null;
 };
 export type Suggestion = {
   id: string;
@@ -82,7 +121,10 @@ export type Suggestion = {
   task_id: string | null;
 };
 export type Workspace = {
-  version: 2;
+  version: 3;
+  calendar: CalendarSettings;
+  categories: Category[];
+  exceptions: CalendarException[];
   milestones: Milestone[];
   dependencies: Dependency[];
   projects: Project[];
@@ -100,7 +142,10 @@ export function demoWorkspace(): Workspace {
       Math.round((Date.parse(s) - Date.parse(demoDate)) / 86400000),
     );
   return {
-    version: 2,
+    version: 3,
+    calendar: { ...defaultCalendar },
+    categories: [],
+    exceptions: [],
     milestones: [],
     dependencies: [],
     preferences: { theme: "light", locale: "en" },
@@ -129,6 +174,8 @@ export function demoWorkspace(): Workspace {
       updated_at: stamp,
     })),
     blocks: blocks.map((b, i) => ({
+      ...blockDefaults,
+      revision: String(i),
       id: String(i),
       task_id: null,
       title: b.title,

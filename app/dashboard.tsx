@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+import { inRange } from "../lib/calendar";
 import { useState, useEffect, useRef } from "react";
 import {
   Activity,
@@ -11,7 +13,6 @@ import {
   Settings,
   Plus,
   ChevronRight,
-  ChevronLeft,
   PanelLeft,
   Clock3,
   Target,
@@ -29,13 +30,15 @@ import {
   taskDefaults,
   comparePriority,
   hkDay,
-  offsetDay,
   type Workspace,
   type TaskRecord,
 } from "../lib/workspace";
 import { snapshot, repository, type Client } from "../lib/supabase";
 import ResearchManager from "./research-manager";
 import { activeTasks } from "../lib/research";
+const CalendarWorkspace = dynamic(() => import("./calendar-workspace"), {
+  ssr: false,
+});
 type ViewTask = {
   id: string;
   title: string;
@@ -174,7 +177,7 @@ export default function Dashboard({
   const [modal, setModal] = useState<Modal>(null),
     [project, setProject] = useState(0),
     [block, setBlock] = useState(0);
-  const [day, setDay] = useState(0);
+
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
@@ -244,7 +247,7 @@ export default function Dashboard({
       </header>
     );
   }
-  const selectedDate = offsetDay(today, page === "Calendar" ? day : 0);
+  const selectedDate = today;
   const start = Date.parse(selectedDate + "T00:00:00+08:00"),
     end = start + 86400000;
   const clock = (ms: number) =>
@@ -254,32 +257,28 @@ export default function Dashboard({
       minute: "2-digit",
       hourCycle: "h23",
     }).format(ms);
-  const blocks = data.blocks
-    .filter(
-      (b) => Date.parse(b.starts_at) < end && Date.parse(b.ends_at) > start,
-    )
-    .map((b) => {
-      const from = Math.max(start, Date.parse(b.starts_at)),
-        to = Math.min(end, Date.parse(b.ends_at));
-      return {
-        ...b,
-        start: b.all_day ? "All day" : clock(from),
-        end: b.all_day ? "" : to === end ? "24:00" : clock(to),
-        minutes: (to - from) / 60000,
-        color:
-          b.category === "Writing"
-            ? "sage"
-            : b.category === "Meeting"
-              ? "blue"
-              : "violet",
-      };
-    });
+  const blocks = inRange(data, start, end).map((b) => {
+    const from = Math.max(start, Date.parse(b.starts_at)),
+      to = Math.min(end, Date.parse(b.ends_at));
+    return {
+      ...b,
+      start: b.all_day ? "All day" : clock(from),
+      end: b.all_day ? "" : to === end ? "24:00" : clock(to),
+      minutes: (to - from) / 60000,
+      color:
+        b.category === "Writing"
+          ? "sage"
+          : b.category === "Meeting"
+            ? "blue"
+            : "violet",
+    };
+  });
   const agenda = (
     <div className="agenda">
       {blocks.map((b, i) => (
         <button
           className="event"
-          key={b.id}
+          key={b.id + ":" + b.ordinal}
           onClick={() => {
             setBlock(i);
             setModal("block");
@@ -429,10 +428,12 @@ export default function Dashboard({
                   : label(page)}
               </h1>
             </div>
-            <button className="primary" onClick={() => setModal("new")}>
-              <Plus size={17} />
-              {l("New task", "新建任务")}
-            </button>
+            {page !== "Calendar" && (
+              <button className="primary" onClick={() => setModal("new")}>
+                <Plus size={17} />
+                {l("New task", "新建任务")}
+              </button>
+            )}
           </div>
           {page === "Today" && (
             <>
@@ -571,33 +572,14 @@ export default function Dashboard({
             />
           )}
           {page === "Calendar" && (
-            <section className="card">
-              {heading(
-                dateText(selectedDate, {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                }),
-                <CalendarDays />,
-              )}
-              <div className="daynav">
-                <button
-                  aria-label="Previous day"
-                  onClick={() => setDay(day - 1)}
-                >
-                  <ChevronLeft />
-                </button>
-                <button onClick={() => setDay(0)}>{l("Today", "今日")}</button>
-                <button aria-label="Next day" onClick={() => setDay(day + 1)}>
-                  <ChevronRight />
-                </button>
-              </div>
-              {blocks.length ? (
-                agenda
-              ) : (
-                <p>{l("No time blocks scheduled.", "当天暂无安排。")}</p>
-              )}
-            </section>
+            <CalendarWorkspace
+              data={data}
+              client={client}
+              owner={owner}
+              busy={busy}
+              run={run}
+              l={l}
+            />
           )}
           {page === "Deadlines" && (
             <section className="card">

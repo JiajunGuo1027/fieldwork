@@ -204,6 +204,49 @@ test("fresh migrations, constraints, RLS, restore and restart", async (t) => {
       await query("delete from tasks");
       await query("delete from milestones");
       await query("delete from projects");
+      const oldV2 = {
+        ...backup,
+        version: 2,
+        blocks: backup.blocks.map(
+          ({
+            id,
+            title,
+            task_id,
+            starts_at,
+            ends_at,
+            timezone,
+            all_day,
+            category,
+            location,
+            reminder_minutes,
+            recurrence_rule,
+          }) => ({
+            id,
+            title,
+            task_id,
+            starts_at,
+            ends_at,
+            timezone,
+            all_day,
+            category,
+            location,
+            reminder_minutes,
+            recurrence_rule,
+          }),
+        ),
+      };
+      delete oldV2.categories;
+      delete oldV2.exceptions;
+      delete oldV2.calendar;
+      await restore(b, oldV2);
+      const upgraded = await snapshot();
+      assert.equal(upgraded.version, 3);
+      assert.equal(upgraded.blocks[0].event_source, "local");
+      assert.equal(upgraded.blocks[0].task_id, tid);
+      await query("delete from scheduled_blocks");
+      await query("delete from suggestions");
+      await query("delete from tasks");
+      await query("delete from projects");
       const legacy = { ...backup, version: 1 };
       delete legacy.dependencies;
       delete legacy.milestones;

@@ -42,7 +42,10 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
   const snapshot = async (api: typeof a) =>
     (await api.rpc("workspace_snapshot").throwOnError()).data;
   const blank = {
-    version: 2,
+    version: 3,
+    calendar: { work_start: 540, work_end: 1080, show_weekends: true },
+    categories: [],
+    exceptions: [],
     milestones: [],
     dependencies: [],
     projects: [],
