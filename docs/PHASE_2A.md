@@ -11,9 +11,9 @@ Phase 1 已验收，基线提交为 `a395af3`。开发分支为 `codex/phase-2a`
 | Git | **通过（2026-12-01）。** 已通过 GitHub API 核实 JiajunGuo1027/fieldwork 的可见性为 private，账户具备写入权限。首次推送后，git ls-remote 返回的 codex/phase-2a 提交与本机一致，为 `141087d4a2d1ce364484c399cce139a0e7497409`。已核对其祖先包含 `a395af3` 和 `99d4a7a`。 |
 | 凭据 | 检查已有全部可达提交的 58 个不同文件对象及暂存区。常见私钥、令牌、带密码连接串及环境赋值扫描只命中空模板和测试代码动态生成的随机密码。未发现真实凭据。已验证本地 QA 配置、个人配置和备份命中忽略规则。模式扫描不能识别所有任意字符串。 |
 | 本机测试 | 本轮 `pnpm test` 的 5 项数据库、隔离、恢复及日期测试通过。新增云端验收用例通过 TypeScript 检查。空 QA 配置在网络调用前被拒绝。 |
-| 真实服务 | 2026-12-01：已配置独立 QA 项目的公开客户端连接。携带 publishable key 请求 Auth 的 health 和 settings 均返回 HTTP 200，Email 登录已启用，自动确认关闭。PostgREST 对 projects 表的零行查询返回 HTTP 404 / PGRST205，当前 API schema cache 中未找到此表。迁移历史尚待有权限的连接核对。双账户登录、云端 CRUD、刷新与重新登录、备份恢复仍待实测。 |
+| 真实服务 | 2026-12-01：已配置独立 QA 项目的公开客户端连接。携带 publishable key 请求 Auth 的 health 和 settings 均返回 HTTP 200，Email 登录已启用，自动确认关闭。PostgREST 对 projects 表的零行查询返回 HTTP 404 / PGRST205，当前 API schema cache 中未找到此表。迁移历史尚待有权限的连接核对。双账户首次登录的后续验证见下段。云端 CRUD、刷新与重新登录、备份恢复待实测。 |
 
-项目级 MCP 已完成 OAuth 登录。当前验收会话尚未加载该服务器的数据库工具。两组测试密码已在 Git 忽略的本机 QA 文件内生成，测试用户的云端创建与确认待完成。
+项目级 MCP 已完成 OAuth 登录。2026-12-01 使用两组专用 QA 凭据分别调用真实 Supabase Auth 的密码登录端点，均返回 HTTP 200。两个邮箱已确认，用户 ID 不同。随后用各自的会话读取 workspace_snapshot，两次均返回 HTTP 404 / PGRST202。数据库迁移历史、云端隔离、刷新与重新登录、备份恢复仍待验证。
 
 ### 环境选择
 
