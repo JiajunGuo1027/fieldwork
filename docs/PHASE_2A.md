@@ -2,13 +2,13 @@
 
 Phase 1 已验收，基线提交为 `a395af3`。开发分支为 `codex/phase-2a`。本机已实现 Supabase 数据路径，真实 Auth 双账户联测和用户云项目启用仍待验证。Phase 2B 等待独立验收。
 
-## 最终验收记录（2026-11-30）
+## 最终验收记录（更新于 2026-12-01）
 
 **结论：待验收。** 已认可的 2A 应用提交为 `99d4a7a`，包含 Phase 1 提交历史。本次只调整验收脚本和说明。
 
 | 验收项 | 本轮实测或阻塞点 |
 |---|---|
-| Git | 检查时有两个已有提交、零远端。待本人指定空的私有仓库并完成 GitHub 授权。远端验收需核对分支 tip 与本机 SHA 一致，且 Phase 1、2A 提交均为其祖先。 |
+| Git | **通过（2026-12-01）。** 已通过 GitHub API 核实 JiajunGuo1027/fieldwork 的可见性为 private，账户具备写入权限。首次推送后，git ls-remote 返回的 codex/phase-2a 提交与本机一致，为 `141087d4a2d1ce364484c399cce139a0e7497409`。已核对其祖先包含 `a395af3` 和 `99d4a7a`。 |
 | 凭据 | 检查已有全部可达提交的 58 个不同文件对象及暂存区。常见私钥、令牌、带密码连接串及环境赋值扫描只命中空模板和测试代码动态生成的随机密码。未发现真实凭据。已验证本地 QA 配置、个人配置和备份命中忽略规则。模式扫描不能识别所有任意字符串。 |
 | 本机测试 | 本轮 `pnpm test` 的 5 项数据库、隔离、恢复及日期测试通过。新增云端验收用例通过 TypeScript 检查。空 QA 配置在网络调用前被拒绝。 |
 | 真实服务 | Docker 版本检查无法连接 Linux 引擎命名管道。当前没有独立 Cloud QA 项目配置或两名已确认的测试用户。本轮未执行真实登录、云端 CRUD、浏览器刷新、重新登录及云端备份恢复，均待记录。 |
@@ -21,7 +21,7 @@ Docker 路线已有固定在回环端口的测试，不占用 Cloud 项目额度
 
 ### 本人授权与独立云端测试
 
-1. 在 [GitHub 新建仓库](https://github.com/new) 选择自己的 Owner、填写名称、选择 **Private**，保留空仓库。将无凭据的 HTTPS 地址提供给协作者。连接、推送和远端核对在确认目标后执行。Git 的登录授权在本机浏览器或凭据管理器完成。
+1. GitHub 登录授权、私有仓库连接及首次推送已完成。后续验收记录沿用本机已配置的 origin。
 2. 在 [Supabase 控制台](https://supabase.com/dashboard) 选择 **Free** 组织并新建 **fieldwork-qa**。数据库密码存入自己的密码管理器。确认这是无个人记录的专用测试项目。在 Connect / Settings 中找到 Project URL、Project Reference 和 publishable key。新建的本地 QA 文件已预填字段名；新检出时按下表创建同名文件。
 3. 在该项目启用 Email 登录，关闭公开注册。在 Authentication → Users → Add user → Create new user 创建 `fieldwork-qa-a@example.test`、`fieldwork-qa-b@example.test`，分别设置随机密码并勾选 Auto Confirm。选创建用户即可，无需寄邀请邮件。测试使用普通用户权限。
 4. 在**本机编辑器**填写下表，密码只用于这两个测试用户。含特殊字符的值可按 dotenv 语法加引号。修改前用 `git check-ignore .env.fieldwork-qa` 核对文件已被排除。浏览器包中只出现测试项目的 URL 与公开 key。请勿填入管理员 key、数据库密码或 GitHub token。
@@ -69,7 +69,7 @@ Docker 路线已有固定在回环端口的测试，不占用 Cloud 项目额度
 2. 对新建空项目，在项目目录运行 `pnpm dlx supabase@3.4.0 login`，按本机授权流程登录，然后 `pnpm dlx supabase@3.4.0 link --project-ref <你的项目标识>`。先运行 `pnpm dlx supabase@3.4.0 db push --dry-run` 核对目标与两份迁移，再运行 `pnpm dlx supabase@3.4.0 db push`。CLI 以迁移历史跟踪应用次数。已有业务项目请先备份并核对同名表。云端不要使用 db reset。
 3. 将根目录 `.env.example` 复制为 `.env.local` 并用本地编辑器填写 Project URL 和 **publishable key**。检查项目已启用 Data API 且包含 public schema。数据库密码、secret key、service_role key 均无需交给浏览器或发到聊天。NEXT_PUBLIC 变量会在构建时嵌入浏览器包，修改后需重新构建或重启开发服务。[Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 4. 运行 `pnpm dev`，在本机登录。新建项目与任务，刷新、退出并重新登录，核对同一条记录与偏好。日常应用可以只在电脑回环地址运行，云端数据库独立保存记录。
-5. GitHub 上使用自己的账户创建空的 **Private** 仓库，保留 GitHub Credential Manager 或 SSH 的本机授权。核对仓库可见性和 URL 后，运行 `git remote add origin <该私有仓库的地址>`，再运行 `git push -u origin codex/phase-2a`。该分支包含 Phase 1 基线。仓库若已有历史，请先检查分支关系。不要强推。当前尚未指定远端。
+5. 本项目已关联私有仓库，开发分支跟踪 origin/codex/phase-2a。[GitHub 分支](https://github.com/JiajunGuo1027/fieldwork/tree/codex/phase-2a)
 
 ## 可重复测试
 
