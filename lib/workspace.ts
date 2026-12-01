@@ -1,21 +1,58 @@
 import { hkDay, offsetDay } from "./planning";
 export { hkDay, offsetDay, comparePriority } from "./planning";
 import { blocks, projectNames, tasksSeed, suggestions, demoDate } from "./demo";
-export type Project = {
-  id: string;
-  title: string;
-  objective: string;
-  created_at: string;
+export const projectDefaults = {
+  description: "",
+  color: "#48765f",
+  status: "Active",
+  archived_at: null,
+  sort_order: 0,
 };
-export type TaskRecord = {
+export const taskDefaults = {
+  description: "",
+  milestone_id: null,
+  parent_id: null,
+  due_at: null,
+  estimated_minutes: null,
+  actual_minutes: null,
+  notes: "",
+  reference_links: [] as string[],
+  completed_at: null,
+  archived_at: null,
+  sort_order: 0,
+};
+export type OrderedRecord = {
   id: string;
   title: string;
+  description: string;
+  created_at: string;
+  archived_at: string | null;
+  sort_order: number;
+};
+export type Milestone = OrderedRecord & {
+  project_id: string;
+  due: string | null;
+};
+export type Dependency = { task_id: string; requires_id: string };
+export type Project = OrderedRecord & {
+  color: string;
+  status: string;
+  objective: string;
+};
+export type TaskRecord = OrderedRecord & {
+  milestone_id: string | null;
+  parent_id: string | null;
+  due_at: string | null;
+  estimated_minutes: number | null;
+  actual_minutes: number | null;
+  notes: string;
+  reference_links: string[];
+  completed_at: string | null;
   project_id: string | null;
   priority: string;
   status: string;
   due: string | null;
   source: string;
-  created_at: string;
   updated_at: string;
 };
 export type Block = {
@@ -45,7 +82,9 @@ export type Suggestion = {
   task_id: string | null;
 };
 export type Workspace = {
-  version: 1;
+  version: 2;
+  milestones: Milestone[];
+  dependencies: Dependency[];
   projects: Project[];
   tasks: TaskRecord[];
   blocks: Block[];
@@ -61,9 +100,12 @@ export function demoWorkspace(): Workspace {
       Math.round((Date.parse(s) - Date.parse(demoDate)) / 86400000),
     );
   return {
-    version: 1,
+    version: 2,
+    milestones: [],
+    dependencies: [],
     preferences: { theme: "light", locale: "en" },
     projects: projectNames.map((title, i) => ({
+      ...projectDefaults,
       id: String(i),
       title,
       objective: [
@@ -74,6 +116,8 @@ export function demoWorkspace(): Workspace {
       created_at: stamp,
     })),
     tasks: tasksSeed.map((t) => ({
+      ...taskDefaults,
+      completed_at: t.done ? stamp : null,
       id: t.id,
       title: t.title,
       priority: t.priority,

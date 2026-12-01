@@ -2,7 +2,12 @@
 import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity } from "lucide-react";
-import { getBrowserClient, configured, snapshot, type Client } from "../lib/supabase";
+import {
+  getBrowserClient,
+  configured,
+  snapshot,
+  type Client,
+} from "../lib/supabase";
 import { demoWorkspace, type Workspace } from "../lib/workspace";
 import Dashboard from "./dashboard";
 
@@ -152,11 +157,15 @@ function Loader({
     try {
       if (client) {
         await change();
-        setData(await snapshot(client));
+        try {
+          setData(await snapshot(client));
+        } catch (e) {
+          setData(null);
+          throw e;
+        }
       } else setData((d) => local(d!));
       return true;
     } catch (e) {
-      if (client) setData(null);
       setError(
         typeof e === "object" && e !== null && "message" in e
           ? String(e.message)

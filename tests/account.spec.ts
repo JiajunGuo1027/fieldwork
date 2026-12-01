@@ -37,9 +37,11 @@ test("private workspace survives reload and a new login", async ({ page }) => {
     .locator("nav")
     .getByRole("button", { name: "Research", exact: true })
     .click();
-  await page.getByLabel("Project name").fill("Calibration");
+
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page.locator(".project")).toContainText("Calibration");
+  await page.getByLabel("Title", { exact: true }).fill("Calibration");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".researchProject")).toContainText("Calibration");
   await page.getByRole("button", { name: "New task", exact: true }).click();
   await page.getByLabel("Task title").fill("Check repeatability");
   await page

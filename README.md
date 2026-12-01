@@ -1,6 +1,8 @@
 # Fieldwork
 
-Phase 2A · 私人研究与日程管理。Next.js App Router、React、TypeScript 和 Tailwind 保留原有七个视图。私人数据通过 Supabase Auth、PostgREST 和 PostgreSQL RLS 保存。打开入口可主动体验 Demo。正式账号首次登录为空工作区。
+Phase 2B.1 · 私人研究与日程管理。Next.js App Router、React、TypeScript 和 Tailwind 保留原有七个视图。私人数据通过 Supabase Auth、PostgREST 和 PostgreSQL RLS 保存。打开入口可主动体验 Demo。正式账号首次登录为空工作区。
+
+Research 可按项目和里程碑展开任务树，Tasks 可快速录入、筛选及编辑同一批任务。所有者登录后保存至其工作区，Demo 更改仅在当前会话生效。详见 [2B.1 交付报告](docs/PHASE_2B_1.md)。
 
 ## 本地运行
 

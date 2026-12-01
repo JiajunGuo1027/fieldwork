@@ -820,3 +820,242 @@ button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
+
+.researchManager {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.managementBar,
+.branchTools,
+.branchHead,
+.recordActions,
+.quickCreate,
+.leafProgress,
+.archiveSwitch,
+.recordDates {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.managementBar {
+  justify-content: space-between;
+}
+.archiveSwitch {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.researchProject {
+  border-top: 3px solid;
+}
+.branchHead h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+.branchHead small,
+.managerRow small,
+.recordDates {
+  display: block;
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+.branchHead .grow,
+.managerRow .grow {
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+.branchTools,
+.objective {
+  margin: 10px 0 12px;
+}
+.milestoneBranch {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.branchChildren {
+  margin-left: clamp(6px, 1.6vw, 22px);
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+.recordActions {
+  gap: 3px;
+}
+.recordActions button,
+.addChild,
+.expander,
+.recordTitle {
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.recordActions button,
+.addChild,
+.expander {
+  padding: 5px 7px;
+  border-radius: 6px;
+}
+.recordActions button {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.addChild,
+.expander {
+  color: var(--accent);
+  background: var(--active);
+  font-size: 0.8rem;
+}
+.leafProgress {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.leafProgress progress {
+  width: 64px;
+  accent-color: var(--accent);
+}
+.managerRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recordTitle {
+  text-align: left;
+  font-weight: 600;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.recordTitle:hover,
+.recordActions button:hover {
+  text-decoration: underline;
+}
+.managerRow .blocked {
+  color: var(--accent);
+}
+.quickCreate {
+  margin: 12px 0;
+}
+.quickCreate input {
+  flex: 1;
+  min-width: 100px;
+}
+.taskFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.quickCreate input,
+.taskFilters input,
+.taskFilters select,
+.researchDialog textarea {
+  min-width: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.87rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.researchDialog {
+  width: min(540px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+}
+.researchDialog form {
+  display: grid;
+  gap: 10px;
+}
+.researchDialog .fieldPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.researchDialog label {
+  min-width: 0;
+}
+.researchDialog input,
+.researchDialog textarea,
+.researchDialog select {
+  max-width: 100%;
+}
+.researchDialog textarea {
+  min-height: 54px;
+  resize: vertical;
+}
+.depChoices {
+  max-height: 150px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.depChoices label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.depChoices input {
+  width: auto;
+}
+.recordDates span {
+  display: block;
+}
+@media (max-width: 600px) {
+  .managerRow .recordActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .branchChildren {
+    margin-left: 4px;
+    padding-left: 6px;
+  }
+  .branchHead,
+  .managerRow {
+    row-gap: 6px;
+  }
+  .researchDialog .fieldPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .recordActions button,
+  .addChild,
+  .expander {
+    min-height: 32px;
+  }
+}
+
+.detailField {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.researchDialog .detailField label {
+  margin: 0;
+}
+.detailField input,
+.detailField select,
+.detailField textarea {
+  width: 100%;
+}
+
+.referenceUrl {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.leafProgress progress {
+  height: 6px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+}
+.leafProgress progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.leafProgress progress::-webkit-progress-value {
+  background: var(--accent);
+}

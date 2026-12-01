@@ -19,7 +19,7 @@ export type Client = SupabaseClient;
 export async function snapshot(client: Client): Promise<Workspace> {
   const { data, error } = await client.rpc("workspace_snapshot");
   if (error) throw Error(error.message);
-  if (data?.version !== 1) throw Error("Unsupported database version");
+  if (data?.version !== 2) throw Error("Unsupported database version");
   return data;
 }
 

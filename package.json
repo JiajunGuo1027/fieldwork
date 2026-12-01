@@ -1,13 +1,13 @@
 {
   "name": "fieldwork-research-hub",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "scripts": {
     "dev": "next dev --webpack -H 127.0.0.1",
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
     "check": "tsc --noEmit",
-    "test": "node --test tests/postgres.test.mjs tests/priority.test.ts",
+    "test": "node --test tests/postgres.test.mjs tests/priority.test.ts tests/research.test.ts",
     "test:auth": "node --test tests/local-auth.test.mjs",
     "test:ui": "playwright test",
     "test:cloud": "playwright test --config tests/cloud.config.ts"

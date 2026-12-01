@@ -1,15 +1,25 @@
 # Database schema
 
-## Phase 2A implemented schema
+## Implemented through Phase 2B.1
 
-The ordered SQL files under `supabase/migrations/` are the executable source of truth. The first migration creates projects, tasks, scheduled_blocks, suggestions and preferences with private composite keys, owner-scoped foreign keys and authenticated RLS. It provides the task update timestamp, version 1 JSON snapshot and transactional suggestion review. The second migration adds transactional restore and restricts RPC grants. Run both before enabling users.
+Apply all migrations in timestamp order. The two Phase 2A migrations are unchanged. The third, `20261201000100_research.sql`, extends existing rows in place. Authenticated RLS and composite owner/record references cover both new tables.
 
-Tasks use a nullable date, independent priority and status. Execution times belong to scheduled_blocks, which can reference the same task repeatedly. Timestamps are instants, displayed in Hong Kong time. Recurrence and reminder fields reserve the data model for 2B. Future migrations will introduce exclusive all-day civil date ranges, milestones, dependencies, notes and resource links. JSON restore supports version 1; introduce an explicit converter when changing the format. See [backup and restore](PHASE_2A.md).
+| Entity | Durable fields and rules |
+|---|---|
+| projects | Title, objective, description, hex color, Active / On hold / Completed, creation time, display order and archive timestamp. |
+| milestones | Owner-scoped project, title, description, optional civil due date, order, creation and archive timestamps. |
+| tasks | Optional project, milestone, parent; status, P0–P3, source, description, notes, reference URL array, estimate and actual minutes, order, created/updated/completed/archived timestamps. Subtasks use this same table. |
+| task_dependencies | Each unique directed edge links a task to its prerequisite. Both ends belong to the owner. Removing a task removes its incident edges. |
+| scheduled_blocks | Multiple blocks may reference one task. Their start/end instants, recurrence and reminder fields remain independent of the deadline. |
+| suggestions / preferences | Existing suggestion review and per-owner locale/theme are preserved. |
 
-## Later design targets
+A task uses either nullable `due date` or `due_at timestamptz`. A civil date sorts at the end of its Hong Kong day. Parent and child must share project and milestone, and the milestone must belong to that project. Deferred checks reject parent and dependency cycles. Archive visibility is inherited and does not overwrite child archive timestamps. Progress is computed on visible leaves, with an empty scope reported as 0/0.
 
+JSON export v2 includes milestones and edges. Restore accepts v1 through its original importer and fills new columns from database defaults. V2 restores unordered tasks and all relationships in one transaction. Ownership comes from the authenticated session. Restore requires an empty business workspace. See [acceptance and limitations](PHASE_2B_1.md).
 
-The following design describes planned extensions. Only the objects named in the 2A migrations currently exist. All user-facing rows have an owner UUID referencing auth.users, creation and modification timestamps (timestamptz), and a UUID primary key unless stated otherwise. Mutable rows have a revision counter for optimistic updates. All foreign keys between owned rows include owner_id. Add unique (owner_id, id) keys to support these constraints.
+## Longer-term design targets
+
+The table below is a planning reference. The applied migrations above define the running schema.
 
 | Table | Principal columns and relationships |
 |---|---|

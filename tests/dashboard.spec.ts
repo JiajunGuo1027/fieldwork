@@ -39,3 +39,25 @@ test("entry, explicit demo, responsive navigation and session-only edits", async
     page.getByRole("heading", { name: "个人研究工作区" }),
   ).toBeVisible();
 });
+
+test("demo supports inline hierarchy editing without a cloud session", async ({
+  page,
+}) => {
+  page.setDefaultTimeout(6000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "体验 Demo" }).click();
+  await page.locator("nav").getByRole("button", { name: "Research" }).click();
+  const card = page.locator(".researchProject").first();
+  await card.getByRole("button", { name: "+ Milestone", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Title", { exact: true }).fill("Repeatability pilot");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  const milestone = card.locator(".milestoneBranch").first();
+  await milestone.getByRole("button", { name: "+ Task", exact: true }).click();
+  await form.getByLabel("Title", { exact: true }).fill("Collect samples");
+  await form.getByLabel("Priority", { exact: true }).selectOption("P1");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(milestone.locator(".managerRow")).toContainText(
+    "Collect samples",
+  );
+});

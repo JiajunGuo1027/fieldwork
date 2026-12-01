@@ -131,9 +131,94 @@ test("fresh migrations, constraints, RLS, restore and restart", async (t) => {
       assert.deepEqual(await snapshot(), backup);
     },
   );
+  await t.test(
+    "nested tasks, graph constraints, owner boundaries and v1 migration",
+    async () => {
+      const mid = crypto.randomUUID(),
+        child = crypto.randomUUID(),
+        grandchild = crypto.randomUUID();
+      await query(
+        "insert into milestones(id,project_id,title) values($1,$2,'Pilot')",
+        [mid, pid],
+      );
+      await query("update tasks set milestone_id=$1 where id=$2", [mid, tid]);
+      await query(
+        "insert into tasks(id,title,project_id,milestone_id,parent_id) values($1,'Child',$2,$3,$4)",
+        [child, pid, mid, tid],
+      );
+      await query(
+        "insert into tasks(id,title,project_id,milestone_id,parent_id) values($1,'Leaf',$2,$3,$4)",
+        [grandchild, pid, mid, child],
+      );
+      await assert.rejects(
+        query("update tasks set parent_id=$1 where id=$2", [grandchild, tid]),
+        /Parent cycle/,
+      );
+      await assert.rejects(
+        query("update tasks set milestone_id=null where id=$1", [child]),
+        /must share/,
+      );
+      await query(
+        "insert into task_dependencies(task_id,requires_id) values($1,$2),($2,$3)",
+        [child, tid, grandchild],
+      );
+      await assert.rejects(
+        query(
+          "insert into task_dependencies(task_id,requires_id) values($1,$2)",
+          [grandchild, child],
+        ),
+        /Dependency cycle/,
+      );
+      await assert.rejects(
+        query("update tasks set due=current_date,due_at=now() where id=$1", [
+          child,
+        ]),
+        /check constraint/,
+      );
+      await query(
+        "insert into scheduled_blocks(task_id,title,starts_at,ends_at) values($1,'Second session','2026-12-02 09:00+08','2026-12-02 10:00+08')",
+        [tid],
+      );
+      const graph = await snapshot();
+      assert.equal(
+        graph.blocks.filter((block) => block.task_id === tid).length,
+        2,
+      );
+      await user(b);
+      await assert.rejects(
+        query("insert into tasks(title,parent_id) values('Foreign',$1)", [
+          child,
+        ]),
+        /foreign key/,
+      );
+      await assert.rejects(
+        query("insert into milestones(project_id,title) values($1,'Foreign')", [
+          pid,
+        ]),
+        /foreign key/,
+      );
+      await restore(b, graph);
+      assert.deepEqual(await snapshot(), graph);
+      await query("delete from scheduled_blocks");
+      await query("delete from suggestions");
+      await query("delete from tasks");
+      await query("delete from milestones");
+      await query("delete from projects");
+      const legacy = { ...backup, version: 1 };
+      delete legacy.dependencies;
+      delete legacy.milestones;
+      await restore(b, legacy);
+      assert.equal(
+        (await snapshot()).tasks.find((x) => x.id === tid).status,
+        "Completed",
+      );
+      await user(a);
+    },
+  );
+  const finalGraph = await snapshot();
   const archive = await db.dumpDataDir();
   await db.close();
   db = new PGlite({ loadDataDir: archive });
   await user(a);
-  assert.deepEqual(await snapshot(), backup);
+  assert.deepEqual(await snapshot(), finalGraph);
 });

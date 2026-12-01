@@ -26,6 +26,7 @@ import {
   Menu,
 } from "lucide-react";
 import {
+  taskDefaults,
   comparePriority,
   hkDay,
   offsetDay,
@@ -33,6 +34,8 @@ import {
   type TaskRecord,
 } from "../lib/workspace";
 import { snapshot, repository, type Client } from "../lib/supabase";
+import ResearchManager from "./research-manager";
+import { activeTasks } from "../lib/research";
 type ViewTask = {
   id: string;
   title: string;
@@ -89,13 +92,14 @@ export default function Dashboard({
     return () => clearInterval(timer);
   }, []);
   const db = client ? repository(client, owner) : null;
-  const { projects, suggestions } = data;
+  const projects = data.projects.filter((p) => !p.archived_at);
+  const { suggestions } = data;
   const projectNames = projects.map((p) => p.title);
-  const tasks: ViewTask[] = data.tasks.map((t) => ({
+  const tasks: ViewTask[] = activeTasks(data).map((t) => ({
     id: t.id,
     title: t.title,
     priority: t.priority,
-    due: t.due ?? "",
+    due: t.due ?? (t.due_at ? hkDay(new Date(t.due_at)) : ""),
     done: t.status === "Completed",
     project: projects.find((p) => p.id === t.project_id)?.title ?? "—",
   }));
@@ -116,7 +120,17 @@ export default function Dashboard({
       () => db!.complete(previous, status),
       (d) => ({
         ...d,
-        tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, status } : x)),
+        tasks: d.tasks.map((x) =>
+          x.id === t.id
+            ? {
+                ...x,
+                status,
+                updated_at: new Date().toISOString(),
+                completed_at:
+                  status === "Completed" ? new Date().toISOString() : null,
+              }
+            : x,
+        ),
       }),
     );
   }
@@ -141,6 +155,7 @@ export default function Dashboard({
           ? [
               ...d.tasks,
               {
+                ...taskDefaults,
                 id: taskId,
                 project_id: s.project_id,
                 title: s.title,
@@ -159,8 +174,7 @@ export default function Dashboard({
   const [modal, setModal] = useState<Modal>(null),
     [project, setProject] = useState(0),
     [block, setBlock] = useState(0);
-  const [filter, setFilter] = useState("All"),
-    [day, setDay] = useState(0);
+  const [day, setDay] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
@@ -544,82 +558,17 @@ export default function Dashboard({
               </div>
             </>
           )}
-          {page === "Tasks" && (
-            <section className="card">
-              {heading(l("Task list", "任务列表"), <ListChecks />)}
-              <div className="tabs">
-                {["All", "Pending", "Completed"].map((s, i) => (
-                  <button
-                    key={s}
-                    className={s === filter ? "selected" : ""}
-                    onClick={() => setFilter(s)}
-                  >
-                    {zh ? ["全部", "待办", "已完成"][i] : s}
-                  </button>
-                ))}
-              </div>
-              {tasks
-                .filter(
-                  (t) =>
-                    filter === "All" || (filter === "Completed") === t.done,
-                )
-                .map(row)}
-            </section>
-          )}
-          {page === "Research" && (
-            <>
-              <form
-                className="projectform"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  const title = String(new FormData(form).get("title")).trim();
-                  if (!title) return;
-                  const p = {
-                    id: crypto.randomUUID(),
-                    title,
-                    objective: "",
-                    created_at: new Date().toISOString(),
-                  };
-                  const saved = await run(
-                    () => db!.createProject(p),
-                    (d) => ({ ...d, projects: [...d.projects, p] }),
-                  );
-                  if (saved) form.reset();
-                }}
-              >
-                <input
-                  aria-label="Project name"
-                  name="title"
-                  placeholder={l("Project name", "项目名称")}
-                  required
-                  maxLength={160}
-                />
-                <button className="secondary" disabled={busy}>
-                  {l("Create project", "新建项目")}
-                </button>
-              </form>
-              <div className="projects">
-                {projectNames.map((n, i) => {
-                  const ts = tasks.filter((t) => t.project === n),
-                    c = ts.filter((t) => t.done).length;
-                  return (
-                    <button
-                      className="card project"
-                      onClick={() => openProject(i)}
-                      key={n}
-                    >
-                      <Folder />
-                      <h2>{n}</h2>
-                      <small>
-                        {l("Tasks completed", "已完成任务")} · {c}/{ts.length}
-                      </small>
-                      <progress value={c} max={ts.length || 1} />
-                    </button>
-                  );
-                })}
-              </div>
-            </>
+          {(page === "Tasks" || page === "Research") && (
+            <ResearchManager
+              key={page}
+              mode={page}
+              data={data}
+              run={run}
+              client={client}
+              owner={owner}
+              busy={busy}
+              l={l}
+            />
           )}
           {page === "Calendar" && (
             <section className="card">
@@ -843,6 +792,7 @@ export default function Dashboard({
               if (!title) return;
               const stamp = new Date().toISOString();
               const task: TaskRecord = {
+                ...taskDefaults,
                 id: crypto.randomUUID(),
                 title,
                 project_id: String(f.get("project") || "") || null,
@@ -858,7 +808,6 @@ export default function Dashboard({
                 (d) => ({ ...d, tasks: [...d.tasks, task] }),
               );
               if (!saved) return;
-              setFilter("All");
               go("Tasks");
             }}
           >
@@ -874,7 +823,7 @@ export default function Dashboard({
             </label>
             <label>
               {l("Project", "所属项目")}
-              <select name="project">
+              <select name="project" aria-label={l("Project", "所属项目")}>
                 <option value="">{l("No project", "无项目")}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>

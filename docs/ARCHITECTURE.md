@@ -1,6 +1,12 @@
 # Architecture and decisions
 
-## Current Phase 2A runtime
+## Phase 2B.1 research management
+
+Research and Tasks use one owner-scoped workspace snapshot. `app/research-manager.tsx` renders an expandable tree or a filterable list. Both open `app/research-editor.tsx` with the same database identity. Today and Deadlines derive their rows from the same snapshot after each successful write. `lib/research.ts` supplies effective archive visibility, active-leaf progress, task ordering and status grouping for a future board. The reusable `TaskSummary` component takes a task record, prerequisites and an open-details callback.
+
+The database serializes graph writes per owner. A task detail save checks the previous update timestamp and replaces outgoing dependency edges within one transaction. PostgreSQL validates the final hierarchy and dependencies, including writes made directly through PostgREST. Projects and milestones use ordinary owner-scoped CRUD. Their metadata uses last-write-wins. Demo applies equivalent edits in memory. Scheduled blocks remain independent records.
+
+## Authentication and runtime
 
 Next prerenders the entry point. The browser SDK authenticates the existing email/password account, refreshes the session and queries PostgREST using the user JWT. PostgreSQL authorises each request through authenticated-only RLS and enforces ownership on references. No server-role credential or provider token is needed by this application. The account boundary unmounts private state at logout or user change. Demo uses its own in-memory snapshot.
 

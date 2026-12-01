@@ -42,7 +42,9 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
   const snapshot = async (api: typeof a) =>
     (await api.rpc("workspace_snapshot").throwOnError()).data;
   const blank = {
-    version: 1,
+    version: 2,
+    milestones: [],
+    dependencies: [],
     projects: [],
     tasks: [],
     blocks: [],
@@ -165,20 +167,21 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
   await login("B");
   await nav("Settings");
   page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "fieldwork-qa.json",
-      mimeType: "application/json",
-      buffer: file,
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "fieldwork-qa.json",
+    mimeType: "application/json",
+    buffer: file,
+  });
   await expect.poll(() => snapshot(b), { timeout: 15000 }).toEqual(backup);
   await page.reload();
   await nav("Tasks");
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
   if (process.env.FIELDWORK_SCREENSHOTS) {
     await page.screenshot({
-      path: path.join(process.env.FIELDWORK_SCREENSHOTS, "03-cloud-restore.png"),
+      path: path.join(
+        process.env.FIELDWORK_SCREENSHOTS,
+        "03-cloud-restore.png",
+      ),
       fullPage: true,
     });
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 · 1 December 2026 · Phase 2B.1
+
+- Added persistent milestones, nested tasks and prerequisite edges with owner-scoped references and cycle checks.
+- Added research tree and shared task editor, search, filters, archive, display order and active-leaf progress.
+- Added Hong Kong timed deadlines, effort tracking and version 2 backup with version 1 import. [QA evidence](PHASE_2B_1.md)
+
 ## 0.2.0 · Phase 2A cloud acceptance · 1 December 2026
 
 - Recorded the approved Phase 1 Git baseline. Added Supabase Auth and five owner-scoped PostgreSQL tables, migrations, JSON backup and transactional restore.
