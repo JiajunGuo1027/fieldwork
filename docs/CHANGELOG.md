@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.2.0 · Phase 2A review candidate
+## 0.2.0 · Phase 2A cloud acceptance · 1 December 2026
 
 - Recorded the approved Phase 1 Git baseline. Added Supabase Auth and five owner-scoped PostgreSQL tables, migrations, JSON backup and transactional restore.
 - Connected the existing dashboard to authenticated records. Added opt-in Demo, Hong Kong current date, derived totals and stable priority order.
-- Added isolated PostgreSQL, Auth integration and browser suites. See [test evidence, remaining Auth gate and screenshots](PHASE_2A.md).
+- Added isolated PostgreSQL, Auth integration and browser suites. Verified two cloud accounts, backup restore and browser persistence; reused the browser auth client after a development-mode warning. See [test evidence and screenshots](PHASE_2A.md).
 
 ## 0.1.0 · 30 November 2026 · Phase 1 review
 

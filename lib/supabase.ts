@@ -1,20 +1,21 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Workspace, Project, TaskRecord } from "./workspace";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const configured = Boolean(url && key);
-export function makeClient() {
-  return configured
-    ? createClient(url!, key!, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: false,
-        },
-      })
-    : null;
+let browserClient: SupabaseClient | null = null;
+export function getBrowserClient() {
+  if (typeof window === "undefined" || !url || !key) return null;
+  browserClient ??= createClient(url, key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+  });
+  return browserClient;
 }
-export type Client = NonNullable<ReturnType<typeof makeClient>>;
+export type Client = SupabaseClient;
 export async function snapshot(client: Client): Promise<Workspace> {
   const { data, error } = await client.rpc("workspace_snapshot");
   if (error) throw Error(error.message);

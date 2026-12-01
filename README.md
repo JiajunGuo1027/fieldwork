@@ -22,7 +22,7 @@ pnpm build
 pnpm test:ui
 ```
 
-已配置的本地专用测试栈另外运行 `pnpm test:auth`。个人生产库不参与测试。真实 Auth 验收状态、测试限制和备份恢复演练记录见 [2A 报告](docs/PHASE_2A.md)。
+已配置的本地专用测试栈另外运行 `pnpm test:auth`。个人生产库不参与测试。独立 Cloud QA 的 `pnpm test:cloud` 已通过真实双账户与浏览器验收。测试限制和备份恢复演练记录见 [2A 报告](docs/PHASE_2A.md)。
 
 ## 代码与文档
 

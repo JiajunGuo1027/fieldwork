@@ -2,14 +2,12 @@
 import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity } from "lucide-react";
-import { makeClient, configured, snapshot, type Client } from "../lib/supabase";
+import { getBrowserClient, configured, snapshot, type Client } from "../lib/supabase";
 import { demoWorkspace, type Workspace } from "../lib/workspace";
 import Dashboard from "./dashboard";
 
 export function Entry() {
-  const [client] = useState(() =>
-    typeof window === "undefined" ? null : makeClient(),
-  );
+  const [client] = useState(getBrowserClient);
   const [session, setSession] = useState<Session | null>(null),
     [ready, setReady] = useState(false),
     [demo, setDemo] = useState(false);

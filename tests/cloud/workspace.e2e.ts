@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import path from "node:path";
 import { loadQA } from "./profile";
 
 test("two real cloud accounts, CRUD, reload, new login and portable backup", async ({
@@ -175,6 +176,12 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
   await page.reload();
   await nav("Tasks");
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
+  if (process.env.FIELDWORK_SCREENSHOTS) {
+    await page.screenshot({
+      path: path.join(process.env.FIELDWORK_SCREENSHOTS, "03-cloud-restore.png"),
+      fullPage: true,
+    });
+  }
   const again = await b.rpc("restore_workspace", {
     expected_owner: ownerB,
     backup,
