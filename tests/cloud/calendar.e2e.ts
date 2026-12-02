@@ -343,7 +343,7 @@ test("calendar views, pointer scheduling, recurring exceptions, durable accounti
     accept = false;
     await dialog.getByRole("button", { name: "Save event" }).click();
     await expect(dialog).toBeVisible();
-    expect(messages.at(-1)).toContain("Overlaps");
+    await expect.poll(() => messages.at(-1)).toContain("Overlaps");
     expect(scheduledMinutes(await snap(), tid)).toBe(90);
     accept = true;
     await save();

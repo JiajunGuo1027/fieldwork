@@ -125,6 +125,27 @@ export function applyCalendarChange(
     exceptions,
   };
 }
+function floatingSeries(
+  b: Block,
+  rule: NonNullable<ReturnType<typeof repeatParts>>,
+) {
+  return new RRule(
+    {
+      freq: RRule[rule.freq as "DAILY" | "WEEKLY" | "MONTHLY"],
+      count: Number.isFinite(rule.count) ? rule.count : undefined,
+      interval: rule.interval,
+      dtstart: new Date(Date.parse(b.starts_at) + offset),
+    },
+    true,
+  );
+}
+export function originalStarts(b: Block, last: number) {
+  const rule = repeatParts(b.recurrence_rule);
+  if (!rule?.freq) return [b.starts_at];
+  return floatingSeries(b, rule)
+    .all((_, i) => i <= last)
+    .map((date) => new Date(date.getTime() - offset).toISOString());
+}
 export function occurrences(
   b: Block,
   exceptions: CalendarException[],
@@ -146,15 +167,7 @@ export function occurrences(
     add(b, 0);
     return result;
   }
-  const series = new RRule(
-    {
-      freq: RRule[rule.freq as "DAILY" | "WEEKLY" | "MONTHLY"],
-      count: Number.isFinite(rule.count) ? rule.count : undefined,
-      interval: rule.interval,
-      dtstart: new Date(from + offset),
-    },
-    true,
-  );
+  const series = floatingSeries(b, rule);
   // Floating Hong Kong wall time preserves the local weekday and month at UTC date boundaries.
   series.all((date, ordinal) => {
     const start = date.getTime() - offset;
@@ -228,7 +241,11 @@ export function eventColor(w: Workspace, b: Block) {
 }
 export type Warning =
   "overlap" | "outside" | "blocked" | "late" | "over" | "legacy";
-export function scheduleWarnings(w: Workspace, c: CalendarChange): Warning[] {
+export function scheduleWarnings(
+  w: Workspace,
+  c: CalendarChange,
+  conflicts?: Set<string>,
+): Warning[] {
   if (c.remove) return [];
   const b = c.block,
     task = w.tasks.find((t) => t.id === b.task_id),
@@ -254,15 +271,17 @@ export function scheduleWarnings(w: Workspace, c: CalendarChange): Warning[] {
     for (const e of candidates) {
       const start = Date.parse(e.starts_at),
         finish = Date.parse(e.ends_at);
-      if (
-        others.some(
-          (o) =>
-            (o.id !== e.id || o.ordinal !== e.ordinal) &&
-            Date.parse(o.starts_at) < finish &&
-            Date.parse(o.ends_at) > start,
-        )
-      )
-        warnings.add("overlap");
+      for (const o of others)
+        if (
+          (o.id !== e.id || o.ordinal !== e.ordinal) &&
+          Date.parse(o.starts_at) < finish &&
+          Date.parse(o.ends_at) > start
+        ) {
+          warnings.add("overlap");
+          conflicts?.add(
+            [e.ordinal, o.id, o.ordinal, o.starts_at, o.ends_at].join("/"),
+          );
+        }
       const startLocal = localInput(start),
         last = localInput(finish - 1);
       if (

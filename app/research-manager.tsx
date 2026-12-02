@@ -1,4 +1,5 @@
 "use client";
+import { siblings, subtree } from "../lib/tree";
 import { useState } from "react";
 import {
   Check,
@@ -33,6 +34,7 @@ import { TaskSummary } from "./task-summary";
 import ResearchEditor, { type Draft, type Translate } from "./research-editor";
 
 type Props = {
+  initial?: Draft | null;
   mode: "Tasks" | "Research";
   data: Workspace;
   client: Client | null;
@@ -46,6 +48,7 @@ type Props = {
 };
 export default function ResearchManager({
   mode,
+  initial,
   data,
   client,
   owner,
@@ -53,8 +56,21 @@ export default function ResearchManager({
   l,
   run,
 }: Props) {
+  const [move, setMove] = useState<{
+    root: TaskRecord;
+    stamps: Record<string, string>;
+  } | null>(null);
   const research = mode === "Research";
-  const [draft, setDraft] = useState<Draft | null>(null),
+  const [draft, setDraft] = useState<Draft | null>(() =>
+      initial
+        ? ({
+            kind: initial.kind,
+            row:
+              data[initial.kind].find((r) => r.id === initial.row.id) ??
+              initial.row,
+          } as Draft)
+        : null,
+    ),
     [collapsed, setCollapsed] = useState<string[]>([]);
   const [archived, setArchived] = useState(false),
     [query, setQuery] = useState(""),
@@ -100,8 +116,18 @@ export default function ResearchManager({
       },
     };
   }
-  async function save(d: Draft, ids: string[]) {
-    const exists = data[d.kind].some((r) => r.id === d.row.id);
+  async function changeHeader(original: Draft, changes: object | null) {
+    await client!
+      .rpc("change_research_header", {
+        expected_owner: owner,
+        entity: original.kind,
+        original: original.row,
+        changes,
+      })
+      .throwOnError();
+  }
+  async function save(d: Draft, ids: string[], original?: Draft) {
+    const exists = !!original;
     const row = { ...d.row, title: d.row.title.trim() };
     if (!row.title) return false;
     const task =
@@ -126,11 +152,12 @@ export default function ResearchManager({
             })
             .throwOnError();
         } else {
-          const table = client!.from(d.kind);
-          const op = exists
-            ? table.update(row).eq("owner_id", owner).eq("id", row.id)
-            : table.insert({ ...row, owner_id: owner });
-          await op.select("id").single().throwOnError();
+          if (original) await changeHeader(original, row);
+          else
+            await client!
+              .from(d.kind)
+              .insert({ ...row, owner_id: owner })
+              .throwOnError();
         }
       },
       (w) => {
@@ -223,11 +250,15 @@ export default function ResearchManager({
         : { archived_at: row.archived_at ? null : stamp };
     await run(
       async () => {
+        if (d.kind !== "tasks") {
+          await changeHeader(d, op === "delete" ? null : patch);
+          return;
+        }
         const table = client!.from(kind);
         let req = (op === "delete" ? table.delete() : table.update(patch))
           .eq("owner_id", owner)
           .eq("id", row.id);
-        if (d.kind === "tasks") req = req.eq("updated_at", d.row.updated_at);
+        req = req.eq("updated_at", d.row.updated_at);
         await req.select("id").single().throwOnError();
       },
       (w) => ({
@@ -277,9 +308,110 @@ export default function ResearchManager({
       }),
     );
   }
+  async function reorder(d: Draft, from: string, to: string) {
+    const rows = siblings(data, d.kind, d.row.id),
+      previous = rows.map((x) => x.id),
+      next = [...previous];
+    if (from === to || !next.includes(from) || !next.includes(to)) return;
+    next.splice(next.indexOf(from), 1);
+    next.splice(previous.indexOf(to), 0, from);
+    await run(
+      async () => {
+        await client!
+          .rpc("reorder_research", {
+            expected_owner: owner,
+            entity: d.kind,
+            anchor: d.row.id,
+            previous_ids: previous,
+            ordered_ids: next,
+          })
+          .throwOnError();
+      },
+      (w) => ({
+        ...w,
+        [d.kind]: w[d.kind].map((x) =>
+          next.includes(x.id)
+            ? { ...x, sort_order: next.indexOf(x.id) + 1 }
+            : x,
+        ),
+      }),
+    );
+  }
+  function dragTarget(d: Draft) {
+    return {
+      onDragOver: (event: React.DragEvent) => {
+        if (event.dataTransfer.types.includes("application/fieldwork-order"))
+          event.preventDefault();
+      },
+      onDrop: (event: React.DragEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void reorder(
+          d,
+          event.dataTransfer.getData("application/fieldwork-order"),
+          d.row.id,
+        );
+      },
+    };
+  }
   function controls(d: Draft) {
+    const rows = research
+        ? siblings(data, d.kind, d.row.id).filter(
+            (x) => archived || !x.archived_at,
+          )
+        : [],
+      i = rows.findIndex((x) => x.id === d.row.id);
     return (
       <div className="recordActions">
+        {research && (
+          <>
+            <span
+              draggable={!busy}
+              className="grip"
+              title={l("Drag to reorder siblings", "拖动调整同级顺序")}
+              aria-label={l("Drag ", "拖动 ") + d.row.title}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("application/fieldwork-order", d.row.id);
+                e.dataTransfer.effectAllowed = "move";
+              }}
+            >
+              ⠿
+            </span>
+            <button
+              aria-label={l("Move up ", "上移 ") + d.row.title}
+              disabled={busy || i <= 0}
+              onClick={() => reorder(d, d.row.id, rows[i - 1].id)}
+            >
+              ↑
+            </button>
+            <button
+              aria-label={l("Move down ", "下移 ") + d.row.title}
+              disabled={busy || i < 0 || i >= rows.length - 1}
+              onClick={() => reorder(d, d.row.id, rows[i + 1].id)}
+            >
+              ↓
+            </button>
+            {d.kind === "tasks" && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setNotice("");
+                  setMove({
+                    root: d.row,
+                    stamps: Object.fromEntries(
+                      subtree(data.tasks, d.row.id).map((t) => [
+                        t.id,
+                        t.updated_at,
+                      ]),
+                    ),
+                  });
+                }}
+              >
+                {l("Move tree", "移动子树")}
+              </button>
+            )}
+          </>
+        )}
         <button disabled={busy} onClick={() => setDraft(d)}>
           {l("Edit", "编辑")}
         </button>
@@ -331,7 +463,7 @@ export default function ResearchManager({
       .map((e) => data.tasks.find((x) => x.id === e.requires_id)!);
     return (
       <div key={t.id} className="taskBranch">
-        <div className="taskrow managerRow">
+        <div className="taskrow managerRow" {...(tree ? dragTarget(d) : {})}>
           {children.length > 0 && expander("t" + t.id, t.title)}
           <button
             className={"check " + (t.status === "Completed" ? "checked" : "")}
@@ -380,7 +512,10 @@ export default function ResearchManager({
       .sort(manualOrder);
     return (
       <section className="milestoneBranch" key={m.id}>
-        <div className="branchHead">
+        <div
+          className="branchHead"
+          {...dragTarget({ kind: "milestones", row: m })}
+        >
           {expander("m" + m.id, m.title)}
           <Flag size={16} />
           <div className="grow">
@@ -415,7 +550,10 @@ export default function ResearchManager({
         key={p.id}
         style={{ borderTopColor: p.color }}
       >
-        <div className="branchHead">
+        <div
+          className="branchHead"
+          {...dragTarget({ kind: "projects", row: p })}
+        >
           {expander("p" + p.id, p.title)}
           <Folder size={20} color={p.color} />
           <div className="grow">
@@ -650,6 +788,112 @@ export default function ResearchManager({
             <p>{l("No matching tasks.", "没有符合条件的任务。")}</p>
           )}
         </section>
+      )}
+      {move && (
+        <dialog
+          ref={(el) => {
+            if (el && !el.open) el.showModal();
+          }}
+          onCancel={() => setMove(null)}
+        >
+          <h2>{l("Move task tree", "移动任务子树")}</h2>
+          <p>
+            {move.root.title} · {Object.keys(move.stamps).length}{" "}
+            {l("tasks, including descendants", "项任务（含后代）")}
+          </p>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const dest = String(
+                new FormData(e.currentTarget).get("destination"),
+              );
+              const m = data.milestones.find((x) => "m:" + x.id === dest);
+              const project =
+                  m?.project_id ??
+                  (dest.startsWith("p:") ? dest.slice(2) : null),
+                milestone = m?.id ?? null;
+              if (
+                await run(
+                  async () => {
+                    await client!
+                      .rpc("move_task_tree", {
+                        expected_owner: owner,
+                        root_id: move.root.id,
+                        destination_project: project,
+                        destination_milestone: milestone,
+                        expected_tree: move.stamps,
+                      })
+                      .throwOnError();
+                  },
+                  (w) => ({
+                    ...w,
+                    tasks: w.tasks.map((t) =>
+                      t.id in move.stamps
+                        ? {
+                            ...t,
+                            project_id: project,
+                            milestone_id: milestone,
+                            parent_id:
+                              t.id === move.root.id ? null : t.parent_id,
+                            updated_at: new Date().toISOString(),
+                          }
+                        : t,
+                    ),
+                  }),
+                )
+              )
+                setMove(null);
+              else
+                setNotice(
+                  l(
+                    "Move failed. Close and reopen the tree to check changes.",
+                    "移动失败，请关闭并重新选择子树以核对最新记录。",
+                  ),
+                );
+            }}
+          >
+            {notice && <p role="alert">{notice}</p>}
+            <label>
+              {l("Destination", "目标位置")}
+              <select
+                name="destination"
+                defaultValue={
+                  move.root.milestone_id
+                    ? "m:" + move.root.milestone_id
+                    : move.root.project_id
+                      ? "p:" + move.root.project_id
+                      : ""
+                }
+              >
+                <option value="">{l("Independent tasks", "独立任务")}</option>
+                {data.projects
+                  .filter((p) => !p.archived_at)
+                  .map((p) => (
+                    <optgroup key={p.id} label={p.title}>
+                      <option value={"p:" + p.id}>{p.title}</option>
+                      {data.milestones
+                        .filter((m) => m.project_id === p.id && !m.archived_at)
+                        .map((m) => (
+                          <option key={m.id} value={"m:" + m.id}>
+                            {p.title} / {m.title}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+              </select>
+            </label>
+            <button className="primary" disabled={busy}>
+              {l("Move subtree", "确认移动")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setMove(null)}
+            >
+              {l("Cancel", "取消")}
+            </button>
+          </form>
+        </dialog>
       )}
       {draft && (
         <ResearchEditor

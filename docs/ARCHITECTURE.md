@@ -58,3 +58,13 @@ Consume change notifications as prompts to fetch incremental updates. Renew chan
 3. **Independent server pipeline.** Start with structured manual import or deterministic parsing. For background extraction, obtain Gmail/Microsoft delegated read permission, validate reply fields and present evidence for review. Optional model calls are separately metered by model, input and output. Estimate monthly message volume × tokens per message at the chosen rates, agree a spending cap, then request approval before activating billing. Hosting quotas and job execution costs must also be checked. [Billing separation](https://help.openai.com/en/articles/9039756) · [API pricing](https://openai.com/api/pricing/)
 
 Provider content never becomes tool instructions. Render evidence as text, validate allowed fields, limit size, and require a user decision before creating tasks. Exclude raw message bodies, attachments and credentials from logs. Refresh tokens live in an encrypted, server-only store with a rotation and revocation path. Public client configuration may contain only intended publishable values. A service-role key must never reach the browser.
+
+## Phase 2B.4 交互与一致性
+
+全局录入和搜索位于 Dashboard。在当前用户的 RLS 快照上归一化中英文文本，结果按实体 ID 打开现有编辑器。研究想法复用任务的 source 字段。Demo 和私有工作区继续分别由内存与 PostgREST 驱动。
+
+私有 Loader 在可见页面获得焦点、重新联网和每 30 秒时读取快照。写入期间跳过后台读取，序列号防止旧请求覆盖新数据。打开的编辑草稿保留原始版本。任务、日程及周目标使用已有修订检查，项目和里程碑通过 RPC 在数据库锁内比较原值，较长的研究描述也只在请求体中传输。移动和排序通过数据库事务提交。日历保存前取最新快照，保存后比较重叠实例标识与时段。并发写入完成时间晚于复核点时，后续常规刷新仍会带回相应记录。
+
+Today 的整体容量规则位于 lib/planner.ts。它按香港日期与每个到期时刻分段，对有截止日期的开放叶子任务汇总剩余工作量。没有预订的工作时段可共享一次；专属已排时段最多抵扣对应任务的剩余量。不同任务、独立事件之间的重叠不给予专属抵扣。缺估时、依赖未完成和受阻数量单列。手动剩余量优先。提前截止的缺口不会被后来出现的空闲时间掩盖。
+
+导出由 lib/portability.ts 纯函数生成。设置页每次从私有快照重新取数。静态构建选项及发布步骤见 [Phase 3 清单](PHASE_3_DEPLOYMENT.md)。

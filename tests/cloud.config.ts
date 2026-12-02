@@ -17,7 +17,10 @@ export default defineConfig({
     serviceWorkers: "block",
   },
   webServer: {
-    command: "pnpm dev -p 3141",
+    command:
+      process.env.FIELDWORK_QA_STATIC === "1"
+        ? "python -m http.server 3141 --bind 127.0.0.1 --directory out"
+        : "pnpm dev -p 3141",
     cwd: process.cwd(),
     url: "http://127.0.0.1:3141",
     reuseExistingServer: false,

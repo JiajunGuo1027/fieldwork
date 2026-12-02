@@ -18,6 +18,7 @@ import {
   TaskLine,
   type PlannerProps,
 } from "./planner-shared";
+import { workload } from "../lib/planner";
 import WeeklyPlanner from "./weekly-planner";
 import type { TaskRecord } from "../lib/workspace";
 function Focus({ p, day }: { p: PlannerProps; day: string }) {
@@ -356,6 +357,64 @@ export default function TodayPlanner({
           ),
         )}
       </div>
+      {day === today && (
+        <section className="card">
+          <header className="cardhead">
+            <h2>{l("Workload capacity", "工作负载与容量")}</h2>
+          </header>
+          <p>
+            {l(
+              "Open leaf tasks due by each cutoff share one pool of free working time. Overlapping bookings for different tasks earn no reserved credit.",
+              "截至各期限的未完成叶子任务共用同一份空闲工作时间。不同任务重叠的安排不计入专属时间。",
+            )}
+          </p>
+          {([1, 7] as const).map((days) => {
+            const r = workload(w, now, days);
+            return (
+              <div className="capacityRow" key={days}>
+                <strong>
+                  {days === 1
+                    ? l("Today", "今日")
+                    : l("Next seven days", "未来七天")}
+                </strong>
+                <p>
+                  {r.count} {l("due tasks", "项到期任务")} ·{" "}
+                  {l("Known remaining", "已知剩余")} {r.remaining} min ·{" "}
+                  {l("Reserved", "专属已排")} {r.reserved} min ·{" "}
+                  {l("Free", "空闲")} {r.free} min
+                </p>
+                {r.shortfall ? (
+                  <b>
+                    {l("At least ", "至少缺少 ")}
+                    {r.shortfall} min ·{" "}
+                    {l("First capacity warning", "首次容量预警")}{" "}
+                    {new Date(r.first!).toLocaleString(
+                      w.preferences.locale === "zh" ? "zh-CN" : "en-GB",
+                      { timeZone: "Asia/Hong_Kong" },
+                    )}
+                  </b>
+                ) : (
+                  <small>
+                    {l(
+                      "No measured shortfall. Completion still depends on estimates and dependencies.",
+                      "已知工作量未显示缺口，能否按时完成仍取决于估时和依赖。",
+                    )}
+                  </small>
+                )}
+                <small>
+                  {l("Missing remaining estimate", "缺少剩余估时")} {r.unknown}{" "}
+                  ·{" "}
+                  {l(
+                    "Blocked or waiting on dependencies",
+                    "受阻或等待前置任务",
+                  )}{" "}
+                  {r.blocked}
+                </small>
+              </div>
+            );
+          })}
+        </section>
+      )}
       <WeeklyPlanner key={"week-" + day} day={day} p={p} />
     </div>
   );

@@ -79,3 +79,18 @@ The table below is a planning reference. The applied migrations above define the
 Enable RLS before granting browser access. For authenticated rows, use owner_id = (select auth.uid()) in both USING and WITH CHECK policies. Composite foreign keys prevent referencing another owner even if a UUID is guessed. Deny anonymous access. Revoke browser roles from worker tables, credentials and cursor data. Derive ownership server-side for imports and background work.
 
 Run migrations against a disposable database before connecting real accounts. Test anonymous reads, two distinct users, cross-owner insert/update/link attempts, cyclic moves, concurrent acceptance, stale revisions, deleted remote events, overdue local dates near midnight, recurring exceptions and all-day ranges. Export only the authenticated owner's records. Use versioned JSON for backups, escaped CSV for task lists and ICS with stable UIDs for calendar interchange. Verify a restore into an empty database before enabling backup in production.
+
+## Phase 2B.4 迁移与并发契约
+
+第六条迁移 20261202000100_workspace_interactions.sql 扩展 tasks.source，允许 Research Idea。备份仍为 v4，结构与既有 v1–v4 恢复链兼容。历史版本数据库如需接收含新来源的备份，先应用第六条迁移。
+
+| RPC | 事务契约 |
+|---|---|
+| move_task_tree | 在当前用户的事务锁下递归读取根和全部后代，比较调用方打开表单时保存的 ID 与 updated_at 映射，校验活动目标项目和里程碑，统一调整范围并解除根的原父关联。后代内部边保留。 |
+| reorder_research | 读取指定实体、同一范围内的有序兄弟列表。要求原列表匹配且新列表为全排列，按位置更新显示顺序。排序包含同级归档记录，跨分组拖放不会写入。 |
+
+第七条迁移 20261202000200_guard_research_headers.sql 增加 change_research_header，通过 POST 请求体传递项目或里程碑原值。在锁内比较完整记录后执行编辑、归档或删除，避免长描述出现在 URL 过滤器中。
+
+三项 RPC 均为 SECURITY INVOKER，仅允许 authenticated 调用。数据库按 auth.uid()、owner_id 与复合外键约束关联；图锁、延迟层级约束及依赖循环检查继续生效。子树移动保留任务标识，因此时间块、依赖、每日 Focus、周目标的既有关联持续有效。
+
+工作区 JSON 用于完整应用恢复。科研 JSON 导出包含项目、里程碑、任务和依赖；CSV 包含任务关联 ID、耗时、状态及来源；ICS 使用固定 UID、香港本地时间或全天 DATE 的排他结束日期、RRULE 和例外 RECURRENCE-ID。后三类用于交换。

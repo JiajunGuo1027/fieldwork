@@ -1554,3 +1554,68 @@ button:disabled {
 .deadlineGroup {
   scroll-margin-top: 8px;
 }
+
+.globalCommands {
+  margin-left: auto;
+  display: flex;
+  gap: 0.4rem;
+}
+.top .globalCommands button {
+  padding: 0.3rem 0.65rem;
+  min-height: 32px;
+  white-space: nowrap;
+}
+.top .globalCommands + mark {
+  margin-left: 0.35rem;
+}
+.searchHit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.grip {
+  cursor: grab;
+  padding: 0.25rem;
+  user-select: none;
+}
+.exportTools,
+.capacityRow {
+  border-top: 1px solid var(--line);
+  margin-block: 1rem;
+  padding-top: 0.75rem;
+}
+.capacityRow small {
+  display: block;
+}
+dialog {
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 760px) {
+  .top > span,
+  .top > svg,
+  .top > b {
+    display: none;
+  }
+  .top .globalCommands + mark {
+    font-size: 0.68rem;
+    margin-left: auto;
+  }
+  .top .globalCommands {
+    margin-left: 0;
+  }
+  .top .globalCommands button,
+  .recordActions button {
+    min-height: 36px;
+  }
+  .recordActions {
+    flex-wrap: wrap;
+  }
+  .top {
+    gap: 0.25rem;
+  }
+}

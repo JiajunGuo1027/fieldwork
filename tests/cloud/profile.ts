@@ -7,7 +7,7 @@ export function loadQA() {
   const profile = parseEnv(readFileSync(".env.fieldwork-qa", "utf8"));
   const ref = profile.FIELDWORK_QA_PROJECT_REF;
   if (
-    !/^[a-z0-9]{20}$/.test(ref ?? "") ||
+    ref !== "mfpaslmieuhdradwvynv" ||
     profile.FIELDWORK_QA_URL !== `https://${ref}.supabase.co`
   ) {
     throw Error(

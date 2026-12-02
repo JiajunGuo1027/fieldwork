@@ -25,3 +25,6 @@ playwright-report/
 test-results/
 
 fieldwork-backup-*.json
+fieldwork-tasks*.csv
+fieldwork-calendar*.ics
+fieldwork-research*.json

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   blockDefaults,
+  defaultCalendar,
   type Block,
   type Workspace,
   type TaskRecord,
@@ -37,7 +38,7 @@ import {
   type Occurrence,
   type Warning,
 } from "../lib/calendar";
-import type { Client } from "../lib/supabase";
+import { snapshot, type Client } from "../lib/supabase";
 import CalendarOptions from "./calendar-settings";
 import SchedulingPanel from "./scheduling-panel";
 import { CalendarEditor, type L, type Selection } from "./calendar-editor";
@@ -74,7 +75,12 @@ export default function CalendarWorkspace({
   run,
   l,
 }: {
-  target?: { day: string; event?: Occurrence } | null;
+  target?: {
+    day: string;
+    event?: Occurrence;
+    series?: boolean;
+    create?: boolean;
+  } | null;
   data: Workspace;
   client: Client | null;
   owner: string;
@@ -109,9 +115,10 @@ export default function CalendarWorkspace({
             base,
             initial: occ,
             existing: true,
-            ordinal: repeatParts(base.recurrence_rule)?.freq
-              ? occ.ordinal
-              : null,
+            ordinal:
+              !target?.series && repeatParts(base.recurrence_rule)?.freq
+                ? occ.ordinal
+                : null,
           }
         : null;
     }),
@@ -200,9 +207,45 @@ export default function CalendarWorkspace({
     );
   const defaultStart = () =>
     hkInstant(focus() + "T" + clockText(w.calendar.work_start));
+  useEffect(() => {
+    if (target?.create)
+      openNew(
+        hkInstant(target.day + "T" + clockText(w.calendar.work_start)),
+        false,
+      );
+  }, []);
   async function commit(c: CalendarChange) {
+    const known = new Set<string>();
+    let concurrent = false,
+      verificationPending = false;
+    let latest = w;
+    if (client) {
+      try {
+        latest = await snapshot(client);
+      } catch {
+        setInfo(
+          l(
+            "Could not verify the latest schedule. Reconnect and retry.",
+            "未能读取最新日程，请联网后重试。",
+          ),
+        );
+        return false;
+      }
+    }
+    if (
+      c.previous &&
+      latest.blocks.find((b) => b.id === c.block.id)?.revision !== c.previous
+    ) {
+      setInfo(
+        l(
+          "Event changed. Close and reopen its details.",
+          "日程已更改，请关闭并重新打开详情。",
+        ),
+      );
+      return false;
+    }
     if (!c.remove) {
-      const warn = scheduleWarnings(w, c);
+      const warn = scheduleWarnings(latest, c, known);
       if (
         warn.length &&
         !confirm(
@@ -224,14 +267,41 @@ export default function CalendarWorkspace({
             remove_event: c.remove,
           })
           .throwOnError();
+        if (!c.remove) {
+          const after = await snapshot(client!).catch(() => null);
+          if (!after) {
+            verificationPending = true;
+            return;
+          }
+          const fresh = after.blocks.find((b) => b.id === c.block.id);
+          if (fresh) {
+            const clashes = new Set<string>();
+            scheduleWarnings(
+              after,
+              { ...c, previous: fresh.revision },
+              clashes,
+            );
+            concurrent = [...clashes].some((key) => !known.has(key));
+          }
+        }
       },
       (d) => applyCalendarChange(d, c),
     );
     if (ok)
       setInfo(
-        c.remove
-          ? l("Event deleted.", "日程已删除。")
-          : l("Schedule saved.", "排程已保存。"),
+        verificationPending
+          ? l(
+              "Saved. Reconnect to verify overlaps.",
+              "已保存，联网后请核对重叠日程。",
+            )
+          : concurrent
+            ? l(
+                "Saved. Another booking now overlaps. Review both events in Calendar.",
+                "已保存。发现同时写入的重叠日程，请在日历中核对两项安排。",
+              )
+            : c.remove
+              ? l("Event deleted.", "日程已删除。")
+              : l("Schedule saved.", "排程已保存。"),
       );
     return ok;
   }
@@ -450,24 +520,34 @@ export default function CalendarWorkspace({
           l={l}
           busy={busy}
           close={() => setSettings(false)}
-          save={(s) =>
+          save={(s, original) =>
             run(
               async () => {
-                await client!
-                  .from("calendar_settings")
-                  .upsert({ ...s, owner_id: owner })
+                const table = client!.from("calendar_settings");
+                await table
+                  .upsert(
+                    { ...defaultCalendar, owner_id: owner },
+                    { onConflict: "owner_id", ignoreDuplicates: true },
+                  )
+                  .throwOnError();
+                await table
+                  .update(s)
+                  .match({ ...original, owner_id: owner })
+                  .select("owner_id")
+                  .single()
                   .throwOnError();
               },
               (d) => ({ ...d, calendar: s }),
             )
           }
-          category={(c) =>
+          category={(c, original) =>
             run(
               async () => {
-                await client!
-                  .from("calendar_categories")
-                  .upsert({ ...c, owner_id: owner })
-                  .throwOnError();
+                const table = client!.from("calendar_categories");
+                const req = original
+                  ? table.update(c).match({ ...original, owner_id: owner })
+                  : table.insert({ ...c, owner_id: owner });
+                await req.select("id").single().throwOnError();
               },
               (d) => ({
                 ...d,

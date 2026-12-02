@@ -1,6 +1,9 @@
 "use client";
 import dynamic from "next/dynamic";
 import type { Occurrence } from "../lib/calendar";
+import type { Draft } from "./research-editor";
+import { searchWorkspace } from "../lib/search";
+import { PortableExports } from "./portable-exports";
 import TodayPlanner from "./today-planner";
 import DeadlinePlanner from "./deadline-planner";
 import { useState, useEffect, useRef } from "react";
@@ -40,6 +43,7 @@ type Props = {
   client: Client | null;
   owner: string;
   busy: boolean;
+  syncStatus: string;
   leave: () => Promise<void>;
   run: (
     remote: () => Promise<void>,
@@ -66,7 +70,7 @@ const zhPages = [
   "设置",
 ];
 const icons = [Sun, CalendarDays, Layers3, ListChecks, Flag, Inbox, Settings];
-type Modal = "new" | null;
+type Modal = "new" | "quick" | "idea" | "search" | null;
 export default function Dashboard({
   data,
   client,
@@ -74,6 +78,7 @@ export default function Dashboard({
   run,
   busy,
   leave,
+  syncStatus,
 }: Props) {
   const [page, setPage] = useState<Page>("Today"),
     [mobile, setMobile] = useState(false);
@@ -84,6 +89,8 @@ export default function Dashboard({
   const [calendarTarget, setCalendarTarget] = useState<{
     day: string;
     event?: Occurrence;
+    create?: boolean;
+    series?: boolean;
   } | null>(null);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
@@ -137,6 +144,25 @@ export default function Dashboard({
       }),
     );
   }
+  const [targetDraft, setTargetDraft] = useState<Draft | null>(null),
+    [targetKey, setTargetKey] = useState(0),
+    [query, setQuery] = useState("");
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat || document.querySelector("dialog[open]")) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuery("");
+        setModal("search");
+      }
+      if (e.altKey && e.code === "KeyN") {
+        e.preventDefault();
+        setModal("quick");
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const [modal, setModal] = useState<Modal>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -148,6 +174,7 @@ export default function Dashboard({
   }, [zh]);
   const l = (en: string, cn: string) => (zh ? cn : en);
   const go = (p: Page) => {
+    setTargetDraft(null);
     setCalendarTarget(null);
     setPage(p);
     setMobile(false);
@@ -179,6 +206,7 @@ export default function Dashboard({
       </header>
     );
   }
+  const hits = modal === "search" ? searchWorkspace(data, query) : [];
   const planner = { data, client, owner, run, busy, l };
   return (
     <div className={"shell " + (dark ? "dark" : "")}>
@@ -257,6 +285,25 @@ export default function Dashboard({
           <span>{l("Workspace", "工作区")}</span>
           <ChevronRight size={13} />
           <b>{label(page)}</b>
+          <div className="globalCommands">
+            <button
+              className="secondary"
+              title={l("Global search (Ctrl / ⌘ K)", "全局搜索 (Ctrl / ⌘ K)")}
+              onClick={() => {
+                setQuery("");
+                setModal("search");
+              }}
+            >
+              {l("Search", "搜索")}
+            </button>
+            <button
+              className="secondary"
+              title="Alt+N"
+              onClick={() => setModal("quick")}
+            >
+              {l("Quick Add…", "快速添加…")}
+            </button>
+          </div>
           <mark>
             <i />
             {client
@@ -265,7 +312,11 @@ export default function Dashboard({
           </mark>
         </header>
         <div className="content" aria-busy={busy}>
-          {busy && <small role="status">{l("Saving…", "正在保存…")}</small>}
+          {(busy || syncStatus) && (
+            <small role="status">
+              {busy ? l("Saving…", "正在保存…") : syncStatus}
+            </small>
+          )}
           <div className="titlebar">
             <div>
               <div className="dateline">
@@ -304,7 +355,8 @@ export default function Dashboard({
           )}
           {(page === "Tasks" || page === "Research") && (
             <ResearchManager
-              key={page}
+              key={page + targetKey}
+              initial={targetDraft}
               mode={page}
               data={data}
               run={run}
@@ -316,6 +368,7 @@ export default function Dashboard({
           )}
           {page === "Calendar" && (
             <CalendarWorkspace
+              key={targetKey}
               target={calendarTarget}
               data={data}
               client={client}
@@ -405,6 +458,7 @@ export default function Dashboard({
                       "刷新页面后将重置示例数据。",
                     )}
               </p>
+              <PortableExports data={data} client={client} l={l} />
               {client && (
                 <div className="stack">
                   <button
@@ -482,7 +536,15 @@ export default function Dashboard({
         }}
       >
         <div className="dialoghead">
-          <h2>{l("New task", "新建任务")}</h2>
+          <h2>
+            {modal === "quick"
+              ? l("Quick Add", "快速添加")
+              : modal === "search"
+                ? l("Global search", "全局搜索")
+                : modal === "idea"
+                  ? l("Research idea", "研究想法")
+                  : l("New task", "新建任务")}
+          </h2>
           <button
             className="iconbtn"
             aria-label="Close"
@@ -491,7 +553,84 @@ export default function Dashboard({
             <X size={20} />
           </button>
         </div>
-        {modal === "new" && (
+        {modal === "quick" && (
+          <div className="stack">
+            <button className="secondary" onClick={() => setModal("new")}>
+              {l("Task", "任务")}
+            </button>
+            <button
+              className="secondary"
+              onClick={() => {
+                go("Calendar");
+                setCalendarTarget({ day: today, create: true });
+                setTargetKey((k) => k + 1);
+              }}
+            >
+              {l("Calendar event", "日历事件")}
+            </button>
+            <button className="secondary" onClick={() => setModal("idea")}>
+              {l("Research idea", "研究想法")}
+            </button>
+          </div>
+        )}
+        {modal === "search" && (
+          <div className="stack">
+            <input
+              autoFocus
+              aria-label={l("Search workspace", "搜索工作区")}
+              placeholder={l(
+                "Title, notes or keywords…",
+                "标题、笔记或关键词…",
+              )}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {hits.map((hit) => (
+              <button
+                className="searchHit secondary"
+                key={
+                  hit.kind +
+                  hit.row.id +
+                  (hit.kind === "blocks"
+                    ? hit.series
+                      ? "series"
+                      : hit.row.ordinal
+                    : "")
+                }
+                onClick={() => {
+                  if (hit.kind === "blocks") {
+                    go("Calendar");
+                    setCalendarTarget({
+                      day: hkDay(new Date(hit.row.starts_at)),
+                      event: hit.row,
+                      series: hit.series,
+                    });
+                  } else {
+                    go(hit.kind === "tasks" ? "Tasks" : "Research");
+                    setTargetDraft(hit);
+                  }
+                  setTargetKey((k) => k + 1);
+                }}
+              >
+                <span>{hit.row.title}</span>
+                <small>
+                  {
+                    {
+                      projects: l("Project", "项目"),
+                      milestones: l("Milestone", "里程碑"),
+                      tasks: l("Task", "任务"),
+                      blocks: l("Calendar event", "日程"),
+                    }[hit.kind]
+                  }
+                </small>
+              </button>
+            ))}
+            {query.trim() && !hits.length && (
+              <p>{l("No matching records.", "没有匹配记录。")}</p>
+            )}
+          </div>
+        )}
+        {(modal === "new" || modal === "idea") && (
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -507,7 +646,7 @@ export default function Dashboard({
                 priority: String(f.get("priority")),
                 due: String(f.get("due")) || null,
                 status: "Not Started",
-                source: "Manual",
+                source: modal === "idea" ? "Research Idea" : "Manual",
                 created_at: stamp,
                 updated_at: stamp,
               };
@@ -517,6 +656,14 @@ export default function Dashboard({
               );
               if (!saved) return;
               go("Tasks");
+              if (
+                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                  "value",
+                ) === "details"
+              ) {
+                setTargetDraft({ kind: "tasks", row: task });
+                setTargetKey((k) => k + 1);
+              }
             }}
           >
             <label>
@@ -553,7 +700,12 @@ export default function Dashboard({
               <input name="due" type="date" />
             </label>
             <button className="primary" disabled={busy}>
-              {l("Create task", "创建任务")}
+              {modal === "idea"
+                ? l("Save idea", "保存想法")
+                : l("Create task", "创建任务")}
+            </button>
+            <button className="secondary" value="details" disabled={busy}>
+              {l("Save and edit details", "保存并编辑详情")}
             </button>
           </form>
         )}

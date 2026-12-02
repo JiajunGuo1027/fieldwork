@@ -134,20 +134,99 @@ export type Reason =
   | "capacity"
   | "unknown"
   | "reestimate";
+export function remainingWork(t: TaskRecord) {
+  return t.status === "Completed"
+    ? 0
+    : (t.remaining_minutes ??
+        (t.estimated_minutes !== null &&
+        t.estimated_minutes > (t.actual_minutes ?? 0)
+          ? t.estimated_minutes - (t.actual_minutes ?? 0)
+          : null));
+}
+export function workload(w: Workspace, now: number, days: 1 | 7) {
+  const end = midnight(civilDay(now)) + days * dayMs,
+    active = activeTasks(w),
+    parents = new Set(active.map((t) => t.parent_id));
+  const tasks = active.filter(
+    (t) =>
+      !parents.has(t.id) &&
+      t.status !== "Completed" &&
+      (cutoff(t) ?? Infinity) <= end,
+  );
+  const deadlines = new Map(tasks.map((t) => [t.id, cutoff(t)!]));
+  const events = inRange(w, now, end);
+  // Split at event and deadline boundaries. Credit a booked minute only to its sole task.
+  const points = [
+    ...new Set([
+      now,
+      end,
+      ...[...deadlines.values()].filter((d) => d > now),
+      ...clipped(events, now, end).flat(),
+    ]),
+  ].sort((a, b) => a - b);
+  const booked = new Map<string, number>();
+  let free = 0,
+    shortfall = 0,
+    first: number | null = null;
+  function check(at: number) {
+    const demand = tasks
+      .filter((t) => cutoff(t)! <= at)
+      .reduce(
+        (n, t) =>
+          n + Math.max(0, (remainingWork(t) ?? 0) - (booked.get(t.id) ?? 0)),
+        0,
+      );
+    const gap = Math.ceil(demand - free);
+    if (gap > 0) {
+      shortfall = Math.max(shortfall, gap);
+      first ??= at;
+    }
+  }
+  check(now);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      owners = new Set(
+        events
+          .filter(
+            (e) => Date.parse(e.starts_at) < b && Date.parse(e.ends_at) > a,
+          )
+          .map((e) => e.task_id),
+      );
+    if (!owners.size) free += workingMinutes(a, b, w.calendar);
+    else if (owners.size === 1) {
+      const id = [...owners][0];
+      if (id && (deadlines.get(id) ?? 0) >= b)
+        booked.set(id, (booked.get(id) ?? 0) + (b - a) / minute);
+    }
+    if ([...deadlines.values()].includes(b)) check(b);
+  }
+  return {
+    count: tasks.length,
+    free: Math.floor(free),
+    shortfall,
+    first,
+    remaining: tasks.reduce((n, t) => n + (remainingWork(t) ?? 0), 0),
+    reserved: Math.floor(
+      tasks.reduce(
+        (n, t) => n + Math.min(remainingWork(t) ?? 0, booked.get(t.id) ?? 0),
+        0,
+      ),
+    ),
+    unknown: tasks.filter((t) => remainingWork(t) === null).length,
+    blocked: tasks.filter(
+      (t) =>
+        t.status === "Waiting / Blocked" ||
+        prerequisites(w, t.id).some((p) => p.status !== "Completed"),
+    ).length,
+  };
+}
 export function riskFor(w: Workspace, t: TaskRecord, now: number) {
   const group = deadlineGroup(t, now),
     until = cutoff(t);
   const deps = prerequisites(w, t.id),
     missing = deps.filter((d) => d.status !== "Completed");
-  const remaining =
-    t.status === "Completed"
-      ? 0
-      : (t.remaining_minutes ??
-        (t.estimated_minutes === null
-          ? null
-          : t.estimated_minutes > (t.actual_minutes ?? 0)
-            ? t.estimated_minutes - (t.actual_minutes ?? 0)
-            : null));
+  const remaining = remainingWork(t);
   const active =
     t.status !== "Completed" && activeTasks(w).some((x) => x.id === t.id);
   const events =

@@ -296,6 +296,78 @@ test("fresh migrations, constraints, RLS, restore and restart", async (t) => {
       );
     },
   );
+  await t.test(
+    "milestone, task and nested sibling ordering reject stale or incomplete permutations",
+    async () => {
+      const p = crypto.randomUUID(),
+        [m, n, r, s, c, d] = Array.from({ length: 6 }, () =>
+          crypto.randomUUID(),
+        );
+      await query("insert into projects(id,title) values($1,'Order fixture')", [
+        p,
+      ]);
+      await query(
+        "insert into milestones(id,title,project_id,sort_order) values($1,'M',$3,1),($2,'N',$3,2)",
+        [m, n, p],
+      );
+      await query(
+        "insert into tasks(id,title,project_id,milestone_id,sort_order) values($1,'R',$3,$4,1),($2,'S',$3,$4,2)",
+        [r, s, p, m],
+      );
+      await query(
+        "insert into tasks(id,title,project_id,milestone_id,parent_id,sort_order) values($1,'C',$3,$4,$5,1),($2,'D',$3,$4,$5,2)",
+        [c, d, p, m, r],
+      );
+      for (const [kind, x, y] of [
+        ["milestones", m, n],
+        ["tasks", r, s],
+        ["tasks", c, d],
+      ]) {
+        const reorder = (prev, next) =>
+          query("select reorder_research($1,$2,$3,$4::uuid[],$5::uuid[])", [
+            a,
+            kind,
+            x,
+            prev,
+            next,
+          ]);
+        await reorder([x, y], [y, x]);
+        await assert.rejects(reorder([x, y], [x, y]), /changed/);
+        await assert.rejects(reorder([y, x], [x, x]), /changed/);
+        assert.equal(
+          (await snapshot())[kind].find((row) => row.id === y).sort_order,
+          1,
+        );
+      }
+    },
+  );
+  await t.test(
+    "project snapshots guard long descriptions, deletion and stale changes",
+    async () => {
+      const id = crypto.randomUUID();
+      await query(
+        "insert into projects(id,title) values($1,'Header fixture')",
+        [id],
+      );
+      const before = (await snapshot()).projects.find((x) => x.id === id),
+        description = "实验数据".repeat(3000);
+      const write = (row, changes) =>
+        query(
+          "select change_research_header($1,'projects',$2::jsonb,$3::jsonb)",
+          [
+            a,
+            JSON.stringify(row),
+            changes === null ? null : JSON.stringify(changes),
+          ],
+        );
+      await write(before, { description });
+      await assert.rejects(write(before, { title: "stale" }), /changed/);
+      await assert.rejects(write(before, null), /changed/);
+      const fresh = (await snapshot()).projects.find((x) => x.id === id);
+      assert.equal(fresh.description, description);
+      await write(fresh, null);
+    },
+  );
   const finalGraph = await snapshot();
   const archive = await db.dumpDataDir();
   await db.close();

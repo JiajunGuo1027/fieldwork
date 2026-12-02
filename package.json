@@ -1,7 +1,7 @@
 {
   "name": "fieldwork-research-hub",
   "private": true,
-  "version": "0.2.3",
+  "version": "0.2.4",
   "scripts": {
     "dev": "next dev --webpack -H 127.0.0.1",
     "build": "next build --webpack",

@@ -128,22 +128,52 @@ function Loader({
     ),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const epoch = useRef(0),
+    [online, setOnline] = useState(true),
+    [saved, setSaved] = useState(false),
+    [syncWarning, setSyncWarning] = useState(false),
+    [readError, setReadError] = useState("");
   const lock = useRef(false),
     [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
-    if (client) {
-      setError("");
-      snapshot(client)
-        .then((d) => {
-          if (current) setData(d);
-        })
-        .catch((e) => {
-          if (current) setError(String(e));
-        });
-    }
+    if (!client) return;
+    let reading = false;
+    const refresh = async () => {
+      setOnline(navigator.onLine);
+      if (reading || lock.current || !navigator.onLine || document.hidden)
+        return;
+      reading = true;
+      const seq = epoch.current;
+      try {
+        const next = await snapshot(client);
+        if (current && seq === epoch.current) {
+          setData(next);
+          setReadError("");
+          setSyncWarning(false);
+        }
+      } catch (e) {
+        if (current && seq === epoch.current) {
+          setSyncWarning(true);
+          setReadError(String(e));
+        }
+      } finally {
+        reading = false;
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       current = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [client, attempt]);
   async function run(
@@ -151,7 +181,18 @@ function Loader({
     local: (d: Workspace) => Workspace,
   ) {
     if (lock.current) return false;
+    if (client && !navigator.onLine) {
+      setOnline(false);
+      setError(
+        data?.preferences.locale === "zh"
+          ? "已离线。请联网后重试。"
+          : "Offline. Reconnect before saving.",
+      );
+      return false;
+    }
+    epoch.current++;
     lock.current = true;
+    setSaved(false);
     setBusy(true);
     setError("");
     try {
@@ -160,10 +201,18 @@ function Loader({
         try {
           setData(await snapshot(client));
         } catch (e) {
-          setData(null);
-          throw e;
+          setSyncWarning(true);
+          setError(
+            data?.preferences.locale === "zh"
+              ? "写入已返回成功，但刷新失败。请重新读取后核对。"
+              : "Write acknowledged, but refresh failed. Reload to verify.",
+          );
+          setAttempt((n) => n + 1);
+          return true;
         }
       } else setData((d) => local(d!));
+      setSaved(true);
+      setSyncWarning(false);
       return true;
     } catch (e) {
       setError(
@@ -171,6 +220,7 @@ function Loader({
           ? String(e.message)
           : "保存失败，请重新读取以核对状态。",
       );
+      setAttempt((n) => n + 1);
       return false;
     } finally {
       lock.current = false;
@@ -189,8 +239,12 @@ function Loader({
       <section className="entry">
         <div className="card">
           <h1>个人研究工作区</h1>
-          <p role="status">{error || "正在读取数据…"}</p>
-          {error && (
+          <p role="status">
+            {error ||
+              readError ||
+              (!online ? "离线，联网后会自动读取。" : "正在读取数据…")}
+          </p>
+          {(error || readError) && (
             <button
               className="secondary"
               onClick={() => setAttempt(attempt + 1)}
@@ -212,18 +266,35 @@ function Loader({
         owner={owner}
         run={run}
         busy={busy}
+        syncStatus={
+          !client
+            ? ""
+            : !online
+              ? data.preferences.locale === "zh"
+                ? "离线 · 显示最近读取的数据"
+                : "Offline · showing last snapshot"
+              : syncWarning
+                ? data.preferences.locale === "zh"
+                  ? "等待刷新"
+                  : "Refresh pending"
+                : saved
+                  ? data.preferences.locale === "zh"
+                    ? "已保存"
+                    : "Saved"
+                  : ""
+        }
         leave={leave}
       />
-      {error && (
+      {(error || readError) && (
         <div role="alert" className="saveerror">
-          {error}{" "}
+          {error || readError}{" "}
           <button
             onClick={() => {
-              setData(null);
+              setError("");
               setAttempt(attempt + 1);
             }}
           >
-            重新读取
+            {data.preferences.locale === "zh" ? "重新读取" : "Reload"}
           </button>
         </div>
       )}

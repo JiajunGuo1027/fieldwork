@@ -31,11 +31,16 @@ export default function ResearchEditor({
   initial: Draft;
   data: Workspace;
   busy: boolean;
-  save: (draft: Draft, ids: string[]) => Promise<boolean>;
+  save: (draft: Draft, ids: string[], original?: Draft) => Promise<boolean>;
   close: () => void;
   l: Translate;
 }) {
   const [draft, setDraft] = useState(initial);
+  const [original] = useState(() =>
+    data[initial.kind].some((r) => r.id === initial.row.id)
+      ? initial
+      : undefined,
+  );
   const row = draft.row;
   const task = draft.kind === "tasks" ? draft.row : null;
   const milestone = draft.kind === "milestones" ? draft.row : null;
@@ -169,7 +174,7 @@ export default function ResearchEditor({
             );
             return;
           }
-          if (await save(draft, ids)) close();
+          if (await save(draft, ids, original)) close();
           else
             setMessage(
               l(
@@ -454,9 +459,11 @@ export default function ResearchEditor({
                 value={task.source}
                 onChange={(e) => update({ source: e.target.value })}
               >
-                {["Manual", "Gmail", "Outlook", "AI"].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
+                {["Manual", "Research Idea", "Gmail", "Outlook", "AI"].map(
+                  (s) => (
+                    <option key={s}>{s}</option>
+                  ),
+                )}
               </select>,
             )}
           </>

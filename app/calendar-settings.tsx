@@ -14,10 +14,12 @@ export default function CalendarOptions({
   data: Workspace;
   l: L;
   close: () => void;
-  save: (s: CalendarSettings) => Promise<boolean>;
-  category: (c: Category) => Promise<boolean>;
+  save: (s: CalendarSettings, original: CalendarSettings) => Promise<boolean>;
+  category: (c: Category, original: Category | null) => Promise<boolean>;
   busy: boolean;
 }) {
+  const [original] = useState(data.calendar),
+    [originalCategory, setOriginalCategory] = useState<Category | null>(null);
   const [s, set] = useState(data.calendar),
     [id, select] = useState(""),
     [name, setName] = useState(""),
@@ -34,7 +36,14 @@ export default function CalendarOptions({
             );
             return;
           }
-          if (await save(s)) close();
+          if (await save(s, original)) close();
+          else
+            setError(
+              l(
+                "Could not save settings. Reopen to check the latest version.",
+                "保存失败，请重新打开设置核对最新版本。",
+              ),
+            );
         }}
       >
         <div className="calPair">
@@ -93,12 +102,22 @@ export default function CalendarOptions({
             return;
           }
           if (
-            await category({ id: id || crypto.randomUUID(), name: n, color })
+            await category(
+              { id: id || crypto.randomUUID(), name: n, color },
+              originalCategory,
+            )
           ) {
+            setOriginalCategory(null);
             setName("");
             select("");
             setError("");
-          }
+          } else
+            setError(
+              l(
+                "Could not save category. Reopen to check the latest version.",
+                "分类保存失败，请重新打开核对最新版本。",
+              ),
+            );
         }}
       >
         <h3>{l("Custom categories", "自定义分类")}</h3>
@@ -107,6 +126,7 @@ export default function CalendarOptions({
           value={id}
           onChange={(e) => {
             const c = data.categories.find((c) => c.id === e.target.value);
+            setOriginalCategory(c ?? null);
             select(c?.id ?? "");
             setName(c?.name ?? "");
             setColor(c?.color ?? "#756196");

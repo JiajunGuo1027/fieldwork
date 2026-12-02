@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 · 2 December 2026 · Phase 2B.4
+
+- Added global capture and search, research tree ordering and optimistic, atomic subtree moves.
+- Added visible-session refresh, calendar conflict rechecks and shared deadline capacity warnings.
+- Added task CSV, calendar ICS, research JSON and an opt-in static build. [QA and screenshots](PHASE_2B_4.md) · [Release and rollback](PHASE_3_DEPLOYMENT.md)
+
 ## 0.2.3 · 2 December 2026 · Phase 2B.3
 
 - Added persistent daily focus ordering, optional carryover, dated daily schedule and progress, and linked weekly research goals.

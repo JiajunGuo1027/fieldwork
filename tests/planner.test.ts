@@ -1,3 +1,5 @@
+import { tasksCSV, calendarICS, researchJSON } from "../lib/portability.ts";
+import { searchWorkspace } from "../lib/search.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -6,6 +8,7 @@ import {
   midnight,
   monday,
   riskFor,
+  workload,
   scheduleSummary,
   weekPlan,
 } from "../lib/planner.ts";
@@ -228,4 +231,75 @@ test("focus separates yesterday's unfinished work; weekly goals, completion and 
     v.unscheduled.map((t) => t.id),
     ["carry", "blocked"],
   );
+});
+
+test("shared capacity checks earlier deadlines, leaf work and competing reservations once", () => {
+  const due_at = instant("2026-12-07T10:00"),
+    tasks = [
+      task("parent", { due_at, estimated_minutes: 500 }),
+      task("a", { parent_id: "parent", due_at, estimated_minutes: 45 }),
+      task("b", { due_at, remaining_minutes: 45 }),
+      task("c", { due: "2026-12-13", status: "Waiting / Blocked" }),
+    ];
+  const w = workspace({
+    tasks,
+    blocks: [
+      block("a1", "2026-12-07T09:00", "2026-12-07T09:30", { task_id: "a" }),
+      block("b1", "2026-12-07T09:00", "2026-12-07T09:30", { task_id: "b" }),
+    ],
+  });
+  const r = workload(w, now, 1);
+  assert.equal(r.count, 2);
+  assert.equal(r.remaining, 90);
+  assert.equal(r.reserved, 0);
+  assert.equal(r.shortfall, 60);
+  assert.equal(r.first, Date.parse(due_at));
+  assert.equal(workload({ ...w, blocks: [] }, now, 7).shortfall, 30);
+  assert.equal(workload(w, now, 7).unknown, 1);
+  assert.equal(workload(w, now, 7).blocked, 1);
+});
+
+test("portable exports preserve Chinese, immutable IDs, HK recurrence identities and escaped fields", () => {
+  const b = block("series", "2026-12-01T00:00", "2026-12-02T00:00", {
+    all_day: true,
+    recurrence_rule: "FREQ=MONTHLY;COUNT=3",
+    task_id: "t",
+    title: "观测".repeat(42),
+  });
+  const t = task("t", {
+    title: '=1,"测试"',
+    notes: "ＦＩＥＬＤ 实验",
+    source: "Research Idea",
+  });
+  const w = workspace({
+    tasks: [t],
+    blocks: [b],
+    exceptions: [
+      {
+        ...b,
+        block_id: b.id,
+        ordinal: 1,
+        cancelled: false,
+        all_day: false,
+        starts_at: instant("2027-01-02T08:30"),
+        ends_at: instant("2027-01-02T09:30"),
+      },
+    ],
+  });
+  assert.throws(
+    () =>
+      calendarICS({
+        ...w,
+        blocks: [{ ...b, recurrence_rule: "FREQ=DAILY\r\ninvalid" }],
+      }),
+    /Invalid recurrence/,
+  );
+  const ics = calendarICS(w);
+  assert.ok(ics.includes("RECURRENCE-ID;VALUE=DATE:20270101"));
+  assert.ok(ics.includes("DTSTART;TZID=Asia/Hong_Kong:20270102T083000"));
+  assert.ok(ics.includes("X-FIELDWORK-TASK-ID:t"));
+  assert.ok(ics.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
+  assert.ok(tasksCSV(w).includes(`"'=1,""测试"""`));
+  assert.deepEqual(JSON.parse(researchJSON(w)).tasks, [t]);
+  assert.equal(searchWorkspace(w, "field 实验")[0].row.id, t.id);
 });
