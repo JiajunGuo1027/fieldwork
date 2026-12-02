@@ -1,5 +1,15 @@
 # Phase 3 个人部署准备清单
 
+本轮选择 **Netlify Free + 标准 Next.js**。仓库的 `netlify.toml` 指定 `pnpm build` 和 `.next`，Node 主版本 24、pnpm 11.25.0。平台提供的适配器负责需要服务端的路由。当前七个视图均在根路径应用中切换，直接打开或刷新根路径是受支持入口；以后增加独立页面时再验收对应 URL。[运行状态和证据](PHASE_3.md)
+
+### 分支、环境和发布顺序
+
+1. 在 `codex/*` 开发和提交，使用真实 QA 项目执行自动化测试。Phase 3 的候选分支为 `codex/phase-3-deployment`。首次检查发现远端默认分支仍指向 Phase 2A。导入仓库时需显式选择 `production`。
+2. 在 Netlify 选择个人 Free 团队。仅授权 GitHub App 读取该私有仓库。为 Production 与 Deploy Previews/Branch deploys 分别设置 `NEXT_PUBLIC_SUPABASE_URL` 和对应项目的 **publishable key**。Production 指向 `mwqbkkzzgxjoddhlfzhc`，预览只指向 `mfpaslmieuhdradwvynv`。平台如不能隔离变量，则关闭生产站点的预览，QA 另建独立站点。正式构建不启用 `FIELDWORK_STATIC_EXPORT`。更新客户端变量后重新构建。
+3. 评审候选提交和 QA 报告。所有者确认**具体候选提交、站点与生产 ref**后才将候选提交提升到 `production` 并发布。托管平台只跟踪这条稳定分支发布正式环境；开发分支最多触发 QA 预览。日常修改经评审合入，禁止强推稳定分支。若仓库套餐支持，可在 GitHub 进一步启用保护规则。
+4. 在 Supabase Authentication → URL Configuration 将 Site URL 设为已确定的正式 HTTPS 根地址，仅登记必要的精确回调。正式项目关闭开放注册与匿名登录，保留 Email 密码登录。QA 主机和 localhost 只注册在 QA 项目。配置以面板读回为准。
+5. 记录托管 deploy ID、源码 SHA、七条迁移、空工作区、真实 HTTPS 和设备结果。全部通过后从已部署 SHA 创建带说明的 `v0.2.0` 标签及 Personal Beta release。数据库回滚和应用回滚分别执行，下方列出操作顺序。
+
 ## 发布前
 
 1. 所有者验收 2B.4，选择发布提交及平台。为 Preview 和 Production 建立独立的环境变量作用域。Preview 指向 fieldwork-qa，Production 指向独立的个人项目。禁止把测试配置复制到生产作用域。

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · v0.2.0 Personal Beta
+
+The first personal release uses the owner's release label v0.2.0. Entries 0.2.1–0.2.4 below are internal development milestones. The release tag follows hosted and physical-device acceptance.
+
+- Added a standard Netlify Next.js build configuration and branch/project checks for Netlify and Vercel. Production and QA use separate projects.
+- Added read-only owner-policy verification, a production-build QA test mode, device acceptance steps and personal onboarding. [Release status](PHASE_3.md)
+
 ## 0.2.4 · 2 December 2026 · Phase 2B.4
 
 - Added global capture and search, research tree ordering and optimistic, atomic subtree moves.
