@@ -1,5 +1,13 @@
 # Architecture and decisions
 
+## Phase 2B.3 daily decisions and weekly planning
+
+Today, Deadlines and the embedded week panel read the authenticated workspace snapshot. `lib/planner.ts` contains deterministic rules parameterized by an instant or Hong Kong civil date. Outputs include task IDs, cutoff, estimated / actual / manually remaining effort, future scheduled time, capacity, prerequisite IDs and reason codes. Suggestions and risk calculations are read-only. Saving a focus list, goal, completion or effort correction requires an explicit user action.
+
+Day and week summaries expand the same calendar occurrences and exceptions as Calendar, clip at Hong Kong midnight and union overlapping intervals for occupancy. Today opens the selected occurrence in Calendar’s existing editor. Task effort is cumulative. Completion counts use completion timestamps. Weeks begin on Monday.
+
+Focus writes replace one owner’s ordered list for one date in an atomic invoker-rights RPC. The caller supplies the sequence it read. Concurrent changes reject a stale replacement. Weekly goal edits and task edits use revision or update timestamp checks.
+
 ## Phase 2B.2 calendar and scheduling
 
 The Calendar route inside the existing dashboard loads FullCalendar Standard on demand. Its time grid, month grid, external drag and resize interactions use the React adapter, Luxon and Asia/Hong_Kong. Pointer gestures and the mobile editor share one save path. Calendar events and the Today agenda expand the same series and exceptions. Deadlines are rendered as read-only date markers and never enter the duration calculation.

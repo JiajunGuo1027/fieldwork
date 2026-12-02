@@ -45,7 +45,7 @@ const task = {
   due_at: null,
 } as TaskRecord;
 const w = {
-  version: 3,
+  version: 4,
   blocks: [b],
   exceptions: [],
   tasks: [task],

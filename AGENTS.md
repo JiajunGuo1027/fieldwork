@@ -1,6 +1,6 @@
 # Working in Fieldwork
 
-Phase 2B.1 is accepted. Phase 2B.2 calendar and scheduling is awaiting owner acceptance on the dedicated cloud QA project. Wait for owner approval before starting Phase 2B.3. Follow the owner's phase approvals. Use fictional fixtures for development. Keep real research, mailbox data and credentials out of source control.
+Phase 2B.2 is accepted. Phase 2B.3 Today, Deadlines and planning is awaiting owner acceptance on the dedicated cloud QA project. Wait for owner approval before starting Phase 2B.4. Follow the owner's phase approvals. Use fictional fixtures for development. Keep real research, mailbox data and credentials out of source control.
 
 Use pnpm and the checked-in lockfile. Run `pnpm check`, `pnpm test`, `pnpm build` and `pnpm test:ui`, then exercise the changed flow in a browser. Keep the dev server loopback-only for local review. Maintain all five documents under docs and the README when behaviour or phase boundaries change.
 

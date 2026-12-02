@@ -1300,3 +1300,257 @@ button:disabled {
 .planTask dd small {
   display: inline;
 }
+
+.plannerPage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.plannerPage .card {
+  min-width: 0;
+}
+.plannerPage h3 {
+  font-size: 0.94rem;
+  margin: 12px 0 7px;
+}
+.plannerPage small,
+.plannerDay small {
+  color: var(--muted);
+}
+.plannerDay,
+.weekNav,
+.focusOrder,
+.weekMetrics,
+.focusSuggestions,
+.goalForm,
+.goalRow,
+.remainingForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plannerDay input,
+.goalForm input,
+.goalForm select,
+.remainingForm input {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 7px;
+  min-width: 0;
+}
+.weekNav button,
+.focusOrder button,
+.remainingForm button,
+.planLink,
+.suggestPin {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.planLink,
+.focusOrder button {
+  color: var(--accent);
+}
+.focusCard {
+  border-top: 3px solid var(--accent);
+}
+.focusOrder button:disabled {
+  opacity: 0.4;
+}
+.goalForm {
+  margin: 10px 0;
+}
+.goalForm input,
+.goalForm select {
+  flex: 1;
+  max-width: 100%;
+}
+.focusSuggestions h3 {
+  width: 100%;
+}
+.suggestPin {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.plannerGroups,
+.weekColumns,
+.dailyMetrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dailyMetrics,
+.weekColumns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dailyMetrics .metric b,
+.weekMetrics b,
+.goalRow small,
+.dailyEvent small {
+  display: block;
+}
+.planLine,
+.weeklyCard .cardhead {
+  flex-wrap: wrap;
+}
+.planLine .grow {
+  min-width: 100px;
+  overflow-wrap: anywhere;
+}
+.weekMetrics {
+  gap: 16px;
+  margin: 10px 0;
+  font-size: 0.85rem;
+}
+.weekMetrics b {
+  font-size: 1.05rem;
+}
+.dailyEvent {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--card);
+  padding: 8px 0;
+}
+.dailyEvent span:nth-child(2) {
+  flex: 1;
+}
+.goalRow,
+.projectMinutes {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.projectMinutes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(50px, 120px) 68px;
+  gap: 7px;
+  align-items: center;
+}
+.projectMinutes progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.weekList ul,
+.riskReasons {
+  padding-left: 18px;
+}
+.weekList li {
+  overflow-wrap: anywhere;
+}
+.plannerDeadline.deadline {
+  display: block;
+  padding: 10px 0;
+}
+.plannerDeadline .taskrow {
+  border: 0;
+  padding-top: 0;
+}
+.deadlineTime {
+  margin: 4px 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.effortGrid {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  margin: 10px 0;
+}
+.effortGrid dt {
+  color: var(--muted);
+}
+.effortGrid dd {
+  margin: 0;
+}
+.riskReasons {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  gap: 5px;
+  margin: 8px 0;
+}
+.riskReasons li {
+  border: 1px solid var(--line);
+  background: var(--active);
+  color: var(--ink);
+  padding: 3px 7px;
+  font-size: 0.75rem;
+  border-radius: 6px;
+}
+.riskReasons [data-reason="overdue"],
+.riskReasons [data-reason="capacity"] {
+  border-color: #b96b6b;
+}
+.remainingForm label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px;
+}
+.remainingForm input {
+  width: 90px;
+}
+@media (max-width: 760px) {
+  .plannerGroups,
+  .weekColumns {
+    grid-template-columns: 1fr;
+  }
+  .dailyMetrics {
+    gap: 4px;
+  }
+  .dailyMetrics .metric {
+    padding: 6px;
+  }
+  .focusOrder {
+    margin-left: auto;
+  }
+  .weekNav {
+    font-size: 0.8rem;
+  }
+  .goalForm input,
+  .goalForm select {
+    flex-basis: 100%;
+  }
+  .planLine {
+    gap: 6px;
+  }
+  .plannerPage {
+    gap: 10px;
+  }
+}
+
+.groupIndex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.projectMinutes progress {
+  height: 6px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.projectMinutes progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.projectMinutes progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.deadlineGroup {
+  scroll-margin-top: 8px;
+}

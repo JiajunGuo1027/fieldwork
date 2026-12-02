@@ -240,7 +240,7 @@ test("fresh migrations, constraints, RLS, restore and restart", async (t) => {
       delete oldV2.calendar;
       await restore(b, oldV2);
       const upgraded = await snapshot();
-      assert.equal(upgraded.version, 3);
+      assert.equal(upgraded.version, 4);
       assert.equal(upgraded.blocks[0].event_source, "local");
       assert.equal(upgraded.blocks[0].task_id, tid);
       await query("delete from scheduled_blocks");
@@ -256,6 +256,44 @@ test("fresh migrations, constraints, RLS, restore and restart", async (t) => {
         "Completed",
       );
       await user(a);
+    },
+  );
+  await t.test(
+    "planning focus rollback, stale protection and goal retention after deleting a linked task",
+    async () => {
+      await user(a);
+      const task = crypto.randomUUID(),
+        goal = crypto.randomUUID(),
+        day = "2026-12-07";
+      await query(
+        "insert into tasks(id,title,remaining_minutes) values($1,'Planning fixture',45)",
+        [task],
+      );
+      await query(
+        "insert into weekly_goals(id,week_start,title,task_id) values($1,$2,'Readout',$3)",
+        [goal, day, task],
+      );
+      const set = (owner, prev, next) =>
+        query("select set_daily_focus($1,$2,$3::uuid[],$4::uuid[])", [
+          owner,
+          day,
+          prev,
+          next,
+        ]);
+      await set(a, [], [task]);
+      await assert.rejects(set(a, [], []), /changed/);
+      await assert.rejects(set(a, [task], [task, task]), /duplicate/);
+      assert.equal((await snapshot()).focus[0].task_id, task);
+      await user(b);
+      await assert.rejects(set(b, [], [task]), /foreign key/);
+      assert.equal((await snapshot()).goals.length, 0);
+      await user(a);
+      await query("delete from tasks where id=$1", [task]);
+      assert.deepEqual((await snapshot()).focus, []);
+      assert.equal(
+        (await snapshot()).goals.find((g) => g.id === goal).task_id,
+        null,
+      );
     },
   );
   const finalGraph = await snapshot();

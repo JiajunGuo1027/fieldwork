@@ -1,5 +1,17 @@
 # Database schema
 
+## Phase 2B.3 planning schema and JSON v4
+
+Migration `20261201000300_daily_weekly_planning.sql` leaves the four accepted migrations intact.
+
+| Record | Identity, isolation and lifecycle |
+|---|---|
+| daily_focus | Each owner and Hong Kong civil day has an ordered set of task IDs. Unique positions and unique task membership prevent duplicates. Deleting a task removes its pins. Archiving preserves the saved reference. |
+| weekly_goals | Owner, UUID, Monday date, title, revision and at most one project, milestone or task reference. Composite foreign keys enforce same-owner targets. Deleting a linked target preserves the goal text and clears its link. |
+| tasks.remaining_minutes | Nullable nonnegative manual override. Null resumes the estimate-based rule. Zero is a deliberate effort estimate and does not complete a task. The existing task-save RPC accepts the new field transactionally. |
+
+Both new tables have authenticated owner RLS. JSON v4 restores task references, ordered pins, goal text/links/revisions and manual effort in one transaction. Restore checks the planning tables as well as earlier collections for an empty destination. V1–v3 imports continue through their existing converters, allowing null remaining effort and empty planning collections. See [rules and acceptance evidence](PHASE_2B_3.md).
+
 ## Phase 2B.2 calendar schema and JSON v3
 
 `20261201000200_calendar.sql` extends the three earlier migrations. All new tables enforce authenticated owner RLS.

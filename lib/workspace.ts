@@ -13,6 +13,7 @@ export const taskDefaults = {
   milestone_id: null,
   parent_id: null,
   due_at: null,
+  remaining_minutes: null,
   estimated_minutes: null,
   actual_minutes: null,
   notes: "",
@@ -43,6 +44,7 @@ export type TaskRecord = OrderedRecord & {
   milestone_id: string | null;
   parent_id: string | null;
   due_at: string | null;
+  remaining_minutes: number | null;
   estimated_minutes: number | null;
   actual_minutes: number | null;
   notes: string;
@@ -120,8 +122,20 @@ export type Suggestion = {
   state: string;
   task_id: string | null;
 };
+export type FocusRecord = { day: string; task_id: string; position: number };
+export type WeeklyGoal = {
+  id: string;
+  week_start: string;
+  title: string;
+  project_id: string | null;
+  milestone_id: string | null;
+  task_id: string | null;
+  revision: string;
+};
 export type Workspace = {
-  version: 3;
+  version: 4;
+  focus: FocusRecord[];
+  goals: WeeklyGoal[];
   calendar: CalendarSettings;
   categories: Category[];
   exceptions: CalendarException[];
@@ -142,7 +156,9 @@ export function demoWorkspace(): Workspace {
       Math.round((Date.parse(s) - Date.parse(demoDate)) / 86400000),
     );
   return {
-    version: 3,
+    version: 4,
+    focus: [],
+    goals: [],
     calendar: { ...defaultCalendar },
     categories: [],
     exceptions: [],

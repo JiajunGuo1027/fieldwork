@@ -250,6 +250,24 @@ export default function ResearchManager({
                     }
                   : r,
               ),
+        focus:
+          op === "delete" && kind === "tasks"
+            ? w.focus.filter((f) => f.task_id !== row.id)
+            : w.focus,
+        goals:
+          op === "delete"
+            ? w.goals.map((g) => {
+                const key =
+                  kind === "tasks"
+                    ? "task_id"
+                    : kind === "milestones"
+                      ? "milestone_id"
+                      : "project_id";
+                return g[key] === row.id
+                  ? { ...g, [key]: null, revision: crypto.randomUUID() }
+                  : g;
+              })
+            : w.goals,
         dependencies:
           op === "delete" && kind === "tasks"
             ? w.dependencies.filter(

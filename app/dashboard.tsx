@@ -1,9 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
-import { inRange } from "../lib/calendar";
+import type { Occurrence } from "../lib/calendar";
+import TodayPlanner from "./today-planner";
+import DeadlinePlanner from "./deadline-planner";
 import { useState, useEffect, useRef } from "react";
 import {
   Activity,
+  FlaskConical,
   Sun,
   CalendarDays,
   Layers3,
@@ -14,39 +17,24 @@ import {
   Plus,
   ChevronRight,
   PanelLeft,
-  Clock3,
-  Target,
-  FlaskConical,
-  Check,
-  MapPin,
   SlidersHorizontal,
   X,
-  Folder,
   Moon,
   ArrowUpRight,
   Menu,
 } from "lucide-react";
 import {
   taskDefaults,
-  comparePriority,
   hkDay,
   type Workspace,
   type TaskRecord,
 } from "../lib/workspace";
 import { snapshot, repository, type Client } from "../lib/supabase";
 import ResearchManager from "./research-manager";
-import { activeTasks } from "../lib/research";
+
 const CalendarWorkspace = dynamic(() => import("./calendar-workspace"), {
   ssr: false,
 });
-type ViewTask = {
-  id: string;
-  title: string;
-  project: string;
-  priority: string;
-  due: string;
-  done: boolean;
-};
 type Props = {
   data: Workspace;
   client: Client | null;
@@ -78,7 +66,7 @@ const zhPages = [
   "设置",
 ];
 const icons = [Sun, CalendarDays, Layers3, ListChecks, Flag, Inbox, Settings];
-type Modal = "new" | "project" | "block" | null;
+type Modal = "new" | null;
 export default function Dashboard({
   data,
   client,
@@ -89,52 +77,27 @@ export default function Dashboard({
 }: Props) {
   const [page, setPage] = useState<Page>("Today"),
     [mobile, setMobile] = useState(false);
-  const [today, setToday] = useState(() => hkDay());
+  const [now, setNow] = useState(Date.now),
+    [selected, setSelected] = useState<string | null>(null);
+  const today = hkDay(new Date(now)),
+    day = selected ?? today;
+  const [calendarTarget, setCalendarTarget] = useState<{
+    day: string;
+    event?: Occurrence;
+  } | null>(null);
   useEffect(() => {
-    const timer = setInterval(() => setToday(hkDay()), 30000);
-    return () => clearInterval(timer);
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
   }, []);
   const db = client ? repository(client, owner) : null;
   const projects = data.projects.filter((p) => !p.archived_at);
   const { suggestions } = data;
-  const projectNames = projects.map((p) => p.title);
-  const tasks: ViewTask[] = activeTasks(data).map((t) => ({
-    id: t.id,
-    title: t.title,
-    priority: t.priority,
-    due: t.due ?? (t.due_at ? hkDay(new Date(t.due_at)) : ""),
-    done: t.status === "Completed",
-    project: projects.find((p) => p.id === t.project_id)?.title ?? "—",
-  }));
   const dark = data.preferences.theme === "dark",
     zh = data.preferences.locale === "zh";
-  const dayOffset = (date: string) =>
-    Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
   async function preference(field: "theme" | "locale", value: string) {
     await run(
       () => db!.preference(field, value),
       (d) => ({ ...d, preferences: { ...d.preferences, [field]: value } }),
-    );
-  }
-  async function toggle(t: ViewTask) {
-    const previous = data.tasks.find((x) => x.id === t.id)!;
-    const status = t.done ? "Not Started" : "Completed";
-    await run(
-      () => db!.complete(previous, status),
-      (d) => ({
-        ...d,
-        tasks: d.tasks.map((x) =>
-          x.id === t.id
-            ? {
-                ...x,
-                status,
-                updated_at: new Date().toISOString(),
-                completed_at:
-                  status === "Completed" ? new Date().toISOString() : null,
-              }
-            : x,
-        ),
-      }),
     );
   }
   async function review(id: string, accept: boolean) {
@@ -174,10 +137,7 @@ export default function Dashboard({
       }),
     );
   }
-  const [modal, setModal] = useState<Modal>(null),
-    [project, setProject] = useState(0),
-    [block, setBlock] = useState(0);
-
+  const [modal, setModal] = useState<Modal>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
@@ -188,46 +148,18 @@ export default function Dashboard({
   }, [zh]);
   const l = (en: string, cn: string) => (zh ? cn : en);
   const go = (p: Page) => {
+    setCalendarTarget(null);
     setPage(p);
     setMobile(false);
     setModal(null);
   };
   const label = (p: Page) => (zh ? zhPages[pages.indexOf(p)] : p);
-  const done = tasks.filter((t) => t.done).length;
-  const pending = tasks.filter((t) => !t.done).sort(comparePriority);
-  const dated = pending
-    .filter((t) => t.due)
-    .sort((a, b) => a.due.localeCompare(b.due));
   const remaining = suggestions.filter((s) => s.state === "pending");
   const dateText = (date: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(zh ? "zh-CN" : "en-GB", {
       timeZone: "Asia/Hong_Kong",
       ...options,
     }).format(new Date(date));
-  const openProject = (i: number) => {
-    setProject(i);
-    setModal("project");
-  };
-  function row(t: ViewTask) {
-    return (
-      <div className="taskrow" key={t.id}>
-        <button
-          className={"check " + (t.done ? "checked" : "")}
-          aria-label={l("Toggle completion for ", "切换完成状态 ") + t.title}
-          aria-pressed={t.done}
-          disabled={busy}
-          onClick={() => toggle(t)}
-        >
-          {t.done && <Check size={14} />}
-        </button>
-        <div className="grow">
-          <strong className={t.done ? "strike" : ""}>{t.title}</strong>
-          <small>{t.project}</small>
-        </div>
-        <span className={"priority " + t.priority}>{t.priority}</span>
-      </div>
-    );
-  }
   function heading(title: string, icon: React.ReactNode, action?: Page) {
     return (
       <header className="cardhead">
@@ -247,84 +179,7 @@ export default function Dashboard({
       </header>
     );
   }
-  const selectedDate = today;
-  const start = Date.parse(selectedDate + "T00:00:00+08:00"),
-    end = start + 86400000;
-  const clock = (ms: number) =>
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Hong_Kong",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(ms);
-  const blocks = inRange(data, start, end).map((b) => {
-    const from = Math.max(start, Date.parse(b.starts_at)),
-      to = Math.min(end, Date.parse(b.ends_at));
-    return {
-      ...b,
-      start: b.all_day ? "All day" : clock(from),
-      end: b.all_day ? "" : to === end ? "24:00" : clock(to),
-      minutes: (to - from) / 60000,
-      color:
-        b.category === "Writing"
-          ? "sage"
-          : b.category === "Meeting"
-            ? "blue"
-            : "violet",
-    };
-  });
-  const agenda = (
-    <div className="agenda">
-      {blocks.map((b, i) => (
-        <button
-          className="event"
-          key={b.id + ":" + b.ordinal}
-          onClick={() => {
-            setBlock(i);
-            setModal("block");
-          }}
-        >
-          <span className="times">
-            {b.start}
-            <small>{b.end}</small>
-          </span>
-          <span className={"eventbody " + b.color}>
-            <span className="eventtitle">{b.title}</span>
-            <small>
-              <MapPin size={12} />
-              {b.location}
-            </small>
-            <em>{b.category}</em>
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-  function dueLabel(d: string) {
-    const n = dayOffset(d);
-    return n === 0
-      ? l("Due today", "今天截止")
-      : n < 0
-        ? l("Overdue", "已逾期")
-        : l("In " + n + " days", n + " 天后");
-  }
-  function deadline(t: ViewTask) {
-    return (
-      <div className="deadline" key={t.id}>
-        <div className="datebox">
-          <b>{t.due.slice(8)}</b>
-          <small>{dateText(t.due, { month: "short" })}</small>
-        </div>
-        <div className="grow">
-          <strong>{t.title}</strong>
-          <small>{t.project}</small>
-        </div>
-        <span className="due">
-          {t.done ? l("Completed", "已完成") : dueLabel(t.due)}
-        </span>
-      </div>
-    );
-  }
+  const planner = { data, client, owner, run, busy, l };
   return (
     <div className={"shell " + (dark ? "dark" : "")}>
       {mobile && (
@@ -415,7 +270,7 @@ export default function Dashboard({
             <div>
               <div className="dateline">
                 <CalendarDays size={14} />
-                {dateText(today, {
+                {dateText(page === "Today" ? day : today, {
                   weekday: "long",
                   day: "numeric",
                   month: "long",
@@ -436,128 +291,16 @@ export default function Dashboard({
             )}
           </div>
           {page === "Today" && (
-            <>
-              {projects.length > 0 && (
-                <section className="hero">
-                  <div className="herotext">
-                    <div className="focuslabel">
-                      <Target size={14} />
-                      {l("RESEARCH FOCUS", "重点研究")}
-                    </div>
-                    <h2>{projectNames[0]}</h2>
-                    <p>{projects[0].objective}</p>
-                    <button onClick={() => openProject(0)}>
-                      {l("View project", "查看项目")}
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
-                  <img src="/arm.svg" alt="" />
-                </section>
-              )}
-              <div className="metrics">
-                {[
-                  [
-                    ListChecks,
-                    done + "/" + tasks.length,
-                    l("Tasks complete", "已完成任务"),
-                    "violet",
-                  ],
-                  [
-                    Clock3,
-                    (
-                      blocks
-                        .filter((b) =>
-                          ["Research", "Writing"].includes(b.category),
-                        )
-                        .reduce((sum, b) => sum + b.minutes, 0) / 60
-                    ).toFixed(1) + " h",
-                    l("Research & writing", "研究与写作"),
-                    "sage",
-                  ],
-                  [
-                    Layers3,
-                    String(projects.length),
-                    l("Active projects", "进行中的项目"),
-                    "blue",
-                  ],
-                  [
-                    Flag,
-                    String(
-                      dated.filter(
-                        (t) => dayOffset(t.due) >= 0 && dayOffset(t.due) < 7,
-                      ).length,
-                    ),
-                    l("Due within a week", "一周内截止"),
-                    "sand",
-                  ],
-                ].map(([I, v, title, color]) => {
-                  const Icon = I as typeof Flag;
-                  return (
-                    <div className="metric" key={String(title)}>
-                      <div className={"metricicon " + color}>
-                        <Icon size={20} />
-                      </div>
-                      <div>
-                        <b>{String(v)}</b>
-                        <small>{String(title)}</small>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="columns">
-                <section className="card">
-                  {heading(
-                    l("Today’s schedule", "今日安排"),
-                    <CalendarDays />,
-                    "Calendar",
-                  )}
-                  <div className="cardmeta">
-                    {blocks.length + " " + l("time blocks", "个时间块")}{" "}
-                    <span>UTC+8</span>
-                  </div>
-                  {agenda}
-                </section>
-                <div className="stack">
-                  <section className="card">
-                    {heading(
-                      l("Top priorities", "优先任务"),
-                      <Target />,
-                      "Tasks",
-                    )}
-                    {pending.slice(0, 3).map(row)}
-                    {pending.length === 0 && (
-                      <p>{l("All tasks complete.", "任务已全部完成。")}</p>
-                    )}
-                  </section>
-                  <section className="card">
-                    {heading(
-                      l("Upcoming deadlines", "临近截止"),
-                      <Flag />,
-                      "Deadlines",
-                    )}
-                    {dated
-                      .filter(
-                        (t) => dayOffset(t.due) >= 0 && dayOffset(t.due) < 7,
-                      )
-                      .map(deadline)}
-                    {!dated.some(
-                      (t) => dayOffset(t.due) >= 0 && dayOffset(t.due) < 7,
-                    ) && (
-                      <p>
-                        {l("No pending deadlines.", "暂无待处理截止日期。")}
-                      </p>
-                    )}
-                  </section>
-                  {dated.some((t) => dayOffset(t.due) < 0) && (
-                    <section className="card">
-                      {heading(l("Overdue", "已逾期"), <Flag />)}
-                      {dated.filter((t) => dayOffset(t.due) < 0).map(deadline)}
-                    </section>
-                  )}
-                </div>
-              </div>
-            </>
+            <TodayPlanner
+              p={planner}
+              now={now}
+              day={day}
+              setDay={(s) => setSelected(s === today ? null : s)}
+              openCalendar={(day, event) => {
+                go("Calendar");
+                setCalendarTarget({ day, event });
+              }}
+            />
           )}
           {(page === "Tasks" || page === "Research") && (
             <ResearchManager
@@ -573,6 +316,7 @@ export default function Dashboard({
           )}
           {page === "Calendar" && (
             <CalendarWorkspace
+              target={calendarTarget}
               data={data}
               client={client}
               owner={owner}
@@ -581,19 +325,7 @@ export default function Dashboard({
               l={l}
             />
           )}
-          {page === "Deadlines" && (
-            <section className="card">
-              {heading(l("Deadline tracker", "截止日期追踪"), <Flag />)}
-              {tasks
-                .filter((t) => t.due)
-                .sort(
-                  (a, b) =>
-                    Number(a.done) - Number(b.done) ||
-                    a.due.localeCompare(b.due),
-                )
-                .map(deadline)}
-            </section>
-          )}
+          {page === "Deadlines" && <DeadlinePlanner {...planner} now={now} />}
           {page === "AI Inbox" && (
             <section className="card">
               {heading(l("Review suggestions", "审核建议"), <Inbox />)}
@@ -750,13 +482,7 @@ export default function Dashboard({
         }}
       >
         <div className="dialoghead">
-          <h2>
-            {modal === "new"
-              ? l("New task", "新建任务")
-              : modal === "project"
-                ? projectNames[project]
-                : blocks[block]?.title}
-          </h2>
+          <h2>{l("New task", "新建任务")}</h2>
           <button
             className="iconbtn"
             aria-label="Close"
@@ -830,23 +556,6 @@ export default function Dashboard({
               {l("Create task", "创建任务")}
             </button>
           </form>
-        )}
-        {modal === "project" && (
-          <>
-            <p>{projects[project]?.objective}</p>
-            {tasks.filter((t) => t.project === projectNames[project]).map(row)}
-          </>
-        )}
-        {modal === "block" && blocks[block] && (
-          <>
-            <p>
-              {selectedDate} · {blocks[block].start} – {blocks[block].end}{" "}
-              (UTC+8)
-            </p>
-            <p>
-              {blocks[block].category} · {blocks[block].location}
-            </p>
-          </>
         )}
       </dialog>
     </div>

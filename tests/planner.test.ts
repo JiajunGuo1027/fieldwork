@@ -1,0 +1,231 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  deadlineGroup,
+  focusPlan,
+  midnight,
+  monday,
+  riskFor,
+  scheduleSummary,
+  weekPlan,
+} from "../lib/planner.ts";
+import type { Block, TaskRecord, Workspace } from "../lib/workspace.ts";
+const instant = (s: string) => new Date(s + "+08:00").toISOString(),
+  now = Date.parse(instant("2026-12-07T09:00"));
+function task(id: string, fields: Partial<TaskRecord> = {}): TaskRecord {
+  return {
+    id,
+    title: id,
+    status: "Not Started",
+    priority: "P2",
+    project_id: null,
+    milestone_id: null,
+    parent_id: null,
+    description: "",
+    due: null,
+    due_at: null,
+    archived_at: null,
+    created_at: instant("2026-12-01T09:00"),
+    updated_at: instant("2026-12-01T09:00"),
+    completed_at: null,
+    estimated_minutes: null,
+    actual_minutes: null,
+    remaining_minutes: null,
+    source: "Manual",
+    sort_order: 0,
+    notes: "",
+    reference_links: [],
+    ...fields,
+  };
+}
+function block(
+  id: string,
+  from: string,
+  to: string,
+  props: Partial<Block> = {},
+): Block {
+  return {
+    id,
+    title: id,
+    starts_at: instant(from),
+    ends_at: instant(to),
+    task_id: null,
+    revision: id,
+    category: "Research",
+    all_day: false,
+    category_id: null,
+    color: null,
+    location: "",
+    description: "",
+    notes: "",
+    timezone: "Asia/Hong_Kong",
+    recurrence_rule: null,
+    reminder_minutes: null,
+    event_source: "local",
+    external_calendar_id: null,
+    external_event_id: null,
+    sync_status: "local",
+    last_synced_at: null,
+    external_revision: null,
+    conflict_resolution: null,
+    ...props,
+  };
+}
+function workspace(fields: Partial<Workspace> = {}): Workspace {
+  return {
+    version: 4,
+    focus: [],
+    goals: [],
+    blocks: [],
+    tasks: [],
+    categories: [],
+    exceptions: [],
+    projects: [],
+    milestones: [],
+    dependencies: [],
+    suggestions: [],
+    calendar: { work_start: 540, work_end: 1080, show_weekends: true },
+    preferences: { locale: "en", theme: "light" },
+    ...fields,
+  };
+}
+test("Hong Kong civil and precise deadlines have distinct boundaries and disjoint groups", () => {
+  const t = task("x", { due: "2026-12-07" });
+  assert.equal(deadlineGroup(t, midnight("2026-12-08") - 1), "today");
+  assert.equal(deadlineGroup(t, midnight("2026-12-08")), "overdue");
+  assert.equal(
+    deadlineGroup(
+      { ...t, due: null, due_at: instant("2026-12-07T08:59") },
+      now,
+    ),
+    "overdue",
+  );
+  for (const [day, group] of [
+    ["2026-12-08", "seven"],
+    ["2026-12-14", "seven"],
+    ["2026-12-15", "thirty"],
+    ["2027-01-06", "thirty"],
+    ["2027-01-07", "later"],
+  ])
+    assert.equal(deadlineGroup({ ...t, due: day }, now), group);
+  assert.equal(deadlineGroup({ ...t, status: "Completed" }, now), "completed");
+  assert.equal(monday("2026-12-13"), "2026-12-07");
+});
+test("daily and weekly aggregation clips multi-day and recurring events and merges overlaps", () => {
+  const w = workspace({
+    blocks: [
+      block("a", "2026-12-06T23:00", "2026-12-07T01:00"),
+      block("b", "2026-12-07T00:30", "2026-12-07T02:00", {
+        recurrence_rule: "FREQ=DAILY;COUNT=2",
+      }),
+      block("c", "2026-12-07T00:00", "2026-12-08T00:00", {
+        all_day: true,
+        category: "Other",
+      }),
+    ],
+  });
+  const v = scheduleSummary(w, "2026-12-07", 1);
+  assert.equal(v.events.length, 3);
+  assert.equal(v.total, 1590);
+  assert.equal(v.occupied, 1440);
+  assert.equal(v.research, 150);
+  assert.equal(weekPlan(w, "2026-12-07").schedule.occupied, 1530);
+});
+test("risk uses remaining effort, deduplicated future execution, available work hours and dependencies", () => {
+  const t = task("x", {
+    due_at: instant("2026-12-07T12:00"),
+    estimated_minutes: 240,
+    actual_minutes: 30,
+    status: "Waiting / Blocked",
+  });
+  const w = workspace({
+    tasks: [t, task("y")],
+    dependencies: [{ task_id: "x", requires_id: "y" }],
+    blocks: [
+      block("x1", "2026-12-07T08:30", "2026-12-07T10:30", { task_id: "x" }),
+      block("x2", "2026-12-07T10:00", "2026-12-07T11:00", { task_id: "x" }),
+      block("busy", "2026-12-07T10:30", "2026-12-07T11:30"),
+      block("late", "2026-12-07T11:45", "2026-12-07T12:30", { task_id: "x" }),
+    ],
+  });
+  const r = riskFor(w, t, now);
+  assert.equal(r.planned, 135);
+  assert.equal(r.free, 15);
+  assert.equal(r.capacity, 120);
+  assert.equal(r.remaining, 210);
+  assert.deepEqual(r.reasons.sort(), [
+    "blocked",
+    "capacity",
+    "latePlan",
+    "near",
+    "prerequisite",
+    "shortPlan",
+  ]);
+  assert.equal(
+    riskFor(w, { ...t, remaining_minutes: 15 }, now).reasons.includes(
+      "shortPlan",
+    ),
+    false,
+  );
+  assert.equal(
+    riskFor(w, { ...t, estimated_minutes: null }, now).remaining,
+    null,
+  );
+  assert.ok(
+    riskFor(w, { ...t, estimated_minutes: null }, now).reasons.includes(
+      "unknown",
+    ),
+  );
+  assert.ok(
+    riskFor(w, { ...t, actual_minutes: 240 }, now).reasons.includes(
+      "reestimate",
+    ),
+  );
+  assert.deepEqual(riskFor(w, { ...t, status: "Completed" }, now).reasons, []);
+  assert.equal(t.actual_minutes, 30);
+});
+test("focus separates yesterday's unfinished work; weekly goals, completion and archived ancestors use task IDs", () => {
+  const w = workspace({
+    tasks: [
+      task("carry", { priority: "P0" }),
+      task("ready", { priority: "P1", project_id: "p" }),
+      task("blocked", { priority: "P0", status: "Waiting / Blocked" }),
+      task("done", {
+        status: "Completed",
+        completed_at: instant("2026-12-07T00:01"),
+      }),
+      task("hidden", { archived_at: instant("2026-12-06T10:00") }),
+      task("sub", { parent_id: "hidden" }),
+    ],
+    focus: [{ day: "2026-12-06", task_id: "carry", position: 0 }],
+    blocks: [
+      block("plan", "2026-12-07T09:00", "2026-12-07T10:00", {
+        task_id: "ready",
+      }),
+    ],
+  });
+  const f = focusPlan(w, "2026-12-07");
+  assert.deepEqual(f.ids, []);
+  assert.deepEqual(
+    f.suggested.map((t) => t.id),
+    ["ready", "blocked"],
+  );
+  assert.deepEqual(
+    f.carry.map((t) => t.id),
+    ["carry"],
+  );
+  const v = weekPlan(w, "2026-12-07");
+  assert.equal(v.schedule.projects.get("p"), 60);
+  assert.deepEqual(
+    v.completed.map((t) => t.id),
+    ["done"],
+  );
+  assert.deepEqual(
+    v.blocked.map((t) => t.id),
+    ["blocked"],
+  );
+  assert.deepEqual(
+    v.unscheduled.map((t) => t.id),
+    ["carry", "blocked"],
+  );
+});

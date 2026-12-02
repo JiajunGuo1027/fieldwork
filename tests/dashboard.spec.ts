@@ -92,3 +92,36 @@ test("calendar demo saves weekend preferences, supports Chinese dark mode and fo
     page.getByRole("button", { name: "深色", exact: true }),
   ).toBeVisible();
 });
+
+test("narrow demo persists focus between views and switches the weekly planning context", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "体验 Demo" }).click();
+  const region = page.getByRole("region", {
+    name: "Today’s focus",
+    exact: true,
+  });
+  await region.getByLabel("Focus task").selectOption({ index: 1 });
+  await region.getByRole("button", { name: "Pin task" }).click();
+  await expect(region).toContainText("1 pinned");
+  await page.getByLabel("Next day", { exact: true }).click();
+  await expect(region).toContainText("0 pinned");
+  await expect(region).toContainText("Continue from yesterday");
+  await page.getByLabel("Previous day", { exact: true }).click();
+  await expect(region).toContainText("1 pinned");
+  const weekly = page.getByRole("region", { name: "This week" });
+  await weekly
+    .getByLabel("Weekly goal", { exact: true })
+    .fill("Compare results");
+  await weekly.getByRole("button", { name: "Add goal" }).click();
+  await expect(weekly.locator(".goalRow")).toHaveText(/Compare results/);
+  await weekly.getByLabel("Next week").click();
+  await expect(weekly.locator(".goalRow")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

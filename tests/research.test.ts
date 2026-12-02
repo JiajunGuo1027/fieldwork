@@ -17,6 +17,7 @@ function task(fields: Partial<TaskRecord> & { id: string }): TaskRecord {
     project_id: null,
     milestone_id: null,
     parent_id: null,
+    remaining_minutes: null,
     estimated_minutes: null,
     actual_minutes: null,
     notes: "",

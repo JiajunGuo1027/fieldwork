@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 · 2 December 2026 · Phase 2B.3
+
+- Added persistent daily focus ordering, optional carryover, dated daily schedule and progress, and linked weekly research goals.
+- Added deadline groups, filters, editable remaining effort and explicit reasons based on dependencies, future bookings and available working time.
+- Added owner-protected planning records and JSON v4 with v1–v3 import. [QA results and screenshots](PHASE_2B_3.md)
+
 ## 0.2.2 · 1 December 2026 · Phase 2B.2
 
 - Added Hong Kong day/week/month views, an all-day lane, recurring series with single-occurrence exceptions, working hours, custom categories, reminder settings and a deadline overlay.

@@ -60,6 +60,6 @@ test("private workspace survives reload and a new login", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await login();
   await expect(
-    page.getByText("Check repeatability", { exact: true }),
+    page.getByRole("button", { name: "Pin Check repeatability", exact: true }),
   ).toBeVisible();
 });

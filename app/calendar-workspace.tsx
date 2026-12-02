@@ -66,6 +66,7 @@ const alerts: Record<Warning, [string, string]> = {
   ],
 };
 export default function CalendarWorkspace({
+  target,
   data: w,
   client,
   owner,
@@ -73,6 +74,7 @@ export default function CalendarWorkspace({
   run,
   l,
 }: {
+  target?: { day: string; event?: Occurrence } | null;
   data: Workspace;
   client: Client | null;
   owner: string;
@@ -85,7 +87,7 @@ export default function CalendarWorkspace({
 }) {
   const ref = useRef<FullCalendar>(null);
   const [initialView] = useState(() =>
-    window.matchMedia("(max-width: 760px)").matches
+    target || window.matchMedia("(max-width: 760px)").matches
       ? "timeGridDay"
       : "timeGridWeek",
   );
@@ -99,7 +101,20 @@ export default function CalendarWorkspace({
       () => !window.matchMedia("(max-width: 760px)").matches,
     ),
     [settings, setSettings] = useState(false),
-    [sel, select] = useState<Selection | null>(null),
+    [sel, select] = useState<Selection | null>(() => {
+      const occ = target?.event,
+        base = occ && w.blocks.find((b) => b.id === occ.id);
+      return occ && base
+        ? {
+            base,
+            initial: occ,
+            existing: true,
+            ordinal: repeatParts(base.recurrence_rule)?.freq
+              ? occ.ordinal
+              : null,
+          }
+        : null;
+    }),
     [deadlines, showDeadlines] = useState(true);
   const [info, setInfo] = useState("");
   const [now, setNow] = useState(Date.now);
@@ -348,6 +363,7 @@ export default function CalendarWorkspace({
             ref={ref}
             plugins={plugins}
             initialView={initialView}
+            initialDate={target?.day}
             timeZone="Asia/Hong_Kong"
             locale={zh ? zhCN : "en"}
             headerToolbar={false}

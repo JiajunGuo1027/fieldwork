@@ -369,29 +369,33 @@ export default function ResearchEditor({
                 />,
               )}
             <div className="fieldPair">
-              {(["estimated_minutes", "actual_minutes"] as const).map(
-                (k, i) => (
-                  <label key={k}>
-                    {i
+              {(
+                [
+                  "estimated_minutes",
+                  "actual_minutes",
+                  "remaining_minutes",
+                ] as const
+              ).map((k, i) => (
+                <label key={k}>
+                  {i === 2
+                    ? l("Remaining minutes override", "手动剩余工作量（分钟）")
+                    : i
                       ? l("Actual minutes", "实际耗时（分钟）")
                       : l("Estimated minutes", "预计耗时（分钟）")}
-                    <input
-                      type="number"
-                      min="0"
-                      max="2147483647"
-                      value={task[k] ?? ""}
-                      onChange={(e) =>
-                        update({
-                          [k]:
-                            e.target.value === ""
-                              ? null
-                              : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                ),
-              )}
+                  <input
+                    type="number"
+                    min="0"
+                    max="2147483647"
+                    value={task[k] ?? ""}
+                    onChange={(e) =>
+                      update({
+                        [k]:
+                          e.target.value === "" ? null : Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+              ))}
             </div>
             {field(
               l("Notes / experiment log", "笔记 / 实验记录"),
