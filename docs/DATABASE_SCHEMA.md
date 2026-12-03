@@ -1,5 +1,7 @@
 # Database schema
 
+The Personal Beta uses all seven accepted migrations in the independent `fieldwork-prod` project. The Netlify runtime change required no database migration. Migration verification and owner-isolation checks are recorded in the [production report](PHASE_3.md).
+
 ## Phase 2B.3 planning schema and JSON v4
 
 Migration `20261201000300_daily_weekly_planning.sql` leaves the four accepted migrations intact.

@@ -6,6 +6,8 @@ The first personal release uses the owner's release label v0.2.0. Entries 0.2.1�
 
 - Added a standard Netlify Next.js build configuration and branch/project checks for Netlify and Vercel. Production and QA use separate projects.
 - Added read-only owner-policy verification, a production-build QA test mode, device acceptance steps and personal onboarding. [Release status](PHASE_3.md)
+- Linked Netlify to the private repository's `production` branch. The first Git build of `59bb69d` published the raw Next.js output and returned 404 behind Netlify team login. The deployment checklist now requires a verified adapter, server function and working HTTPS entry before accepting a build.
+- Restored the production entry point using the official Netlify Next.js Runtime 5.16.10 and the same commit. Deploy `6b10d25e70568bd0ff858b16` went live on 3 December 2026 at 10:23 Hong Kong time. Anonymous access returned HTTP 401. With Netlify team access, the initial page and its reload both returned HTTP 200 and displayed the empty Fieldwork sign-in form. Personal sign-in and device acceptance are pending. [Production entry](https://fieldwork-personal-beta.netlify.app/) · [Sign-in screenshot](screenshots/phase-3/production-signin.png)
 
 ## 0.2.4 · 2 December 2026 · Phase 2B.4
 

@@ -26,7 +26,9 @@ The database serializes graph writes per owner. A task detail save checks the pr
 
 Next prerenders the entry point. The browser SDK authenticates the existing email/password account, refreshes the session and queries PostgREST using the user JWT. PostgreSQL authorises each request through authenticated-only RLS and enforces ownership on references. No server-role credential or provider token is needed by this application. The account boundary unmounts private state at logout or user change. Demo uses its own in-memory snapshot.
 
-The deployment build is standard Next.js; platform evaluation, current limitations and the test boundary are recorded in [Phase 2A](PHASE_2A.md). Realtime reconciliation and provider workers below are future design. The full-workspace snapshot matches a single researcher's current data scale; measure payload size before adding pagination for large archives.
+The production build uses standard Next.js. Netlify runs the site's official Next.js Runtime to package the build and serve application routes. The deployment report records the runtime version and the tested entry point. [Phase 3 deployment](PHASE_3.md)
+
+Realtime reconciliation and provider workers below are future design. The full-workspace snapshot matches a single researcher's current data scale; measure payload size before adding pagination for large archives.
 
 ## Phase 1 runtime (historical)
 
@@ -43,7 +45,7 @@ Next.js App Router serves a prerendered dashboard and React handles local intera
 | Server workers | Persist jobs before dispatch, retry transient failures with backoff, surface permanent failures. Use provider-specific cursors. |
 | Optional email/AI adapters | Consume approved read-only inputs and produce proposed records for review. The core task service accepts validated user decisions. |
 
-Start with a private GitHub repository, Supabase and Vercel free tiers after owner approval. Standard Node build/start scripts, PostgreSQL migrations and provider interfaces keep the hosting choice replaceable. Measure access from the owner's Hong Kong and mainland networks before selecting the production region.
+Netlify Free builds the private GitHub repository's `production` branch. The production hostname requires Netlify team access. Fieldwork then authenticates the owner against the separate production Supabase project. Preview builds use the QA project. Standard Node build/start scripts, PostgreSQL migrations and provider interfaces keep the hosting choice replaceable.
 
 ## Calendar write and reconciliation design
 
@@ -67,4 +69,4 @@ Provider content never becomes tool instructions. Render evidence as text, valid
 
 Today 的整体容量规则位于 lib/planner.ts。它按香港日期与每个到期时刻分段，对有截止日期的开放叶子任务汇总剩余工作量。没有预订的工作时段可共享一次；专属已排时段最多抵扣对应任务的剩余量。不同任务、独立事件之间的重叠不给予专属抵扣。缺估时、依赖未完成和受阻数量单列。手动剩余量优先。提前截止的缺口不会被后来出现的空闲时间掩盖。
 
-导出由 lib/portability.ts 纯函数生成。设置页每次从私有快照重新取数。静态构建选项及发布步骤见 [Phase 3 清单](PHASE_3_DEPLOYMENT.md)。
+导出由 lib/portability.ts 纯函数生成。设置页每次从私有快照重新取数。正式构建、环境隔离及回滚步骤见 [Phase 3 清单](PHASE_3_DEPLOYMENT.md)。

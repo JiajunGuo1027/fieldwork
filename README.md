@@ -1,6 +1,8 @@
 # Fieldwork
 
-Fieldwork 是私人研究与日程管理应用，使用 Next.js App Router、React、TypeScript、Tailwind 和 Supabase。Phase 2 已验收，Phase 3 正在准备 v0.2.0 Personal Beta。[正式环境与验收进度](docs/PHASE_3.md) · [个人使用及设备清单](docs/PERSONAL_BETA.md)
+Fieldwork 是私人研究与日程管理应用，使用 Next.js App Router、React、TypeScript、Tailwind 和 Supabase。[打开 Fieldwork 正式站](https://fieldwork-personal-beta.netlify.app/)
+
+正式站已于 2026 年 12 月 3 日 10:23（香港时间）从 `production` 分支的 `59bb69d` 部署至 Netlify Free。先通过 Netlify 团队登录，再使用本人的 Fieldwork 账户。已验证正式登录表单及刷新，个人账户和 Windows、MacBook、iPhone 实际使用验收仍待完成。验收后创建 `v0.2.0` Personal Beta 标签。[正式部署记录](docs/PHASE_3.md) · [个人使用及设备清单](docs/PERSONAL_BETA.md)
 
 Research 可按项目和里程碑展开任务树，Tasks 可快速录入、筛选及编辑同一批任务。所有者登录后保存至其工作区，Demo 更改仅在当前会话生效。详见 [2B.1 交付报告](docs/PHASE_2B_1.md)。
 

@@ -1,5 +1,7 @@
 # Requirements and acceptance criteria
 
+The private Personal Beta is deployed. Remaining release acceptance covers the owner's production session and the Windows, MacBook and physical iPhone checks. The Git tag follows those results. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)
+
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
 
 The Phase 1 table below records the initial delivery plan. The approved revision brings authentication, persistence, RLS and backup into 2A. Phase 2B.1 delivers research and task management. Phase 2B.2 delivers calendar editing and scheduling. Phase 2B.3 adds daily focus, weekly goals, schedule occupancy and explained deadline risks. Phase 2B.4 adds account-scoped commands, atomic research moves, multi-session safeguards, shared workload checks and portable exports. Physical iPhone validation and dated work entries remain future requirements. The [current roadmap](ROADMAP.md) defines the phase gates.

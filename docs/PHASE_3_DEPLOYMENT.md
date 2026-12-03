@@ -1,6 +1,6 @@
 # Phase 3 个人部署准备清单
 
-本轮选择 **Netlify Free + 标准 Next.js**。仓库的 `netlify.toml` 指定 `pnpm build` 和 `.next`，Node 主版本 24、pnpm 11.25.0。平台提供的适配器负责需要服务端的路由。当前七个视图均在根路径应用中切换，直接打开或刷新根路径是受支持入口；以后增加独立页面时再验收对应 URL。[运行状态和证据](PHASE_3.md)
+本轮选择 **Netlify Free + 标准 Next.js**。仓库的 `netlify.toml` 指定 `pnpm build` 和 `.next`，Node 主版本 24、pnpm 11.25.0。Netlify 的官方 Next.js Runtime 在构建期间生成托管所需的路由、函数和公开静态资源。当前七个视图均在根路径应用内切换，每次发布都要实际打开并刷新根路径验证入口。[运行状态和证据](PHASE_3.md)
 
 ### 分支、环境和发布顺序
 
@@ -24,15 +24,21 @@
 
 | 路径 | 配置 | 验收 |
 |---|---|---|
-| Vercel | 使用标准 Next.js 预设及默认输出，也可选择静态站点模式并显式指定输出 `out` | 检查构建日志、页面和静态资源，确认浏览器只连接目标项目。预设见 [Vercel Next.js](https://vercel.com/docs/frameworks/full-stack/nextjs)。 |
-| Netlify | 可使用 Next.js 适配器。当前版本也可按静态站点发布，设置 `FIELDWORK_STATIC_EXPORT=1` 并发布 `out` | 核对发布目录，验证首页刷新及延迟加载 Calendar。适配器说明见 [Netlify Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/)。 |
+| Netlify | 使用标准 Next.js 构建和官方 `@netlify/plugin-nextjs`，保留仓库的 `.next` 设置供适配器处理 | 核对适配器运行、服务端函数、静态资源及最终根页面。见 [Netlify Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/)。 |
+| Vercel | 备用平台使用标准 Next.js 预设及默认输出 | 启用时重新验证分支、目标 Supabase、页面和静态资源。见 [Vercel Next.js](https://vercel.com/docs/frameworks/full-stack/nextjs)。 |
 
-静态模式保留浏览器直接访问 Supabase 的现有架构。若未来使用需要服务器的路由，应重新验证静态输出。[Next.js 静态输出](https://nextjs.org/docs/app/guides/static-exports)
+两条托管路径均保持 `FIELDWORK_STATIC_EXPORT` 未设置。构建保护会拒绝在托管构建中启用静态导出。
+
+### Netlify 绑定仓库和复核发布
+
+1. 在已有空站点绑定私有仓库时，先核对生产分支 `production`、候选 SHA 和环境变量。检查站点是否已启用 **Next.js Runtime**。如果插件列表为空，在 Project configuration → Developer settings → Build plugins 启用官方 `@netlify/plugin-nextjs`。记录修改并按所有者授权从同一候选提交构建。[Netlify 构建插件说明](https://docs.netlify.com/extend/install-and-use/build-plugins/)
+2. 首次和后续发布均核对实际生效的 `published_deploy.id`、完整提交 SHA、生产分支和 `production` 上下文。在构建记录确认 Next.js Runtime 执行，并检查部署摘要中的服务端函数。若站点文件列表直接包含 `cache/webpack/`、`server/` 和构建清单，授权访问根页面又返回 404，应先检查适配器设置与构建日志，再验收新部署。
+3. 从 HTTP 检查到 HTTPS 的跳转。启用团队访问保护时，在未登录的浏览器确认 Netlify 提示团队登录。随后用授权团队会话打开同一个正式根地址，确认 Fieldwork 邮箱密码登录表单、样式和脚本正常，刷新后仍能加载。核对公开脚本使用正式 Supabase 项目，保存空白登录表单截图并记录部署编号。
 
 ## 上线验收与回滚
 
 - 首先在平台 Preview 使用 QA 记录检查登录、刷新、登出、Calendar、两个标签页的编辑冲突、导出及移动端交互。在实体 iPhone Safari 核对软键盘、表单滚动、选择日期、文件下载、重新登录和跨设备刷新。
-- 获得正式部署授权后发布。本人登录生产地址，确认首次工作区、RLS 及目标项目 ref，使用可识别的非敏感记录核对保存与再次登录。自动化套件始终只使用 QA。
+- 获得正式部署授权后发布。由本人在正式站验证登录、刷新和退出，检查工作区内容及目标项目 ref。写入、删除、冲突和恢复演练仅在 `fieldwork-qa` 使用合成记录执行。真实记录由本人确认后开始录入。
 - 页面或构建配置异常时回切上一个已验证的构建及其匹配的环境配置。当前迁移向后扩展表约束及 RPC，先保留数据库和新产生的用户记录。旧客户端通过备份降级时可能无法识别 Research Idea 来源。
-- 数据异常时暂停写入，先保存故障点快照。数据库级恢复在隔离的新项目演练，核对 Auth 用户映射、表数量、树、依赖、日历例外和 Focus 后再切换。个人 JSON 恢复必须登录目标账户并使用空工作区。恢复后比较快照，并从备份时间点起对账后续新增记录。
+- 数据异常时暂停写入，先保存故障点快照。日常恢复演练使用 QA 合成备份，核对 Auth 用户映射、表数量、树、依赖、日历例外和 Focus。正式数据如需灾难恢复，由所有者另行授权，在独立恢复目标核实后决定是否切换。个人 JSON 恢复必须登录目标账户并使用空工作区。恢复后比较快照，并从备份时间点起对账后续新增记录。
 - 记录发布 SHA、迁移版本、目标 ref、最近可用备份及恢复演练结果。真实平台发布、生产账户验证与真机验收属于 Phase 3。
