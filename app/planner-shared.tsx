@@ -5,8 +5,10 @@ import type { Client } from "../lib/supabase";
 import type { TaskRecord, Workspace } from "../lib/workspace";
 import { offsetDay } from "../lib/planning";
 import type { L } from "./calendar-editor";
+import type { GoogleStatus } from "../lib/google-calendar";
 export type PlannerProps = {
   data: Workspace;
+  google?: GoogleStatus | null;
   client: Client | null;
   owner: string;
   busy: boolean;

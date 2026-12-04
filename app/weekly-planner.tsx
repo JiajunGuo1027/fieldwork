@@ -5,6 +5,8 @@ import { offsetDay } from "../lib/planning";
 import { activeTasks } from "../lib/research";
 import type { TaskRecord, WeeklyGoal } from "../lib/workspace";
 import { numberMinutes, type PlannerProps } from "./planner-shared";
+import type { GoogleAgendaItem } from "../lib/google-agenda";
+import { GoogleCoverage } from "./google-event-details";
 function Goals({ p, week }: { p: PlannerProps; week: string }) {
   const { data: w, l } = p;
   const [editing, setEditing] = useState<WeeklyGoal | null>(null),
@@ -172,13 +174,15 @@ function Goals({ p, week }: { p: PlannerProps; week: string }) {
 export default function WeeklyPlanner({
   p,
   day,
+  agenda,
 }: {
   p: PlannerProps;
   day: string;
+  agenda: GoogleAgendaItem[];
 }) {
   const [offset, set] = useState(0);
   const week = offsetDay(monday(day), offset * 7),
-    v = weekPlan(p.data, week),
+    v = weekPlan(p.data, week, agenda),
     { l } = p;
   function list(title: string, ts: TaskRecord[]) {
     return (
@@ -239,7 +243,19 @@ export default function WeeklyPlanner({
           {l("Tasks completed this week", "本周完成任务")}{" "}
           <b>{v.completed.length}</b>
         </span>
+        {v.schedule.googleBusy > 0 && (
+          <span>
+            {l("Google busy time", "Google 忙碌时长")}{" "}
+            <b>{numberMinutes(v.schedule.googleBusy)} min</b>
+          </span>
+        )}
       </div>
+      <GoogleCoverage
+        google={p.google}
+        lo={v.schedule.lo}
+        hi={v.schedule.hi}
+        l={l}
+      />
       <Goals key={week} p={p} week={week} />
       <h3>{l("Planned time by project", "各项目计划时长")}</h3>
       {[...v.schedule.projects].map(([id, n]) => (

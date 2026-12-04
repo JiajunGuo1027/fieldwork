@@ -1,5 +1,7 @@
 # Requirements and acceptance criteria
 
+The private Personal Beta is deployed and tagged v0.2.0. On 4 December 2026 the owner confirmed successful sign-in and normal use on Windows, MacBook and iPhone. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)
+
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
 
 The Phase 1 table below records the initial delivery plan. The approved revision brings authentication, persistence, RLS and backup into 2A. Phase 2B.1 delivers research and task management. Phase 2B.2 delivers calendar editing and scheduling. Phase 2B.3 adds daily focus, weekly goals, schedule occupancy and explained deadline risks. Phase 2B.4 adds account-scoped commands, atomic research moves, multi-session safeguards, shared workload checks and portable exports. Physical iPhone validation and dated work entries remain future requirements. The [current roadmap](ROADMAP.md) defines the phase gates.
@@ -19,3 +21,5 @@ The Phase 1 table below records the initial delivery plan. The approved revision
 | Portability | Responsive bilingual UI, dark/light themes, configurable category colours, JSON backup and restore, task CSV, calendar ICS, offline reads of previously synced data. | Prototype themes in 1, exports in 2–4, PWA/offline in 6 |
 
 Each phase delivers a working version, a test record, verification steps and limitations. Account approval, paid services and external actions have separate gates in the roadmap.
+
+Phase 4A reads explicitly selected Google calendars for display and/or availability. Calendars default to deselected. External events have no task identity and do not affect task state or time worked. Writes to Google, reminders and background jobs require separate phase approval.

@@ -28,10 +28,10 @@ export function checkHosting(env) {
   for (const [name, value] of Object.entries(env)) {
     if (
       name.startsWith("NEXT_PUBLIC_") &&
-      (/PASSWORD|SECRET|SERVICE_ROLE|PRIVATE_KEY|ACCESS_TOKEN|DATABASE_URL/i.test(
+      (/PASSWORD|SECRET|SERVICE_ROLE|PRIVATE_KEY|ACCESS_TOKEN|REFRESH_TOKEN|ENCRYPTION_KEY|DATABASE_URL/i.test(
         name,
       ) ||
-        /^(?:sb_secret_|sbp_|postgres(?:ql)?:\/\/|-----BEGIN .*PRIVATE KEY)/.test(
+        /^(?:GOCSPX-|1\/\/[A-Za-z0-9_-]+|ya29\.|sb_secret_|sbp_|postgres(?:ql)?:\/\/|-----BEGIN .*PRIVATE KEY)/.test(
           value ?? "",
         ))
     )

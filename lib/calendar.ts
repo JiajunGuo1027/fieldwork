@@ -1,4 +1,5 @@
 import * as recurrence from "rrule";
+import { googleInRange, type GoogleAgendaItem } from "./google-agenda.ts";
 import type {
   Block,
   CalendarException,
@@ -240,11 +241,18 @@ export function eventColor(w: Workspace, b: Block) {
   );
 }
 export type Warning =
-  "overlap" | "outside" | "blocked" | "late" | "over" | "legacy";
+  | "overlap"
+  | "googleOverlap"
+  | "outside"
+  | "blocked"
+  | "late"
+  | "over"
+  | "legacy";
 export function scheduleWarnings(
   w: Workspace,
   c: CalendarChange,
   conflicts?: Set<string>,
+  agenda: GoogleAgendaItem[] = [],
 ): Warning[] {
   if (c.remove) return [];
   const b = c.block,
@@ -268,9 +276,27 @@ export function scheduleWarnings(
     const lo = Math.min(...candidates.map((e) => Date.parse(e.starts_at))),
       end = Math.max(...candidates.map((e) => Date.parse(e.ends_at)));
     const others = inRange(next, lo, end);
+    const external = googleInRange(agenda, lo, end, "busy");
     for (const e of candidates) {
       const start = Date.parse(e.starts_at),
         finish = Date.parse(e.ends_at);
+      for (const other of external) {
+        if (
+          Date.parse(other.starts_at) >= finish ||
+          Date.parse(other.ends_at) <= start
+        )
+          continue;
+        warnings.add("googleOverlap");
+        conflicts?.add(
+          JSON.stringify([
+            "google",
+            e.ordinal,
+            other.key,
+            other.starts_at,
+            other.ends_at,
+          ]),
+        );
+      }
       for (const o of others)
         if (
           (o.id !== e.id || o.ordinal !== e.ordinal) &&

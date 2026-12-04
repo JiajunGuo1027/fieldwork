@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGrid from "@fullcalendar/daygrid";
 import timeGrid from "@fullcalendar/timegrid";
@@ -42,6 +42,9 @@ import { snapshot, type Client } from "../lib/supabase";
 import CalendarOptions from "./calendar-settings";
 import SchedulingPanel from "./scheduling-panel";
 import { CalendarEditor, type L, type Selection } from "./calendar-editor";
+import { googleAgenda, googleInRange } from "../lib/google-agenda";
+import type { GoogleStatus } from "../lib/google-calendar";
+import { GoogleEventDetails, GoogleCoverage } from "./google-event-details";
 
 const plugins = [dayGrid, timeGrid, interaction, luxon];
 const views = [
@@ -51,6 +54,10 @@ const views = [
 ] as const;
 const alerts: Record<Warning, [string, string]> = {
   overlap: ["Overlaps another time block.", "与其他时间块重叠。"],
+  googleOverlap: [
+    "Overlaps busy time in Google Calendar.",
+    "与 Google 日历的忙碌时段重叠。",
+  ],
   outside: ["Outside working hours.", "超出工作时间。"],
   blocked: [
     "Task is blocked or has unfinished prerequisites.",
@@ -69,6 +76,7 @@ const alerts: Record<Warning, [string, string]> = {
 export default function CalendarWorkspace({
   target,
   data: w,
+  google,
   client,
   owner,
   busy,
@@ -82,6 +90,7 @@ export default function CalendarWorkspace({
     create?: boolean;
   } | null;
   data: Workspace;
+  google?: GoogleStatus | null;
   client: Client | null;
   owner: string;
   busy: boolean;
@@ -124,6 +133,9 @@ export default function CalendarWorkspace({
     }),
     [deadlines, showDeadlines] = useState(true);
   const [info, setInfo] = useState("");
+  const agenda = useMemo(() => googleAgenda(google), [google]);
+  const [externalKey, setExternalKey] = useState<string | null>(null);
+  const selectedGoogle = agenda.find((e) => e.key === externalKey && e.visible);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
@@ -150,6 +162,23 @@ export default function CalendarWorkspace({
       extendedProps: { occ: b },
     };
   });
+  for (const item of googleInRange(agenda, range.lo, range.hi, "visible")) {
+    events.push({
+      id: "google:" + item.key,
+      title:
+        "Google · " + (item.event.title || l("Untitled event", "未命名日程")),
+      start: item.event.start,
+      end: item.event.end,
+      allDay: item.event.allDay,
+      editable: false,
+      startEditable: false,
+      durationEditable: false,
+      backgroundColor: "#38588a",
+      borderColor: "#38588a",
+      textColor: "#ffffff",
+      extendedProps: { googleKey: item.key },
+    });
+  }
   if (deadlines)
     for (const t of activeTasks(w)) {
       if (t.status === "Completed" || !isFinite(deadline(t))) continue;
@@ -245,7 +274,7 @@ export default function CalendarWorkspace({
       return false;
     }
     if (!c.remove) {
-      const warn = scheduleWarnings(latest, c, known);
+      const warn = scheduleWarnings(latest, c, known, agenda);
       if (
         warn.length &&
         !confirm(
@@ -280,6 +309,7 @@ export default function CalendarWorkspace({
               after,
               { ...c, previous: fresh.revision },
               clashes,
+              agenda,
             );
             concurrent = [...clashes].some((key) => !known.has(key));
           }
@@ -429,6 +459,7 @@ export default function CalendarWorkspace({
           className="calendarGrid"
           aria-label={l("Calendar grid", "日历网格")}
         >
+          <GoogleCoverage google={google} lo={range.lo} hi={range.hi} l={l} />
           <FullCalendar
             ref={ref}
             plugins={plugins}
@@ -480,6 +511,8 @@ export default function CalendarWorkspace({
             eventClick={(arg) => {
               if (arg.event.extendedProps.occ)
                 openEvent(arg.event.extendedProps.occ);
+              else if (arg.event.extendedProps.googleKey)
+                setExternalKey(arg.event.extendedProps.googleKey);
               else setInfo(arg.event.title);
             }}
             eventDrop={(arg) => move(arg.event, arg.revert)}
@@ -504,6 +537,13 @@ export default function CalendarWorkspace({
       <small className="calStatus" role="status">
         {info}
       </small>
+      {selectedGoogle && (
+        <GoogleEventDetails
+          item={selectedGoogle}
+          close={() => setExternalKey(null)}
+          l={l}
+        />
+      )}
       {sel && (
         <CalendarEditor
           selection={sel}

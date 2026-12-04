@@ -1,5 +1,23 @@
 # Database schema
 
+## Phase 4A · QA integration store
+
+Two additive QA migrations (`20261204000100`, `20261204000200`) introduce the private `fieldwork_google` schema. The five tables below have RLS enabled. Browser roles have no direct access to the schema or its RPC. The Node server binds each private operation to the verified Supabase user ID. The service key stays on the server.
+
+| Table | Identity and lifecycle |
+|---|---|
+| attempts | One active OAuth attempt per owner. State/browser hashes, expiry, encrypted verifier and a staged encrypted authorization code protect a one-time claim. |
+| connections | Owner, primary calendar account, granted scopes, encrypted token envelope, connection generation, refresh ticket, error code and last complete window. Primary Google account is unique across owners within this environment. |
+| calendars | Owner and Google calendar ID. Provider metadata, display selection and busy-analysis selection are independent. |
+| events | Owner, calendar ID and provider event ID. Stores the read-only projected occurrence, dates or instants, time zone, transparency, iCalUID, original recurrence start and provider revision when supplied. |
+| revocations | Short-lived, hashed account reservation for remote revocation. Serializes reconnection while a disconnect is in flight. |
+
+Only `service_role` can invoke `public.google_calendar_store`. A restricted function with an explicit search path implements the store. Foreign keys include ownership when associating events with calendars. A compare-and-set refresh ticket prevents superseded fetches from restoring removed events. Losing both selections removes the calendar's event cache. Disconnect clears tokens, calendar choices and events; it also invalidates active OAuth attempts.
+
+Workspace JSON v4, task CSV, ICS and research JSON keep their Fieldwork scope. Restoring a workspace cannot grant Google access; reconnect in Settings and refresh the source. A backup of the underlying database may contain encrypted integration records. Protect infrastructure backups and store the encryption key separately. Losing the key requires disconnecting and authorizing again.
+
+The Personal Beta uses all seven accepted migrations in the independent `fieldwork-prod` project. The Netlify runtime change required no database migration. Migration verification and owner-isolation checks are recorded in the [production report](PHASE_3.md).
+
 ## Phase 2B.3 planning schema and JSON v4
 
 Migration `20261201000300_daily_weekly_planning.sql` leaves the four accepted migrations intact.

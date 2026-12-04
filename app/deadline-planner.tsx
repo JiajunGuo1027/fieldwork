@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { googleAgenda } from "../lib/google-agenda";
+import { GoogleCoverage } from "./google-event-details";
 import { activeTasks, priorities, statuses } from "../lib/research";
 import {
   cutoff,
@@ -36,6 +38,7 @@ const reasons: Record<Reason, [string, string]> = {
 };
 export default function DeadlinePlanner(p: PlannerProps & { now: number }) {
   const { data: w, l, now } = p;
+  const agenda = useMemo(() => googleAgenda(p.google), [p.google]);
   const [search, setSearch] = useState(""),
     [project, setProject] = useState(""),
     [status, setStatus] = useState(""),
@@ -55,7 +58,7 @@ export default function DeadlinePlanner(p: PlannerProps & { now: number }) {
       (a, b) =>
         (desc ? -1 : 1) * (cutoff(a)! - cutoff(b)!) || a.id.localeCompare(b.id),
     )
-    .map((t) => ({ t, r: riskFor(w, t, now) }));
+    .map((t) => ({ t, r: riskFor(w, t, now, agenda) }));
   const count = (g: Group) => list.filter((x) => x.r.group === g).length;
   return (
     <div className="plannerPage">
@@ -195,6 +198,14 @@ export default function DeadlinePlanner(p: PlannerProps & { now: number }) {
                       </div>
                     ))}
                   </dl>
+                  {group !== "completed" && r.cutoff && r.cutoff > now && (
+                    <GoogleCoverage
+                      google={p.google}
+                      lo={now}
+                      hi={r.cutoff}
+                      l={l}
+                    />
+                  )}
                   {r.prerequisites.length > 0 && (
                     <small>
                       {l("Depends on", "前置任务")} ·{" "}

@@ -1619,3 +1619,16 @@ dialog {
     gap: 0.25rem;
   }
 }
+.google-integration { margin-bottom: 18px; }
+.google-integration p, .google-metadata dt, .google-heading small { color: var(--muted); }
+.google-heading, .google-actions, .google-choice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.google-heading h3 { margin: 4px 0; }
+.google-metadata { display: grid; grid-template-columns: minmax(7em, auto) 1fr; gap: 8px 16px; }
+.google-metadata dd { margin: 0; overflow-wrap: anywhere; }
+.google-choices { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.google-choice { padding: 8px 0; border-top: 1px solid var(--line); }
+.google-choice strong { flex: 1 1 150px; overflow-wrap: anywhere; }
+.google-choice label { display: inline-flex; align-items: center; gap: 6px; }
+.google-choice input { width: auto; }
+.google-actions { margin-top: 14px; }
+@media (max-width: 520px) { .google-choice strong { flex-basis: 100%; } }

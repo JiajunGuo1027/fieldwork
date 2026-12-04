@@ -2,6 +2,12 @@ import { tasksCSV, calendarICS, researchJSON } from "../lib/portability.ts";
 import { searchWorkspace } from "../lib/search.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { googleAgenda } from "../lib/google-agenda.ts";
+import { scheduleWarnings } from "../lib/calendar.ts";
+import type {
+  GoogleStatus,
+  GoogleExternalEvent,
+} from "../lib/google-calendar.ts";
 import {
   deadlineGroup,
   focusPlan,
@@ -92,6 +98,163 @@ function workspace(fields: Partial<Workspace> = {}): Workspace {
     ...fields,
   };
 }
+test("Google overlays keep visibility, occupancy, task effort and identity independent", () => {
+  const external: GoogleExternalEvent = {
+    calendarId: "visible",
+    id: "event",
+    iCalUID: "meeting@qa",
+    title: "Session",
+    start: "2026-12-07T09:00:00+08:00",
+    end: "2026-12-07T11:00:00+08:00",
+    timeZone: "Asia/Hong_Kong",
+    allDay: false,
+    transparent: false,
+  };
+  const data: GoogleStatus = {
+    connected: true,
+    account: null,
+    scopes: [],
+    lastSync: null,
+    error: null,
+    windowStart: null,
+    windowEnd: null,
+    calendars: [
+      { id: "hidden", name: "Busy only", visible: false, busy: true },
+      { id: "visible", name: "Show only", visible: true, busy: false },
+      { id: "both", name: "Both", visible: true, busy: true },
+      { id: "off", name: "Disabled", visible: false, busy: false },
+    ].map((c) => ({ ...c, timeZone: "Asia/Hong_Kong", primary: false })),
+    events: [
+      { ...external, calendarId: "hidden", id: "duplicate-with-other-id" },
+      external,
+      {
+        ...external,
+        calendarId: "both",
+        id: "free",
+        iCalUID: "free@qa",
+        transparent: true,
+        start: "2026-12-07T02:30:00Z",
+        end: "2026-12-07T04:00:00Z",
+      },
+      {
+        ...external,
+        calendarId: "hidden",
+        id: "hidden",
+        iCalUID: undefined,
+        start: "2026-12-07T03:30:00Z",
+        end: "2026-12-07T04:00:00Z",
+      },
+      { ...external, calendarId: "off", id: "off", iCalUID: undefined },
+      { ...external, calendarId: "missing", id: "removed", iCalUID: undefined },
+    ],
+  };
+  const agenda = googleAgenda(data);
+  assert.deepEqual(googleAgenda({ ...data, connected: false }), []);
+  assert.equal(agenda.length, 3);
+  // The visible copy supplies the metadata. The hidden copy supplies its busy flag.
+  assert.equal(agenda[0].calendar.id, "visible");
+  assert.equal(agenda[0].busy, true);
+  const t = task("t", {
+    due_at: instant("2026-12-07T12:00"),
+    estimated_minutes: 240,
+  });
+  const w = workspace({
+    tasks: [t],
+    blocks: [
+      block("local", "2026-12-07T10:00", "2026-12-07T10:30", { task_id: "t" }),
+    ],
+  });
+  const summary = scheduleSummary(w, "2026-12-07", 1, agenda);
+  assert.equal(summary.googleVisible.length, 2);
+  assert.equal(summary.total, 240); // 30 local, 120 meeting, 90 transparent
+  assert.equal(summary.occupied, 150); // 09–11, 11:30–12
+  assert.equal(summary.research, 30);
+  assert.equal(weekPlan(w, "2026-12-07", agenda).schedule.occupied, 150);
+  const risk = riskFor(w, t, now, agenda);
+  assert.equal(risk.free, 30);
+  assert.equal(risk.capacity, 30);
+  assert.equal(risk.planned, 30);
+  const capacity = workload(w, now, 1, agenda);
+  assert.equal(capacity.free, 390);
+  assert.equal(capacity.reserved, 0);
+  assert.equal(w.tasks[0].actual_minutes, null);
+  function warnings(start: string, end: string) {
+    return scheduleWarnings(
+      w,
+      {
+        block: block("candidate", start, end),
+        ordinal: null,
+        previous: null,
+        remove: false,
+      },
+      undefined,
+      agenda,
+    );
+  }
+  assert.ok(
+    warnings("2026-12-07T09:15", "2026-12-07T09:30").includes("googleOverlap"),
+  );
+  assert.ok(
+    warnings("2026-12-07T11:45", "2026-12-07T12:00").includes("googleOverlap"),
+  );
+  assert.ok(
+    !warnings("2026-12-07T11:00", "2026-12-07T11:30").includes("googleOverlap"),
+  );
+});
+test("Google all-day dates float across civil days and distinct recurring exceptions survive sharing", () => {
+  const event: GoogleExternalEvent = {
+    id: "a",
+    calendarId: "test",
+    title: "Visit",
+    allDay: true,
+    start: "2026-12-06",
+    end: "2026-12-08",
+    timeZone: "America/New_York",
+    transparent: false,
+  };
+  const timed = {
+    ...event,
+    id: "r1",
+    allDay: false,
+    start: "2026-12-07T19:00:00-05:00",
+    end: "2026-12-07T20:00:00-05:00",
+    recurringEventId: "r",
+    originalStart: "2026-12-06T00:00:00Z",
+    iCalUID: "r@qa",
+  };
+  const agenda = googleAgenda({
+    connected: true,
+    account: null,
+    scopes: [],
+    lastSync: null,
+    error: null,
+    windowStart: null,
+    windowEnd: null,
+    calendars: [
+      {
+        id: "test",
+        name: "Test",
+        visible: true,
+        busy: true,
+        primary: true,
+        timeZone: "America/New_York",
+      },
+    ],
+    events: [
+      event,
+      timed,
+      { ...timed, id: "r2", originalStart: "2026-12-07T00:00:00Z" },
+    ],
+  });
+  assert.equal(
+    scheduleSummary(workspace(), "2026-12-07", 1, agenda).occupied,
+    1440,
+  );
+  const day = scheduleSummary(workspace(), "2026-12-08", 1, agenda);
+  assert.equal(day.googleVisible.length, 2);
+  assert.equal(day.total, 120);
+  assert.equal(day.occupied, 60);
+});
 test("Hong Kong civil and precise deadlines have distinct boundaries and disjoint groups", () => {
   const t = task("x", { due: "2026-12-07" });
   assert.equal(deadlineGroup(t, midnight("2026-12-08") - 1), "today");

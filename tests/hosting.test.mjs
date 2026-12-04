@@ -43,6 +43,8 @@ for (const host of ["Netlify", "Vercel"]) {
         { ...release, NEXT_PUBLIC_SUPABASE_URL: url("p".repeat(20)) },
         { ...release, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "invalid" },
         { ...release, NEXT_PUBLIC_DB_PASSWORD: "fixture" },
+        { ...preview, NEXT_PUBLIC_GOOGLE_TOKEN_ENCRYPTION_KEY: "fixture" },
+        { ...preview, NEXT_PUBLIC_EXAMPLE: "GOCSPX-fixture" },
         { ...release, FIELDWORK_STATIC_EXPORT: "1" },
       ])
         assert.throws(() => checkHosting(invalid));

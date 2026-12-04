@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { googleAgenda } from "../lib/google-agenda";
+import { GoogleEventDetails, GoogleCoverage } from "./google-event-details";
 import { ArrowDown, ArrowUp, Pin, PinOff, CalendarDays } from "lucide-react";
 import { activeTasks } from "../lib/research";
 import {
@@ -193,7 +195,10 @@ export default function TodayPlanner({
   const { data: w, l } = p,
     today = civilDay(now),
     ref = day === today ? now : midnight(day);
-  const s = scheduleSummary(w, day, 1),
+  const agenda = useMemo(() => googleAgenda(p.google), [p.google]);
+  const [externalKey, setExternalKey] = useState<string | null>(null);
+  const selectedGoogle = agenda.find((e) => e.key === externalKey && e.visible);
+  const s = scheduleSummary(w, day, 1, agenda),
     active = activeTasks(w),
     done = active.filter((t) => t.status === "Completed"),
     dailyDone = done.filter(
@@ -227,6 +232,36 @@ export default function TodayPlanner({
       </section>
     );
   }
+  const entries = [
+    ...s.events.map((e) => ({
+      key: e.id + ":" + e.ordinal,
+      title: e.title,
+      allDay: e.all_day,
+      start: e.starts_at,
+      end: e.ends_at,
+      subtitle: [
+        w.categories.find((c) => c.id === e.category_id)?.name ?? e.category,
+        e.location,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      open: () => openCalendar(day, e),
+    })),
+    ...s.googleVisible.map((e) => ({
+      key: "google:" + e.key,
+      title: e.event.title || l("Untitled event", "未命名日程"),
+      allDay: e.event.allDay,
+      start: e.starts_at,
+      end: e.ends_at,
+      subtitle: "Google · " + e.calendar.name + " · " + l("Read only", "只读"),
+      open: () => setExternalKey(e.key),
+    })),
+  ].sort(
+    (a, b) =>
+      Number(b.allDay) - Number(a.allDay) ||
+      Date.parse(a.start) - Date.parse(b.start) ||
+      a.key.localeCompare(b.key),
+  );
   return (
     <div className="plannerPage">
       <DayControl day={day} set={setDay} today={today} l={l} />
@@ -287,45 +322,40 @@ export default function TodayPlanner({
             {l("Research planned", "科研计划")}{" "}
             <b>{numberMinutes(s.research)} min</b>
           </span>
+          {s.googleBusy > 0 && (
+            <span>
+              {l("Google busy time", "Google 忙碌时长")}{" "}
+              <b>{numberMinutes(s.googleBusy)} min</b>
+            </span>
+          )}
         </div>
         <small>
           {[...s.categories]
             .map(([name, n]) => name + " " + numberMinutes(n) + " min")
             .join(" · ")}
         </small>
-        {s.events.map((e) => (
-          <button
-            key={e.id + ":" + e.ordinal}
-            className="dailyEvent"
-            onClick={() => openCalendar(day, e)}
-          >
+        <GoogleCoverage google={p.google} lo={s.lo} hi={s.hi} l={l} />
+        {entries.map((e) => (
+          <button key={e.key} className="dailyEvent" onClick={e.open}>
             <b>
-              {e.all_day
+              {e.allDay
                 ? l("All day", "全天")
-                : (Date.parse(e.starts_at) < s.lo
+                : (Date.parse(e.start) < s.lo
                     ? "00:00"
-                    : localInput(e.starts_at).slice(11)) +
+                    : localInput(e.start).slice(11)) +
                   "–" +
-                  (Date.parse(e.ends_at) >= s.hi
+                  (Date.parse(e.end) >= s.hi
                     ? "24:00"
-                    : localInput(e.ends_at).slice(11))}
+                    : localInput(e.end).slice(11))}
             </b>
             <span>
               {e.title}
-              <small>
-                {[
-                  w.categories.find((c) => c.id === e.category_id)?.name ??
-                    e.category,
-                  e.location,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+              <small>{e.subtitle}</small>
             </span>
             <span>›</span>
           </button>
         ))}
-        {!s.events.length && (
+        {!entries.length && (
           <p>{l("No events scheduled.", "当天暂无日程。")}</p>
         )}
         <small>
@@ -369,7 +399,7 @@ export default function TodayPlanner({
             )}
           </p>
           {([1, 7] as const).map((days) => {
-            const r = workload(w, now, days);
+            const r = workload(w, now, days, agenda);
             return (
               <div className="capacityRow" key={days}>
                 <strong>
@@ -415,7 +445,14 @@ export default function TodayPlanner({
           })}
         </section>
       )}
-      <WeeklyPlanner key={"week-" + day} day={day} p={p} />
+      <WeeklyPlanner key={"week-" + day} day={day} p={p} agenda={agenda} />
+      {selectedGoogle && (
+        <GoogleEventDetails
+          item={selectedGoogle}
+          close={() => setExternalKey(null)}
+          l={l}
+        />
+      )}
     </div>
   );
 }

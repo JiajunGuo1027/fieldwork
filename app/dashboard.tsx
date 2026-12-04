@@ -4,6 +4,7 @@ import type { Occurrence } from "../lib/calendar";
 import type { Draft } from "./research-editor";
 import { searchWorkspace } from "../lib/search";
 import { PortableExports } from "./portable-exports";
+import { GoogleIntegration, useGoogleIntegration } from "./google-integration";
 import TodayPlanner from "./today-planner";
 import DeadlinePlanner from "./deadline-planner";
 import { useState, useEffect, useRef } from "react";
@@ -82,6 +83,19 @@ export default function Dashboard({
 }: Props) {
   const [page, setPage] = useState<Page>("Today"),
     [mobile, setMobile] = useState(false);
+  const google = useGoogleIntegration(client, owner);
+  const [googleCallback, setGoogleCallback] = useState<string | null>(null);
+  useEffect(() => {
+    if (!client) return;
+    const url = new URL(window.location.href);
+    const outcome = url.searchParams.get("google");
+    if (outcome && ["connected", "denied", "error"].includes(outcome)) {
+      setGoogleCallback(outcome);
+      setPage("Settings");
+      url.searchParams.delete("google");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [client]);
   const [now, setNow] = useState(Date.now),
     [selected, setSelected] = useState<string | null>(null);
   const today = hkDay(new Date(now)),
@@ -207,7 +221,7 @@ export default function Dashboard({
     );
   }
   const hits = modal === "search" ? searchWorkspace(data, query) : [];
-  const planner = { data, client, owner, run, busy, l };
+  const planner = { data, client, owner, run, busy, l, google: google.status };
   return (
     <div className={"shell " + (dark ? "dark" : "")}>
       {mobile && (
@@ -369,6 +383,7 @@ export default function Dashboard({
           {page === "Calendar" && (
             <CalendarWorkspace
               key={targetKey}
+              google={google.status}
               target={calendarTarget}
               data={data}
               client={client}
@@ -414,117 +429,126 @@ export default function Dashboard({
             </section>
           )}
           {page === "Settings" && (
-            <section className="card">
-              {heading(
-                l("Workspace preferences", "工作区偏好"),
-                <SlidersHorizontal />,
-              )}
-              <div className="setting">
-                <span>
-                  <Moon />
-                  {l("Appearance", "外观")}
-                </span>
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => preference("theme", dark ? "light" : "dark")}
-                >
-                  {dark ? l("Dark", "深色") : l("Light", "浅色")}
-                </button>
-              </div>
-              <label className="setting">
-                {l("Interface language", "界面语言")}
-                <select
-                  value={zh ? "zh" : "en"}
-                  disabled={busy}
-                  onChange={(e) => preference("locale", e.target.value)}
-                >
-                  <option value="en">English</option>
-                  <option value="zh">简体中文</option>
-                </select>
-              </label>
-              <div className="setting">
-                {l("Time zone", "时区")}
-                <b>Asia/Hong_Kong</b>
-              </div>
-              <p>
-                {client
-                  ? l(
-                      "Changes are saved to your account.",
-                      "更改会保存到你的账户。",
-                    )
-                  : l(
-                      "Demo changes reset when you reload.",
-                      "刷新页面后将重置示例数据。",
-                    )}
-              </p>
-              <PortableExports data={data} client={client} l={l} />
-              {client && (
-                <div className="stack">
+            <>
+              <GoogleIntegration
+                integration={google}
+                callback={googleCallback}
+                demo={!client}
+                l={l}
+              />
+              <section className="card">
+                {heading(
+                  l("Workspace preferences", "工作区偏好"),
+                  <SlidersHorizontal />,
+                )}
+                <div className="setting">
+                  <span>
+                    <Moon />
+                    {l("Appearance", "外观")}
+                  </span>
                   <button
                     className="secondary"
                     disabled={busy}
-                    onClick={() =>
-                      run(
-                        async () => {
-                          const payload = await snapshot(client);
-                          const url = URL.createObjectURL(
-                            new Blob([JSON.stringify(payload, null, 2)], {
-                              type: "application/json",
-                            }),
-                          );
-                          const link = document.createElement("a");
-                          link.href = url;
-                          link.download = "fieldwork-backup-" + today + ".json";
-                          link.click();
-                          setTimeout(() => URL.revokeObjectURL(url), 5000);
-                        },
-                        (d) => d,
-                      )
-                    }
+                    onClick={() => preference("theme", dark ? "light" : "dark")}
                   >
-                    {l("Download backup", "下载备份")}
+                    {dark ? l("Dark", "深色") : l("Light", "浅色")}
                   </button>
-                  <label>
-                    {l(
-                      "Restore JSON to an empty workspace",
-                      "将 JSON 备份恢复到空工作区",
-                    )}
-                    <input
-                      type="file"
-                      accept=".json"
+                </div>
+                <label className="setting">
+                  {l("Interface language", "界面语言")}
+                  <select
+                    value={zh ? "zh" : "en"}
+                    disabled={busy}
+                    onChange={(e) => preference("locale", e.target.value)}
+                  >
+                    <option value="en">English</option>
+                    <option value="zh">简体中文</option>
+                  </select>
+                </label>
+                <div className="setting">
+                  {l("Time zone", "时区")}
+                  <b>Asia/Hong_Kong</b>
+                </div>
+                <p>
+                  {client
+                    ? l(
+                        "Changes are saved to your account.",
+                        "更改会保存到你的账户。",
+                      )
+                    : l(
+                        "Demo changes reset when you reload.",
+                        "刷新页面后将重置示例数据。",
+                      )}
+                </p>
+                <PortableExports data={data} client={client} l={l} />
+                {client && (
+                  <div className="stack">
+                    <button
+                      className="secondary"
                       disabled={busy}
-                      onChange={async (e) => {
-                        const file = e.currentTarget.files?.[0];
-                        e.currentTarget.value = "";
-                        if (!file) return;
-                        if (
-                          !confirm(
-                            l(
-                              "Import this backup and its preferences?",
-                              "导入此备份及其中的偏好设置？",
-                            ),
-                          )
-                        )
-                          return;
-                        await run(
+                      onClick={() =>
+                        run(
                           async () => {
-                            const backup = JSON.parse(await file.text());
-                            await db!.restore(backup);
+                            const payload = await snapshot(client);
+                            const url = URL.createObjectURL(
+                              new Blob([JSON.stringify(payload, null, 2)], {
+                                type: "application/json",
+                              }),
+                            );
+                            const link = document.createElement("a");
+                            link.href = url;
+                            link.download =
+                              "fieldwork-backup-" + today + ".json";
+                            link.click();
+                            setTimeout(() => URL.revokeObjectURL(url), 5000);
                           },
                           (d) => d,
-                        );
-                      }}
-                    />
-                  </label>
-                </div>
-              )}
-              <button className="secondary" disabled={busy} onClick={leave}>
-                {client
-                  ? l("Sign out", "退出登录")
-                  : l("Leave demo", "退出演示")}
-              </button>
-            </section>
+                        )
+                      }
+                    >
+                      {l("Download backup", "下载备份")}
+                    </button>
+                    <label>
+                      {l(
+                        "Restore JSON to an empty workspace",
+                        "将 JSON 备份恢复到空工作区",
+                      )}
+                      <input
+                        type="file"
+                        accept=".json"
+                        disabled={busy}
+                        onChange={async (e) => {
+                          const file = e.currentTarget.files?.[0];
+                          e.currentTarget.value = "";
+                          if (!file) return;
+                          if (
+                            !confirm(
+                              l(
+                                "Import this backup and its preferences?",
+                                "导入此备份及其中的偏好设置？",
+                              ),
+                            )
+                          )
+                            return;
+                          await run(
+                            async () => {
+                              const backup = JSON.parse(await file.text());
+                              await db!.restore(backup);
+                            },
+                            (d) => d,
+                          );
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+                <button className="secondary" disabled={busy} onClick={leave}>
+                  {client
+                    ? l("Sign out", "退出登录")
+                    : l("Leave demo", "退出演示")}
+                </button>
+              </section>
+            </>
           )}
         </div>
       </main>

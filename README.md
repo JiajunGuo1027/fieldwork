@@ -1,6 +1,8 @@
 # Fieldwork
 
-Fieldwork 是私人研究与日程管理应用，使用 Next.js App Router、React、TypeScript、Tailwind 和 Supabase。Phase 2 已验收，Phase 3 正在准备 v0.2.0 Personal Beta。[正式环境与验收进度](docs/PHASE_3.md) · [个人使用及设备清单](docs/PERSONAL_BETA.md)
+Fieldwork 是私人研究与日程管理应用，使用 Next.js App Router、React、TypeScript、Tailwind 和 Supabase。[打开 Fieldwork 正式站](https://fieldwork-personal-beta.netlify.app/)
+
+正式站已于 2026 年 12 月 3 日 10:23（香港时间）从 `production` 分支的 `59bb69d` 部署至 Netlify Free。先通过 Netlify 团队登录，再使用本人的 Fieldwork 账户。12 月 4 日，所有者确认在 Windows、MacBook 和 iPhone 上均可正常登录和使用。已从该生产提交发布 [v0.2.0 Personal Beta](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.2.0)。[正式部署记录](docs/PHASE_3.md) · [个人使用及设备清单](docs/PERSONAL_BETA.md)
 
 Research 可按项目和里程碑展开任务树，Tasks 可快速录入、筛选及编辑同一批任务。所有者登录后保存至其工作区，Demo 更改仅在当前会话生效。详见 [2B.1 交付报告](docs/PHASE_2B_1.md)。
 
@@ -11,6 +13,8 @@ Today 可保存每日核心任务和周目标，Deadlines 可核对截止前排�
 全局快速添加支持任务、研究想法和日程（Alt+N），跨页搜索支持 Ctrl/⌘+K。设置页提供 CSV、ICS、科研 JSON 与完整工作区备份。Research 可以拖动同级记录、使用上下箭头，或一次移动任务及其所有后代。[本阶段交付](docs/PHASE_2B_4.md) · [部署及回滚清单](docs/PHASE_3_DEPLOYMENT.md)
 
 ## 本地运行
+
+`codex/phase-4a` 包含 QA 专用的 Google Calendar 只读集成。使用同一个本机地址登录，在 Settings → Integrations 连接 Google，再单独选择哪些日历显示、哪些日历参与规划。日历截止标记、科研任务和 Google 活动分别保留原有身份。生产使用者继续访问上方的 v0.2.0。[配置指南](docs/GOOGLE_CALENDAR_SETUP.md) · [开发与验收记录](docs/PHASE_4A.md)
 
 使用 Node 24、pnpm 11，在项目根目录执行：
 

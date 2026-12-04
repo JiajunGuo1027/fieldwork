@@ -1,5 +1,13 @@
 # Architecture and decisions
 
+## Phase 4A · read-only calendar adapter
+
+Standard Next.js Node Route Handlers serve the browser and OAuth callback on the same origin. Fieldwork authenticates a Supabase bearer with GoTrue before deriving its owner. Google consent independently grants access to calendar metadata and event reads. Google tokens travel between the server, Google and an owner-bound encrypted store. The browser receives a projection with connection status, selection, a cache interval and occurrence data. Local task IDs and Google event IDs occupy separate namespaces.
+
+The Netlify Git release at `59bb69d` already runs the official Next.js adapter. A server function handles App Router requests. Using normal Next.js routes keeps the same QA entry point, Node crypto and test harness on other Node hosts. Handwritten Netlify Functions would add a second routing/configuration convention on the same runtime. Supabase Edge Functions would introduce a separate Deno deployment, cross-origin requests and another secrets lifecycle. The current integration has no scheduled job. A local static export continues to serve the core workspace with integrations disabled. [Netlify Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) · [Supabase Edge limits](https://supabase.com/docs/guides/functions/limits)
+
+During manual refresh the provider adapter pages through the calendar list and selected calendars' expanded events. The store installs the completed window atomically. Local scheduling and planning consume a separate read-only projection. See the [phase report](PHASE_4A.md) and [data model](DATABASE_SCHEMA.md).
+
 ## Phase 2B.3 daily decisions and weekly planning
 
 Today, Deadlines and the embedded week panel read the authenticated workspace snapshot. `lib/planner.ts` contains deterministic rules parameterized by an instant or Hong Kong civil date. Outputs include task IDs, cutoff, estimated / actual / manually remaining effort, future scheduled time, capacity, prerequisite IDs and reason codes. Suggestions and risk calculations are read-only. Saving a focus list, goal, completion or effort correction requires an explicit user action.
@@ -24,9 +32,11 @@ The database serializes graph writes per owner. A task detail save checks the pr
 
 ## Authentication and runtime
 
-Next prerenders the entry point. The browser SDK authenticates the existing email/password account, refreshes the session and queries PostgREST using the user JWT. PostgreSQL authorises each request through authenticated-only RLS and enforces ownership on references. No server-role credential or provider token is needed by this application. The account boundary unmounts private state at logout or user change. Demo uses its own in-memory snapshot.
+Next prerenders the entry point. The browser SDK authenticates the existing email/password account, refreshes the session and queries PostgREST using the user JWT. PostgreSQL authorises each request through authenticated-only RLS and enforces ownership on references. The v0.2.0 workspace uses the publishable key and the user's session. Phase 4A additionally uses a private QA server credential for Google integration storage. The account boundary unmounts private state at logout or user change. Demo uses its own in-memory snapshot.
 
-The deployment build is standard Next.js; platform evaluation, current limitations and the test boundary are recorded in [Phase 2A](PHASE_2A.md). Realtime reconciliation and provider workers below are future design. The full-workspace snapshot matches a single researcher's current data scale; measure payload size before adding pagination for large archives.
+The production build uses standard Next.js. Netlify runs the site's official Next.js Runtime to package the build and serve application routes. The deployment report records the runtime version and the tested entry point. [Phase 3 deployment](PHASE_3.md)
+
+Realtime reconciliation and provider workers below are future design. The full-workspace snapshot matches a single researcher's current data scale; measure payload size before adding pagination for large archives.
 
 ## Phase 1 runtime (historical)
 
@@ -43,9 +53,9 @@ Next.js App Router serves a prerendered dashboard and React handles local intera
 | Server workers | Persist jobs before dispatch, retry transient failures with backoff, surface permanent failures. Use provider-specific cursors. |
 | Optional email/AI adapters | Consume approved read-only inputs and produce proposed records for review. The core task service accepts validated user decisions. |
 
-Start with a private GitHub repository, Supabase and Vercel free tiers after owner approval. Standard Node build/start scripts, PostgreSQL migrations and provider interfaces keep the hosting choice replaceable. Measure access from the owner's Hong Kong and mainland networks before selecting the production region.
+Netlify Free builds the private GitHub repository's `production` branch. The production hostname requires Netlify team access. Fieldwork then authenticates the owner against the separate production Supabase project. Preview builds use the QA project. Standard Node build/start scripts, PostgreSQL migrations and provider interfaces keep the hosting choice replaceable.
 
-## Calendar write and reconciliation design
+## Proposed Phase 4B calendar write and reconciliation design
 
 A user schedule edit creates a pending operation with a stable idempotency key. Commit the task edit and its outbox operation together. The worker writes to Google, then records event ID, ETag and confirmed state. Retry a creation with the same provider-compatible event ID. Compare ETags for updates. Surface a stale version for review and keep both versions. Preserve the last confirmed schedule while offline or on provider failure.
 
@@ -67,4 +77,4 @@ Provider content never becomes tool instructions. Render evidence as text, valid
 
 Today 的整体容量规则位于 lib/planner.ts。它按香港日期与每个到期时刻分段，对有截止日期的开放叶子任务汇总剩余工作量。没有预订的工作时段可共享一次；专属已排时段最多抵扣对应任务的剩余量。不同任务、独立事件之间的重叠不给予专属抵扣。缺估时、依赖未完成和受阻数量单列。手动剩余量优先。提前截止的缺口不会被后来出现的空闲时间掩盖。
 
-导出由 lib/portability.ts 纯函数生成。设置页每次从私有快照重新取数。静态构建选项及发布步骤见 [Phase 3 清单](PHASE_3_DEPLOYMENT.md)。
+导出由 lib/portability.ts 纯函数生成。设置页每次从私有快照重新取数。正式构建、环境隔离及回滚步骤见 [Phase 3 清单](PHASE_3_DEPLOYMENT.md)。

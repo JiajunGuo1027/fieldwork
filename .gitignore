@@ -6,6 +6,9 @@ out/
 *.tsbuildinfo
 *.log
 .envrc
+client_secret*.json
+fieldwork-calendar-qa-oauth.json
+credentials.json
 .supabase/
 supabase/.temp/
 supabase/.branches/

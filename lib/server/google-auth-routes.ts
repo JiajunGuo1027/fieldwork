@@ -1,0 +1,326 @@
+import { createClient } from "@supabase/supabase-js";
+import { googleStore } from "./google-store.ts";
+import {
+  refreshGoogleCalendar,
+  readGoogleCalendars,
+  GoogleCalendarError,
+} from "./google-sync.ts";
+import {
+  GoogleAuthError,
+  checkGoogleOrigin,
+  claimGoogleAttempt,
+  claimGoogleGrant,
+  disconnectGoogle,
+  finishGoogle,
+  googleConfig,
+  localCallback,
+  qaUrl,
+  readGoogleState,
+  seal,
+  startGoogle,
+  stageGoogleGrant,
+  unseal,
+  validGoogleAccess,
+  type GoogleConfig,
+  type Store,
+} from "./google-auth.ts";
+
+// A late callback must not clear a newer tab's in-flight browser binding.
+const cookieName = (stateHash: string) => "fieldwork_google_" + stateHash;
+const receiptCookie = (hash: string, value: string, seconds: number) =>
+  `fieldwork_finish_${hash}=${value}; HttpOnly; SameSite=Strict; Max-Age=${seconds}; Path=/api/google/complete`;
+function readCookie(request: Request, name: string) {
+  const values = (request.headers.get("cookie") ?? "")
+    .split(/;\s*/)
+    .filter((p) => p.startsWith(name + "="));
+  return values.length === 1 ? values[0].slice(name.length + 1) : "";
+}
+const allowedOrigin = new URL(localCallback).origin;
+const baseHeaders = {
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+};
+const json = (body: unknown, status = 200, headers?: Record<string, string>) =>
+  Response.json(body, { status, headers: { ...baseHeaders, ...headers } });
+const cookie = (name: string, value: string, seconds: number) =>
+  `${name}=${value}; HttpOnly; SameSite=Lax; Max-Age=${seconds}; Path=/api/google/callback`;
+const redirect = (result: "connected" | "error" | "denied", clear?: string) =>
+  new Response(null, {
+    status: 303,
+    headers: {
+      ...baseHeaders,
+      Location: "/?google=" + result,
+      ...(clear ? { "Set-Cookie": cookie(clear, "", 0) } : {}),
+    },
+  });
+const empty = {
+  configured: false,
+  connected: false,
+  account: null,
+  scopes: [],
+  lastSync: null,
+  error: null,
+  calendars: [],
+  events: [],
+  windowStart: null,
+  windowEnd: null,
+};
+const clientOptions = {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+};
+
+function adminStore(owner: string) {
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!secret || process.env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl)
+    throw new GoogleAuthError("not_configured", 503);
+  return googleStore(createClient(qaUrl, secret, clientOptions), owner);
+}
+async function getOwner(request: Request) {
+  const token = /^Bearer ([^\s,]+)$/i.exec(
+    request.headers.get("authorization") ?? "",
+  )?.[1];
+  if (!token || token.length > 16384)
+    throw new GoogleAuthError("sign_in_required", 401);
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!key) throw new GoogleAuthError("not_configured", 503);
+  const auth = createClient(qaUrl, key, clientOptions);
+  const { data, error } = await auth.auth.getUser(token);
+  if (error || !data.user || data.user.is_anonymous)
+    throw new GoogleAuthError("sign_in_required", 401);
+  return data.user.id;
+}
+async function getSelection(request: Request) {
+  if (!request.headers.get("content-type")?.startsWith("application/json"))
+    throw new GoogleAuthError("invalid_selection");
+  const reader = request.body?.getReader();
+  if (!reader) throw new GoogleAuthError("invalid_selection");
+  let size = 0;
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > 256 * 1024) {
+      await reader.cancel();
+      throw new GoogleAuthError("invalid_selection", 413);
+    }
+    chunks.push(value);
+  }
+  let calendars: unknown;
+  try {
+    calendars = JSON.parse(Buffer.concat(chunks).toString("utf8")).calendars;
+  } catch {
+    throw new GoogleAuthError("invalid_selection");
+  }
+  if (!Array.isArray(calendars) || calendars.length > 1000)
+    throw new GoogleAuthError("invalid_selection");
+  const ids = new Set<string>();
+  return calendars.map((row) => {
+    if (
+      typeof row?.id !== "string" ||
+      !row.id ||
+      row.id.length > 1024 ||
+      ids.has(row.id) ||
+      typeof row.visible !== "boolean" ||
+      typeof row.busy !== "boolean"
+    )
+      throw new GoogleAuthError("invalid_selection");
+    ids.add(row.id);
+    return {
+      id: row.id as string,
+      visible: row.visible as boolean,
+      busy: row.busy as boolean,
+    };
+  });
+}
+async function sync(config: GoogleConfig, store: Store, owner: string) {
+  const current = await store.session();
+  if (!current) throw new GoogleAuthError("connection_changed", 409);
+  async function access(forceGeneration?: string) {
+    try {
+      return await validGoogleAccess(config, owner, store, forceGeneration);
+    } catch (error) {
+      if (!(
+        error instanceof GoogleAuthError &&
+        error.message === "connection_changed"
+      ))
+        await store.fail(
+          current!.generation,
+          error instanceof GoogleAuthError
+            ? error.message
+            : "token_unavailable",
+        );
+      throw error;
+    }
+  }
+  const grant = await access();
+  try {
+    await refreshGoogleCalendar(store, grant.access, grant.generation);
+  } catch (error) {
+    if (!(error instanceof GoogleCalendarError && error.status === 401))
+      throw error;
+    const next = await access(grant.generation);
+    await refreshGoogleCalendar(store, next.access, next.generation);
+  }
+}
+export async function googleAction(
+  request: Request,
+  action: "status" | "connect" | "selection" | "refresh" | "disconnect",
+) {
+  try {
+    if (
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl ||
+      new URL(request.url).origin !== allowedOrigin
+    ) {
+      if (action === "status") return json(empty);
+      throw new GoogleAuthError("not_configured", 503);
+    }
+    checkGoogleOrigin(request);
+    const owner = await getOwner(request);
+    const config = googleConfig(process.env);
+    if (!config || !process.env.SUPABASE_SECRET_KEY) {
+      if (action === "status") return json(empty);
+      throw new GoogleAuthError("not_configured", 503);
+    }
+    const store = adminStore(owner);
+    if (action === "status")
+      return json({ ...(await store.status()), configured: true });
+    if (action === "connect") {
+      const attempt = await startGoogle(config, owner, store);
+      return json({ url: attempt.url }, 200, {
+        "Set-Cookie": cookie(
+          cookieName(attempt.stateHash),
+          attempt.binding,
+          600,
+        ),
+      });
+    }
+    if (action === "disconnect") {
+      const revoked = await disconnectGoogle(config, owner, store);
+      return json({ disconnected: true, revoked });
+    }
+    if (action === "selection") await store.select(await getSelection(request));
+    await sync(config, store, owner);
+    return json({ ...(await store.status()), configured: true });
+  } catch (error) {
+    if (error instanceof GoogleAuthError)
+      return json({ error: error.message }, error.status);
+    if (error instanceof GoogleCalendarError)
+      return json({ error: error.code }, error.status >= 500 ? 502 : 409);
+    return json({ error: "integration_unavailable" }, 503);
+  }
+}
+// Google's top-level GET returns without a Fieldwork Authorization header. Only the
+// authenticated initiator's encrypted state and matching browser cookie can claim it.
+export async function googleCallback(request: Request) {
+  let claimed: string | undefined;
+  try {
+    const config = googleConfig(process.env),
+      url = new URL(request.url);
+    if (
+      !config ||
+      url.origin + url.pathname !== config.redirect ||
+      url.searchParams.getAll("state").length !== 1
+    )
+      return redirect("error");
+    const { owner, stateHash } = readGoogleState(
+      url.searchParams.get("state")!,
+      config,
+    );
+    const store = adminStore(owner);
+    const name = cookieName(stateHash);
+    const binding = readCookie(request, name);
+    if (!/^[a-zA-Z0-9_-]{43}$/.test(binding)) return redirect("error");
+    if (url.searchParams.has("error")) {
+      await claimGoogleAttempt(store, owner, stateHash, binding, config);
+      return redirect(
+        url.searchParams.get("error") === "access_denied" ? "denied" : "error",
+        name,
+      );
+    }
+    const codes = url.searchParams.getAll("code");
+    if (codes.length !== 1 || !codes[0] || codes[0].length > 1024)
+      return redirect("error", name);
+    // Code and PKCE verifier remain in the database until the current Fieldwork
+    // identity is rechecked. The HttpOnly receipt holds only browser binding data.
+    await stageGoogleGrant(
+      store,
+      owner,
+      stateHash,
+      binding,
+      codes[0],
+      config.key,
+    );
+    claimed = name;
+    const receipt = seal(
+      JSON.stringify({ state: url.searchParams.get("state"), binding }),
+      owner + ":receipt:" + stateHash,
+      config.key,
+    );
+    const headers = new Headers({
+      ...baseHeaders,
+      Location: "/api/google/confirm#" + stateHash,
+    });
+    headers.append("Set-Cookie", cookie(name, "", 0));
+    headers.append("Set-Cookie", receiptCookie(stateHash, receipt, 600));
+    return new Response(null, { status: 303, headers });
+  } catch {
+    return redirect("error", claimed);
+  }
+}
+export async function googleComplete(request: Request) {
+  const hash = request.headers.get("x-fieldwork-attempt") || "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(hash))
+    return json({ error: "invalid_state" }, 400);
+  const clear = { "Set-Cookie": receiptCookie(hash, "", 0) };
+  try {
+    checkGoogleOrigin(request);
+    const config = googleConfig(process.env);
+    if (!config) throw new GoogleAuthError("not_configured", 503);
+    const owner = await getOwner(request);
+    const encrypted = readCookie(request, "fieldwork_finish_" + hash);
+    if (!encrypted || encrypted.length > 4096)
+      throw new GoogleAuthError("invalid_state");
+    const { state, binding } = JSON.parse(
+      unseal(encrypted, owner + ":receipt:" + hash, config.key),
+    );
+    const data = readGoogleState(state, config);
+    if (data.owner !== owner || data.stateHash !== hash)
+      throw new GoogleAuthError("invalid_state");
+    const store = adminStore(owner);
+    const { verifier, code } = await claimGoogleGrant(
+      store,
+      owner,
+      hash,
+      binding,
+      config.key,
+    );
+    await finishGoogle(
+      config,
+      owner,
+      store,
+      hash,
+      verifier,
+      code,
+      async (access) =>
+        (await readGoogleCalendars(access)).find((item) => item.primary)?.id ??
+        "",
+    );
+    // Keep a successful connection even if the initial list/snapshot is temporarily unavailable.
+    try {
+      await sync(config, store, owner);
+    } catch {
+      /* Stored sync status is shown in Settings. */
+    }
+    return json({ connected: true }, 200, clear);
+  } catch (error) {
+    if (error instanceof GoogleAuthError)
+      return json({ error: error.message }, error.status, clear);
+    return json({ error: "integration_unavailable" }, 503, clear);
+  }
+}

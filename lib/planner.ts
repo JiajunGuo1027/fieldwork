@@ -10,8 +10,8 @@ import {
   localInput,
   occurrences,
   repeatParts,
-  type Occurrence,
 } from "./calendar.ts";
+import { googleInRange, type GoogleAgendaItem } from "./google-agenda.ts";
 import { activeTasks } from "./research.ts";
 import { offsetDay } from "./planning.ts";
 
@@ -22,7 +22,11 @@ export const midnight = (day: string) => Date.parse(hkInstant(day));
 export const monday = (day: string) =>
   offsetDay(day, -((new Date(day + "T12:00Z").getUTCDay() + 6) % 7));
 export type Interval = [number, number];
-function clipped(events: Occurrence[], lo: number, hi: number): Interval[] {
+function clipped(
+  events: { starts_at: string; ends_at: string }[],
+  lo: number,
+  hi: number,
+): Interval[] {
   return events
     .map(
       (e) =>
@@ -61,7 +65,12 @@ function workingMinutes(lo: number, hi: number, s: CalendarSettings) {
     Math.max(0, (last - first) / dayMs - 1) * (s.work_end - s.work_start)
   );
 }
-export function scheduleSummary(w: Workspace, firstDay: string, days: number) {
+export function scheduleSummary(
+  w: Workspace,
+  firstDay: string,
+  days: number,
+  agenda: GoogleAgendaItem[] = [],
+) {
   const lo = midnight(firstDay),
     hi = lo + days * dayMs,
     events = inRange(w, lo, hi);
@@ -79,12 +88,16 @@ export function scheduleSummary(w: Workspace, firstDay: string, days: number) {
     projects.set(p, (projects.get(p) ?? 0) + minutes);
   }
   const intervals = clipped(events, lo, hi);
+  const googleVisible = googleInRange(agenda, lo, hi, "visible");
+  const googleBusy = clipped(googleInRange(agenda, lo, hi, "busy"), lo, hi);
   return {
     lo,
     hi,
     events,
-    total: length(intervals),
-    occupied: length(merged(intervals)),
+    googleVisible,
+    googleBusy: length(merged(googleBusy)),
+    total: length(intervals) + length(clipped(googleVisible, lo, hi)),
+    occupied: length(merged([...intervals, ...googleBusy])),
     research,
     categories,
     projects,
@@ -143,7 +156,12 @@ export function remainingWork(t: TaskRecord) {
           ? t.estimated_minutes - (t.actual_minutes ?? 0)
           : null));
 }
-export function workload(w: Workspace, now: number, days: 1 | 7) {
+export function workload(
+  w: Workspace,
+  now: number,
+  days: 1 | 7,
+  agenda: GoogleAgendaItem[] = [],
+) {
   const end = midnight(civilDay(now)) + days * dayMs,
     active = activeTasks(w),
     parents = new Set(active.map((t) => t.parent_id));
@@ -154,7 +172,10 @@ export function workload(w: Workspace, now: number, days: 1 | 7) {
       (cutoff(t) ?? Infinity) <= end,
   );
   const deadlines = new Map(tasks.map((t) => [t.id, cutoff(t)!]));
-  const events = inRange(w, now, end);
+  const events = [
+    ...inRange(w, now, end),
+    ...googleInRange(agenda, now, end, "busy"),
+  ];
   // Split at event and deadline boundaries. Credit a booked minute only to its sole task.
   const points = [
     ...new Set([
@@ -221,7 +242,12 @@ export function workload(w: Workspace, now: number, days: 1 | 7) {
     ).length,
   };
 }
-export function riskFor(w: Workspace, t: TaskRecord, now: number) {
+export function riskFor(
+  w: Workspace,
+  t: TaskRecord,
+  now: number,
+  agenda: GoogleAgendaItem[] = [],
+) {
   const group = deadlineGroup(t, now),
     until = cutoff(t);
   const deps = prerequisites(w, t.id),
@@ -230,7 +256,12 @@ export function riskFor(w: Workspace, t: TaskRecord, now: number) {
   const active =
     t.status !== "Completed" && activeTasks(w).some((x) => x.id === t.id);
   const events =
-    active && until !== null && until > now ? inRange(w, now, until) : [];
+    active && until !== null && until > now
+      ? [
+          ...inRange(w, now, until),
+          ...googleInRange(agenda, now, until, "busy"),
+        ]
+      : [];
   const end = until ?? now;
   const all = merged(clipped(events, now, end)),
     other = merged(
@@ -327,8 +358,12 @@ export function focusPlan(w: Workspace, day: string) {
     carry: yesterday.flatMap((id) => open.filter((t) => t.id === id)),
   };
 }
-export function weekPlan(w: Workspace, start: string) {
-  const schedule = scheduleSummary(w, start, 7),
+export function weekPlan(
+  w: Workspace,
+  start: string,
+  agenda: GoogleAgendaItem[] = [],
+) {
+  const schedule = scheduleSummary(w, start, 7, agenda),
     last = offsetDay(start, 7);
   const tasks = activeTasks(w),
     open = tasks.filter((t) => t.status !== "Completed");
