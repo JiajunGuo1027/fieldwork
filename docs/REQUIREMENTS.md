@@ -1,6 +1,6 @@
 # Requirements and acceptance criteria
 
-The private Personal Beta is deployed. Remaining release acceptance covers the owner's production session and the Windows, MacBook and physical iPhone checks. The Git tag follows those results. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)
+The private Personal Beta is deployed and tagged v0.2.0. On 4 December 2026 the owner confirmed successful sign-in and normal use on Windows, MacBook and iPhone. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)
 
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.
 

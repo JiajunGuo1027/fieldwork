@@ -1,6 +1,6 @@
 # Phase 3 · Fieldwork v0.2.0 Personal Beta 发布记录
 
-**2026-12-03，Fieldwork 正式私有站点已上线，登录入口与刷新已通过托管验收。** 打开站点后，先通过 Netlify 团队访问验证，再用 `fieldwork-prod` 中的个人账户登录。GitHub 稳定分支 `production` 和在用部署均指向 `59bb69de8de71f63dfbfcc297cf3d4711ebde24e`。本人账户会话及实体设备验收完成后再建立发行标签。[打开正式工作区](https://fieldwork-personal-beta.netlify.app/)
+**Fieldwork v0.2.0 Personal Beta 已发布。** 2026-12-04，所有者确认在 Windows、MacBook 和 iPhone 上均可登录正式工作区并正常使用。正式站于 12 月 3 日上线，发布标签对应已部署的 `production` 提交 `59bb69de8de71f63dfbfcc297cf3d4711ebde24e`。打开站点后，先通过 Netlify 团队访问验证，再用 `fieldwork-prod` 中的个人账户登录。[打开正式工作区](https://fieldwork-personal-beta.netlify.app/) · [GitHub Release · v0.2.0](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.2.0)
 
 ## 平台选择
 
@@ -67,9 +67,9 @@ Netlify 已通过 GitHub App 安装 `188455673` 绑定私有仓库 `JiajunGuo102
 | GitHub 私有仓库与正式分支 | 已从 GitHub、站点和生产部署核对仓库、分支及提交 |
 | Netlify 正式 HTTPS 入口 | 团队门禁、正式登录表单、刷新和资源加载均已验证 |
 | 正式 Auth Site URL、Redirect URLs | 两项已按精确根地址配置并回读 |
-| 线上本人登录、刷新恢复、退出 | 待本人验证 |
+| 正式个人账户登录与使用 | 所有者于 2026-12-04 亲自确认三端正常。登录后的刷新、关闭重开及退出结果未逐项报告 |
 | 线上截图 | 已保存 QA 和正式站点的实际登录入口截图 |
-| Windows、MacBook、iPhone | Windows Chrome 已验证 QA 工作区及正式登录入口。Windows Chrome / Edge、MacBook Safari / Chrome、实体 iPhone Safari 的本人账户会话和设备交互仍待验收。写入、恢复及并发演练使用 QA |
-| Git release | 所有必要验收完成后，对已部署 SHA 建立 `v0.2.0` |
+| 设备与浏览器 | Windows、MacBook、iPhone 均有本人使用反馈。具体浏览器及版本、iPhone 主屏幕启动、触摸及导出等细项没有独立结果。Windows Chrome 的 QA 工作区及正式登录入口另有上述测试记录 |
+| GitHub 发行 | 正式标签 `v0.2.0` 对应已部署提交 `59bb69d`。[Personal Beta 发行记录](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.2.0) |
 
 发布、备份、回滚和首次部署的确认点见[部署手册](PHASE_3_DEPLOYMENT.md)。Beta 的首次使用步骤和逐设备操作见[个人使用指南](PERSONAL_BETA.md)。

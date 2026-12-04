@@ -1,6 +1,6 @@
 # Working in Fieldwork
 
-Phase 2 is accepted. Phase 3 prepares the private Personal Beta. Confirm each production configuration or publishing step with the owner. Only the dedicated QA database may run automated write or recovery tests. Keep real research, mailbox data and credentials out of source control.
+Phase 3 is accepted. The private Personal Beta is tagged v0.2.0. Future development awaits owner authorization. Confirm each production configuration or publishing step with the owner. Only the dedicated QA database may run automated write or recovery tests. Keep real research, mailbox data and credentials out of source control.
 
 Use pnpm and the checked-in lockfile. Run `pnpm check`, `pnpm test`, `pnpm build` and `pnpm test:ui`, then exercise the changed flow in a browser. Keep the dev server loopback-only for local review. Maintain all five documents under docs and the README when behaviour or phase boundaries change.
 
