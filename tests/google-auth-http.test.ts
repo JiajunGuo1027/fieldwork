@@ -1,6 +1,7 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { NextRequest } from "next/server.js";
 import {
   googleAction,
   googleCallback,
@@ -13,7 +14,7 @@ import {
 } from "../lib/server/google-auth.ts";
 
 const owner = "9b4e8c74-1824-4b17-a6ff-50ccd1d7eeea";
-const origin = new URL(localCallback).origin;
+const { origin, host } = new URL(localCallback);
 function syntheticConfig(t: TestContext) {
   const env: Record<string, string> = {
     NEXT_PUBLIC_SUPABASE_URL: qaUrl,
@@ -86,7 +87,10 @@ test("QA HTTP handlers verify the Fieldwork identity, use an HttpOnly binding, a
     },
   );
   const connect = (headers: Record<string, string>) =>
-    new Request(origin + "/api/google/connect", { method: "POST", headers });
+    new NextRequest(origin + "/api/google/connect", {
+      method: "POST",
+      headers: { host, ...headers },
+    });
   assert.equal(
     (await googleAction(connect({ origin }), "connect")).status,
     401,
@@ -125,10 +129,14 @@ test("QA HTTP handlers verify the Fieldwork identity, use an HttpOnly binding, a
   const { url } = await start.json();
   const state = new URL(url).searchParams.get("state");
   assert.ok(state);
-  const callback = (withCookie: boolean) =>
-    new Request(localCallback + "?error=access_denied&state=" + state, {
-      headers: withCookie ? { cookie: cookie.split(";")[0] } : {},
+  const callback = (withCookie: boolean, requestHost = host) =>
+    new NextRequest(localCallback + "?error=access_denied&state=" + state, {
+      headers: withCookie
+        ? { host: requestHost, cookie: cookie.split(";")[0] }
+        : { host: requestHost },
     });
+  const wrongHost = await googleCallback(callback(true, "localhost:3000"));
+  assert.equal(wrongHost.headers.get("location"), "/?google=error");
   const missing = await googleCallback(callback(false));
   assert.equal(missing.status, 303);
   assert.equal(missing.headers.get("location"), "/?google=error");
@@ -142,9 +150,10 @@ test("QA HTTP handlers verify the Fieldwork identity, use an HttpOnly binding, a
     "/?google=error",
   );
   assert.equal(seenAuth, 2);
-  const broken = new Request(origin + "/api/google/selection", {
+  const broken = new NextRequest(origin + "/api/google/selection", {
     method: "POST",
     headers: {
+      host,
       origin,
       authorization: "Bearer synthetic-user",
       "content-type": "application/json",
@@ -342,9 +351,9 @@ test("staged consent completes once for the current initiator and refresh retrie
     user = "sample-A",
     extras: Record<string, string> = {},
   ) {
-    return new Request(origin + "/api/google/" + route, {
+    return new NextRequest(origin + "/api/google/" + route, {
       method: "POST",
-      headers: { origin, authorization: "Bearer " + user, ...extras },
+      headers: { host, origin, authorization: "Bearer " + user, ...extras },
     });
   }
   const start = await googleAction(post("connect"), "connect");
@@ -357,8 +366,8 @@ test("staged consent completes once for the current initiator and refresh retrie
     code,
   }).toString();
   const callback = () =>
-    new Request(callbackUrl, {
-      headers: { cookie: start.headers.getSetCookie()[0].split(";")[0] },
+    new NextRequest(callbackUrl, {
+      headers: { host, cookie: start.headers.getSetCookie()[0].split(";")[0] },
     });
   const staged = await googleCallback(callback());
   const location = staged.headers.get("location") || "";
@@ -384,6 +393,14 @@ test("staged consent completes once for the current initiator and refresh retrie
   const completed = await googleComplete(post("complete", "sample-A", proof));
   assert.equal(completed.status, 200);
   assert.deepEqual(await completed.json(), { connected: true });
+  const verified = await googleAction(
+    new NextRequest(origin + "/api/google/status", {
+      headers: { host, authorization: "Bearer sample-A" },
+    }),
+    "status",
+  );
+  assert.equal(verified.status, 200);
+  assert.deepEqual(await verified.json(), { ...status(), configured: true });
   assert.notEqual(
     (await googleComplete(post("complete", "sample-A", proof))).status,
     200,

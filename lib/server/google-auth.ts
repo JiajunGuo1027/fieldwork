@@ -31,10 +31,23 @@ export type GoogleConfig = {
   redirect: string;
   key: Buffer;
 };
+const callbackUrl = new URL(localCallback);
+export function isGoogleQATarget(request: Request) {
+  const incoming = new URL(request.url);
+  // NextRequest normalizes IPv4 loopback to localhost. The original HTTP Host
+  // still identifies the exact QA origin registered with the provider.
+  return (
+    request.headers.get("host") === callbackUrl.host &&
+    incoming.protocol === callbackUrl.protocol &&
+    incoming.port === callbackUrl.port &&
+    (incoming.hostname === callbackUrl.hostname ||
+      incoming.hostname === "localhost")
+  );
+}
 export function checkGoogleOrigin(request: Request) {
-  const origin = new URL(localCallback).origin;
+  const origin = callbackUrl.origin;
   if (
-    new URL(request.url).origin !== origin ||
+    !isGoogleQATarget(request) ||
     (request.method === "POST" && request.headers.get("origin") !== origin) ||
     request.headers.get("sec-fetch-site") === "cross-site"
   )

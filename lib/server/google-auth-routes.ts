@@ -13,7 +13,7 @@ import {
   disconnectGoogle,
   finishGoogle,
   googleConfig,
-  localCallback,
+  isGoogleQATarget,
   qaUrl,
   readGoogleState,
   seal,
@@ -35,7 +35,6 @@ function readCookie(request: Request, name: string) {
     .filter((p) => p.startsWith(name + "="));
   return values.length === 1 ? values[0].slice(name.length + 1) : "";
 }
-const allowedOrigin = new URL(localCallback).origin;
 const baseHeaders = {
   "Cache-Control": "private, no-store",
   "Referrer-Policy": "no-referrer",
@@ -175,7 +174,7 @@ export async function googleAction(
   try {
     if (
       process.env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl ||
-      new URL(request.url).origin !== allowedOrigin
+      !isGoogleQATarget(request)
     ) {
       if (action === "status") return json(empty);
       throw new GoogleAuthError("not_configured", 503);
@@ -224,7 +223,8 @@ export async function googleCallback(request: Request) {
       url = new URL(request.url);
     if (
       !config ||
-      url.origin + url.pathname !== config.redirect ||
+      !isGoogleQATarget(request) ||
+      url.pathname !== new URL(config.redirect).pathname ||
       url.searchParams.getAll("state").length !== 1
     )
       return redirect("error");

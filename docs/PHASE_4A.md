@@ -39,7 +39,9 @@ Google Calendar REST 默认滚动分钟限额为每项目 10,000 次、每用户
 | 浏览器与回归 | 标准 Next 构建 + 真实 QA 双账户，6 套 Playwright 用例通过。包含 Phase 2A–2B.4，以及使用合成 Google 响应的设置、Calendar 和 Today。首次运行时 QA A 使用中文，旧用例预期英文；临时切换语言重跑后已恢复原偏好 |
 | Demo 与设备 | 独立 Chrome UI 回归 4 项通过，依赖可选本机 Auth 栈的 1 项跳过。窄屏为浏览器验收 |
 | Google Cloud 人工步骤 | 本人确认已建 QA 项目、启用 API、添加测试用户。截图确认两项 scope 已保存，事件只读被列为敏感，受限范围为空。Web OAuth 客户端已创建 |
-| 真实 Google OAuth / Calendar API | 等待使用轮换后的 QA client secret，由本人登录测试 Google 账号并同意。真实授权、活动读取及在线撤权的结论须以独立实测补记 |
+| 真实 OAuth 前置检查 | 所有者确认旧客户端密钥停用。本机读取轮换后的 QA JSON，核对客户端和精确回调，配置服务端凭据。实际 Next 进程中，匿名状态请求返回 401；两个真实 QA 账号均返回 200，配置就绪。|
+| 修复后复测 | QA B 在独立 Chrome 中从设置发起连接，授权目标、两项 scope、回调和 PKCE S256 符合预期。测试在浏览器中拦截 Google 页面并模拟用户拒绝，实际回调成功返回设置。36 个静态客户端文件均未匹配本次使用的三项服务端私密值。|
+| 真实 Google OAuth / Calendar API | 等待本人在 Google 同意页授权，并选择独立测试日历。真实活动读取及在线撤权须以实测补记。|
 
 ## 界面截图
 
@@ -52,6 +54,8 @@ Google Calendar REST 默认滚动分钟限额为每项目 10,000 次、每用户
 ![Today：显示时长、忙碌并集和科研时间分别计算](screenshots/phase-4a/today.png)
 
 ## 使用边界与后续设计
+
+首次带真实本机配置启动时，Next.js 将内部请求 URL 的 IPv4 回环地址规范化成了 `localhost`，使连接状态误报为未配置。QA 服务器现在同时核对实际 HTTP Host、协议与端口，并在变更请求上核对精确 IPv4 Origin。注册给 Google 的回调仍为 `http://127.0.0.1:3000/api/google/callback`。回归覆盖真实 NextRequest 的规范化，以及缺失或错误的 Host 与跨站 Origin。
 
 1. 手动刷新覆盖香港自然日从过去 30 天到未来 180 天（含）。25 秒读预算、约 3.5 MB 响应预算及最多 10,000 个事件的上限用于防止部分数据替换完整缓存。查看窗口外日期时页面提示覆盖不足。网络错误时可查看上次成功时间再重试。
 2. Google 的 External / Testing 对本项目签发的 refresh token 通常只有七天；到期或撤销后需要重新连接。长期单人使用和正式 HTTPS 客户端由独立项目承担。详见[Google 配置与长期使用指南](GOOGLE_CALENDAR_SETUP.md)。

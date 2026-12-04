@@ -64,16 +64,36 @@ test("integration requires explicit QA environment and a 256-bit server key", ()
     assert.equal(googleConfig({ ...env, ...bad }), null);
 });
 
-test("requests from another origin or without POST origin are rejected", () => {
-  const here = new URL(localCallback).origin;
+test("OAuth requires the QA Host and POST Origin even when Next normalizes the loopback URL", () => {
+  const { origin: here, host } = new URL(localCallback);
+  const normalized = "http://localhost:3000";
   const req = (url: string, headers: Record<string, string>) =>
     new Request(url + "/api/google/connect", { method: "POST", headers });
-  assert.doesNotThrow(() => checkGoogleOrigin(req(here, { origin: here })));
+  for (const url of [here, normalized]) {
+    assert.doesNotThrow(() =>
+      checkGoogleOrigin(req(url, { host, origin: here })),
+    );
+    const invalidHeaders: Record<string, string>[] = [
+      { host },
+      { origin: here },
+      { host: "localhost:3000", origin: here },
+      { host: "elsewhere.example", origin: here, "x-forwarded-host": host },
+      { host: "127.0.0.1:3001", origin: here },
+      { host, origin: normalized },
+      { host, origin: "https://elsewhere.example" },
+      { host, origin: here, "sec-fetch-site": "cross-site" },
+    ];
+    for (const headers of invalidHeaders) {
+      assert.throws(
+        () => checkGoogleOrigin(req(url, headers)),
+        /invalid_origin/,
+      );
+    }
+  }
   for (const r of [
-    req(here, {}),
-    req(here, { origin: "https://elsewhere.example" }),
-    req("https://elsewhere.example", { origin: here }),
-    req(here, { origin: here, "sec-fetch-site": "cross-site" }),
+    req("https://elsewhere.example", { host, origin: here }),
+    req("http://localhost:3001", { host, origin: here }),
+    req("https://localhost:3000", { host, origin: here }),
   ])
     assert.throws(() => checkGoogleOrigin(r), /invalid_origin/);
 });
