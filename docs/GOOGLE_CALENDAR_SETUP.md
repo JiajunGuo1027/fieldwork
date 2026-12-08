@@ -21,6 +21,8 @@
 7. 在 Google Calendar 手工新建仅含合成事件的独立测试日历。Fieldwork 首次连接默认不选日历。只给测试日历勾选 Show 与 Use for planning，点 Save selection。创建一个定时忙碌事件与一个显示为空闲的事件，手工刷新，核对 Calendar、Today 与可用时间。再在测试日历中手工更改单次重复例外、删除一个合成实例，刷新后核对。工作区的任务、截止日及实际耗时独立于这些操作。
 8. 断开连接后检查 Fieldwork 移除了外部事件，Google 测试日历仍在。如出现远端撤销未确认的提示，通过 Google 账号的第三方连接页复核。重新连接需要再次同意并选择日历。[Google 账号连接](https://myaccount.google.com/connections)
 
+本次验收提供了 2026 年 12 月 8–12 日的合成活动。所有者可在 Google 日历网页版创建独立日历 `Fieldwork QA 4A`，然后在「设置 → 导入和导出」中选择 ICS。导入菜单默认指向主日历，先将目标改为新建的测试日历，再点导入。在 Fieldwork 手动刷新日历列表后，即可为该测试日历单独勾选「显示」与「参与规划」。[测试 ICS](../tests/fixtures/fieldwork-qa-2026-12-08.ics) · [Google 导入说明](https://support.google.com/calendar/answer/37118?hl=zh-Hans)
+
 ## 测试授权的期限与长期个人使用
 
 External / Testing 最多可指定 100 个测试用户。这组 Calendar scope 超出基本身份范围，测试 refresh token 通常在 **7 天**后过期。访问令牌本身使用 Google 返回的 `expires_in`；到期可用有效 refresh token 更新。撤销、Google 管理员策略等也会使授权提前失效。出现重新授权提示时，在 Settings 重新连接。[令牌过期规则](https://developers.google.com/identity/protocols/oauth2#expiration) · [应用状态](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)

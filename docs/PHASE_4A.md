@@ -41,17 +41,28 @@ Google Calendar REST 默认滚动分钟限额为每项目 10,000 次、每用户
 | Google Cloud 人工步骤 | 本人确认已建 QA 项目、启用 API、添加测试用户。截图确认两项 scope 已保存，事件只读被列为敏感，受限范围为空。Web OAuth 客户端已创建 |
 | 真实 OAuth 前置检查 | 所有者确认旧客户端密钥停用。本机读取轮换后的 QA JSON，核对客户端和精确回调，配置服务端凭据。实际 Next 进程中，匿名状态请求返回 401；两个真实 QA 账号均返回 200，配置就绪。|
 | 修复后复测 | QA B 在独立 Chrome 中从设置发起连接，授权目标、两项 scope、回调和 PKCE S256 符合预期。测试在浏览器中拦截 Google 页面并模拟用户拒绝，实际回调成功返回设置。36 个静态客户端文件均未匹配本次使用的三项服务端私密值。|
-| 真实 Google OAuth / Calendar API | 等待本人在 Google 同意页授权，并选择独立测试日历。真实活动读取及在线撤权须以实测补记。|
+| 真实 Google OAuth / Calendar API 列表 | 2026-12-08，所有者完成 Google 同意流程。香港时间 16:02，QA A 连上 Google，实际获授 `calendar.calendarlist.readonly` 和 `calendar.events.readonly` 两项。16:06 在独立 Chrome 会话登录 QA A，点击手动刷新，Google 返回 2 个日历；刷新页面后连接和这次同步时间仍可读。此时显示与参与规划均选中 0 项，外部事件缓存为 0。 |
+| 真实 refresh token | 在本机 QA 服务端调用应用现有的强制换发分支。Google 接受 refresh grant，新的令牌密文保存成功，随后使用换发的 access token 成功读取真实日历列表。测试主动触发换发，未等待令牌自然到期。 |
+| 已连接账户的隔离和备份 | A 已连接时，用独立的 QA B 登录检查，B 的连接状态为未连接，无关联 Google 账户、权限、日历或事件。A 与 B 的常规 JSON 备份均匹配原工作区 v4 字段集，未检出 Google 令牌字段。 |
+| 真实活动与撤权 | 独立测试日历的事件读取、重复例外、真实数据下的忙闲统计与 Google 在线撤权待验。当前保留本人的 QA 连接。 |
 
 ## 界面截图
 
-以下为本机标准 Next.js 工作区实际渲染。Fieldwork 登录使用真实 Cloud QA，Google 数据使用 Playwright 合成响应，截图不含个人账户或真实活动。
+12 月 8 日的连接截图来自本机标准 Next.js、真实 Supabase QA 和 Google Calendar API。保存图片时遮盖了 Google 账号和日历名称。
+
+![真实 Google 连接及两项只读权限](screenshots/phase-4a/qa-google-connected.png)
+
+以下三张为实际工作区使用合成 Google 响应的浏览器回归截图。
 
 ![Integrations：账号、只读权限与独立日历选择](screenshots/phase-4a/integrations.png)
 
 ![Calendar：只读外部活动及其日历来源](screenshots/phase-4a/calendar.png)
 
 ![Today：显示时长、忙碌并集和科研时间分别计算](screenshots/phase-4a/today.png)
+
+## 独立日历的事件验收样本
+
+QA 样本使用了 4 个独立 UID，并为同一个重复系列提供了单次修改。按文件计算，12 月 8 日香港时间 16:30–17:30 与 17:00–17:45 的两个定时事件合计 105 分钟，忙碌并集为 75 分钟。另有跨 12 月 8、9 日的透明全天事件。每日系列的有效实例为香港时间 9 日 10:00、10 日 11:00（单次改时）和 12 日 10:00；11 日被排除。以上是本地文件的预期结果，供导入独立测试日历后比对。[测试 ICS](../tests/fixtures/fieldwork-qa-2026-12-08.ics)
 
 ## 使用边界与后续设计
 
