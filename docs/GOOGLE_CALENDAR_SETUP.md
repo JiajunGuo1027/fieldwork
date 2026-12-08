@@ -25,6 +25,12 @@
 
 12 月 8 日已用上述测试日历完成验收，并经所有者同意在线撤权。下次试用时打开本机 Fieldwork 首页，登录 QA A，在「设置 → 集成」重新连接，并重新勾选现有的 `Fieldwork QA 4A`。这次撤权只清除了 Fieldwork 的授权与缓存，原有测试日历可继续使用。[实际结果和截图](PHASE_4A.md)
 
+## Phase 4B 的 QA 重新授权
+
+在同一 Google Cloud QA 项目的「Google Auth Platform → 数据访问权限」中保留两项 4A 只读权限，添加 `https://www.googleapis.com/auth/calendar.app.created` 后保存。Google 允许应用创建辅助日历，并管理应用创建的日历中的活动。正式使用中的个人主日历没有获得事件写权限。[Google Calendar 权限表](https://developers.google.com/workspace/calendar/api/auth)
+
+在同一个浏览器打开本机 Fieldwork 首页，使用 QA A 登录。从「设置 → 集成」选择「授权专属日历同步」，在 Google 页面选择 QA 测试账号，同意后等浏览器自动返回工作区。设置页显示三项权限才表示服务端收到了本次授权。「连接 Google 账户」继续提供 4A 的只读模式。专属日历由后续独立确认步骤创建。[本机 Fieldwork](http://127.0.0.1:3000/) · [4B 验证记录](PHASE_4B.md)
+
 ## 测试授权的期限与长期个人使用
 
 External / Testing 最多可指定 100 个测试用户。这组 Calendar scope 超出基本身份范围，测试 refresh token 通常在 **7 天**后过期。访问令牌本身使用 Google 返回的 `expires_in`；到期可用有效 refresh token 更新。撤销、Google 管理员策略等也会使授权提前失效。出现重新授权提示时，在 Settings 重新连接。[令牌过期规则](https://developers.google.com/identity/protocols/oauth2#expiration) · [应用状态](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)

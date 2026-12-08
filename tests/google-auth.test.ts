@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { appCreatedScope } from "../lib/google-calendar.ts";
 import {
   checkGoogleOrigin,
   claimGoogleAttempt,
@@ -255,6 +256,39 @@ test("access refresh reuses unexpired tokens and handles expiry, CAS races and r
     validGoogleAccess(config, owner, store, "g"),
     /reconnect_required/,
   );
+});
+
+test("dedicated calendar consent is bound to the attempt and retained on refresh", async (t) => {
+  const scopes = [...googleScopes, appCreatedScope];
+  const now = Date.now();
+  const attempt = await startGoogle(config, owner, { begin: async () => {} }, now, "sync");
+  const auth = new URL(attempt.url);
+  assert.deepEqual(auth.searchParams.get("scope")?.split(" "), scopes);
+  const intent = readGoogleState(auth.searchParams.get("state")!, config, now);
+  assert.equal(intent.consent, "sync");
+  let returned = scopes.join(" ");
+  let cipher = "";
+  t.mock.method(globalThis, "fetch", async () => Response.json({ ...tokenData, scope: returned }));
+  const store = {
+    connect: async (_state: string, sealed: string) => { cipher = sealed; return true; },
+    session: async () => ({ generation: "g", tokenCipher: cipher }),
+    rotate: async (_generation: string, old: string, next: string) => {
+      assert.equal(old, cipher);
+      cipher = next;
+      return true;
+    },
+  };
+  const exchange = (mode: "read" | "sync") =>
+    finishGoogle(config, owner, store, intent.stateHash, "verifier", "code", async () => "qa", mode);
+  await assert.rejects(exchange("read"), /scope_mismatch/);
+  await exchange(intent.consent);
+  await validGoogleAccess(config, owner, store, "g");
+  assert.deepEqual(JSON.parse(unseal(cipher, owner + ":tokens", config.key)).scopes, scopes);
+  returned = googleScopes.join(" ");
+  await assert.rejects(exchange("sync"), /scope_mismatch/);
+  await assert.rejects(validGoogleAccess(config, owner, store, "g"), /scope_mismatch/);
+  returned = scopes.join(" ") + " https://www.googleapis.com/auth/calendar.events";
+  await assert.rejects(exchange("sync"), /scope_mismatch/);
 });
 
 test("disconnect clears local credentials before revocation and reports network failure", async (t) => {

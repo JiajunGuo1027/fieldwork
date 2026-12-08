@@ -1,3 +1,5 @@
+export const appCreatedScope = "https://www.googleapis.com/auth/calendar.app.created";
+
 /** Calendar-only data the signed-in owner may receive from the integration. */
 export interface GoogleCalendar {
   id: string;

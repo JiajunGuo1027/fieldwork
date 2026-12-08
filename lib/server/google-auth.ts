@@ -5,11 +5,15 @@ import {
   randomBytes,
 } from "node:crypto";
 import type { googleStore } from "./google-store.ts";
+import { appCreatedScope } from "../google-calendar.ts";
 
 export const googleScopes = [
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events.readonly",
 ];
+export type GoogleConsent = "read" | "sync";
+const scopesFor = (consent: GoogleConsent) =>
+  consent === "sync" ? [...googleScopes, appCreatedScope] : googleScopes;
 export const qaUrl = "https://mfpaslmieuhdradwvynv.supabase.co";
 export const localCallback = "http://127.0.0.1:3000/api/google/callback";
 const stateLifetime = 600_000;
@@ -117,12 +121,13 @@ export async function startGoogle(
   owner: string,
   store: Pick<Store, "begin">,
   now = Date.now(),
+  consent: GoogleConsent = "read",
 ) {
   const binding = nonce(),
     verifier = nonce(),
     expires = now + stateLifetime;
   const state = seal(
-    JSON.stringify({ owner, expires, salt: nonce() }),
+    JSON.stringify({ owner, expires, consent, salt: nonce() }),
     "state",
     config.key,
   );
@@ -138,7 +143,7 @@ export async function startGoogle(
     client_id: config.clientId,
     redirect_uri: config.redirect,
     response_type: "code",
-    scope: googleScopes.join(" "),
+    scope: scopesFor(consent).join(" "),
     access_type: "offline",
     prompt: "consent",
     state,
@@ -153,8 +158,11 @@ export function readGoogleState(
   now = Date.now(),
 ) {
   if (!state || state.length > 2000) throw new GoogleAuthError("invalid_state");
-  const { owner, expires } = JSON.parse(unseal(state, "state", config.key));
+  const { owner, expires, consent = "read" } = JSON.parse(
+    unseal(state, "state", config.key),
+  );
   if (
+    (consent !== "read" && consent !== "sync") ||
     typeof owner !== "string" ||
     !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(owner) ||
     !Number.isSafeInteger(expires) ||
@@ -162,7 +170,7 @@ export function readGoogleState(
     expires > now + stateLifetime
   )
     throw new GoogleAuthError("invalid_state");
-  return { owner, stateHash: hash(state) };
+  return { owner, stateHash: hash(state), consent: consent as GoogleConsent };
 }
 export async function claimGoogleAttempt(
   store: Pick<Store, "consume">,
@@ -212,6 +220,7 @@ export async function claimGoogleGrant(
 async function requestTokens(
   config: GoogleConfig,
   params: Record<string, string>,
+  consent: GoogleConsent,
   previous?: Tokens,
 ): Promise<Tokens> {
   const response = await fetch(tokenEndpoint, {
@@ -237,9 +246,10 @@ async function requestTokens(
     typeof scope === "string"
       ? [...new Set(scope.split(/\s+/).filter(Boolean))]
       : (previous?.scopes ?? []);
+  const expected = scopesFor(consent);
   if (
-    scopes.length !== googleScopes.length ||
-    !googleScopes.every((scope) => scopes.includes(scope))
+    scopes.length !== expected.length ||
+    !expected.every((scope) => scopes.includes(scope))
   )
     throw new GoogleAuthError("scope_mismatch", 403);
   const refresh = data.refresh_token ?? previous?.refresh;
@@ -276,14 +286,19 @@ export async function finishGoogle(
   verifier: string,
   code: string,
   identify: (access: string) => Promise<string>,
+  consent: GoogleConsent = "read",
 ) {
   if (!code || code.length > 4096) throw new GoogleAuthError("invalid_code");
-  const tokens = await requestTokens(config, {
-    grant_type: "authorization_code",
-    code,
-    code_verifier: verifier,
-    redirect_uri: config.redirect,
-  });
+  const tokens = await requestTokens(
+    config,
+    {
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      redirect_uri: config.redirect,
+    },
+    consent,
+  );
   const account = await identify(tokens.access);
   if (!account) throw new GoogleAuthError("account_unavailable", 502);
   if (
@@ -315,6 +330,7 @@ export async function validGoogleAccess(
     replacement = await requestTokens(
       config,
       { grant_type: "refresh_token", refresh_token: tokens.refresh },
+      tokens.scopes.includes(appCreatedScope) ? "sync" : "read",
       tokens,
     );
   } catch (error) {

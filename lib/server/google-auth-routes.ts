@@ -169,7 +169,7 @@ async function sync(config: GoogleConfig, store: Store, owner: string) {
 }
 export async function googleAction(
   request: Request,
-  action: "status" | "connect" | "selection" | "refresh" | "disconnect",
+  action: "status" | "connect" | "connect-sync" | "selection" | "refresh" | "disconnect",
 ) {
   try {
     if (
@@ -189,8 +189,10 @@ export async function googleAction(
     const store = adminStore(owner);
     if (action === "status")
       return json({ ...(await store.status()), configured: true });
-    if (action === "connect") {
-      const attempt = await startGoogle(config, owner, store);
+    if (action === "connect" || action === "connect-sync") {
+      const attempt = await startGoogle(
+        config, owner, store, Date.now(), action === "connect-sync" ? "sync" : "read",
+      );
       return json({ url: attempt.url }, 200, {
         "Set-Cookie": cookie(
           cookieName(attempt.stateHash),
@@ -310,6 +312,7 @@ export async function googleComplete(request: Request) {
       async (access) =>
         (await readGoogleCalendars(access)).find((item) => item.primary)?.id ??
         "",
+      data.consent,
     );
     // Keep a successful connection even if the initial list/snapshot is temporarily unavailable.
     try {

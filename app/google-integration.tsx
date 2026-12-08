@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
-import type { GoogleCalendar, GoogleStatus } from "../lib/google-calendar";
+import { appCreatedScope, type GoogleCalendar, type GoogleStatus } from "../lib/google-calendar";
 import type { Client } from "../lib/supabase";
 
 type Status = GoogleStatus & { configured: boolean };
-type Action = "status" | "connect" | "refresh" | "selection" | "disconnect";
+type Action = "status" | "connect" | "connect-sync" | "refresh" | "selection" | "disconnect";
 type Label = (en: string, zh: string) => string;
 type Selection = Pick<GoogleCalendar, "id" | "visible" | "busy">[];
 
@@ -69,7 +69,7 @@ export function useGoogleIntegration(client: Client | null, owner: string) {
         const result = await call(action);
         if (action === "disconnect")
           setRevocationPending(result.revoked === false);
-        if (action === "connect") {
+        if (action === "connect" || action === "connect-sync") {
           const destination = new URL(result.url);
           if (
             destination.origin !== "https://accounts.google.com" ||
@@ -243,8 +243,8 @@ export function GoogleIntegration({
       "连接已在其他位置更改。请重新读取状态再重试。",
     ),
     scope_mismatch: l(
-      "Google must grant both read-only calendar permissions.",
-      "连接需要 Google 授予两项只读日历权限。",
+      "Grant the calendar permissions for the connection mode you selected.",
+      "请授予所选连接方式需要的日历权限。",
     ),
     not_configured: l(
       "The QA server still needs Google credentials.",
@@ -264,7 +264,11 @@ export function GoogleIntegration({
       </header>
       <div className="google-heading">
         <h3>Google Calendar</h3>
-        <small>{l("Read-only", "只读")}</small>
+        <small>
+          {status?.scopes.includes(appCreatedScope)
+            ? l("Dedicated calendar access", "已获专属日历权限")
+            : l("Read-only", "只读")}
+        </small>
       </div>
       {demo ? (
         <p>
@@ -407,13 +411,22 @@ export function GoogleIntegration({
                   </div>
                 </>
               ) : (
-                <button
-                  className="primary"
-                  disabled={disabled || !status.configured}
-                  onClick={() => execute("connect")}
-                >
-                  {l("Connect Google account", "连接 Google 账户")}
-                </button>
+                <>
+                  <p>{l(
+                    "Dedicated sync can create a secondary Google calendar and manage its events. You will confirm the target separately.",
+                    "专属日历同步可创建 Google 辅助日历并管理其中的活动。授权后还需单独确认目标日历。",
+                  )}</p>
+                  <div className="google-actions">
+                    <button className="primary" disabled={disabled || !status.configured}
+                      onClick={() => execute("connect")}>
+                      {l("Connect Google account", "连接 Google 账户")}
+                    </button>
+                    <button className="secondary" disabled={disabled || !status.configured}
+                      onClick={() => execute("connect-sync")}>
+                      {l("Authorize dedicated calendar sync", "授权专属日历同步")}
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}

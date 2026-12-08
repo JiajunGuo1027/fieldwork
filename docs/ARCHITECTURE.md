@@ -1,5 +1,9 @@
 # Architecture and decisions
 
+## Phase 4B · consent for a dedicated calendar
+
+The QA server offers distinct read-only and dedicated-sync consent routes. The encrypted one-time OAuth state carries the selected mode through the signed-in callback completion. The server verifies the exact scope set for the chosen mode and enforces that set again when refreshing the grant. Dedicated sync adds only `calendar.app.created`. Calendar provisioning and event writes require separate checks on the server. [Phase 4B record](PHASE_4B.md)
+
 ## Phase 4A · read-only calendar adapter
 
 Standard Next.js Node Route Handlers serve the browser and OAuth callback on the same origin. Fieldwork authenticates a Supabase bearer with GoTrue before deriving its owner. Google consent independently grants access to calendar metadata and event reads. Google tokens travel between the server, Google and an owner-bound encrypted store. The browser receives a projection with connection status, selection, a cache interval and occurrence data. Local task IDs and Google event IDs occupy separate namespaces.

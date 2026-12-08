@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · Phase 4B QA
+
+- Added an explicit QA consent entry for `calendar.app.created`. The existing read-only entry continues to request its two original scopes. [QA configuration](GOOGLE_CALENDAR_SETUP.md) · [Phase record](PHASE_4B.md)
+
 ## Unreleased · Phase 4A QA
 
 - Added a separate, read-only Google Calendar connection and manual calendar selection in Settings. Calendar, Today, weekly occupancy and conflict checks use the selected external events.
