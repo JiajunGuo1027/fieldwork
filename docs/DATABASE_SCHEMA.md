@@ -1,5 +1,16 @@
 # Database schema
 
+## Phase 4C · Reminders, jobs and offline consent
+
+| Entity | Stored data and access |
+|---|---|
+| `scheduled_blocks.calendar_reminders`, `calendar_exceptions.calendar_reminders` | Optional validated JSON with `useDefault` and up to five ordered method/minute overrides. Existing scalar and v4 backups remain readable. Restored local revisions survive the initial insert. |
+| `fieldwork_google.calendar_jobs` | One row per connected owner. Stores opt-in, pending/claimed/handled counters, lease, next run, retry deadline, terminal status, inventory and last background success. Deleting the connection cascades to the job. |
+| `fieldwork_google.worker_tickets` | One-time digest and expiry. Only privileged scheduling can issue a ticket. The service-only RPC consumes it atomically. |
+| `fieldwork_google.attempts.prior_generation` | Binds a consent attempt to the initiating connection generation. Same-account renewal preserves the target and pauses writes. |
+
+Migrations `20261208000400` through `20261208001000` are additive. After a successful interactive job the next scheduled inventory stays on the next quarter-hour. Installing database migrations does not activate platform schedules. Jobs, capability tickets, OAuth credentials and event bindings are outside portable JSON. [Migration and rollback procedure](CONNECTED_CALENDAR_RELEASE.md)
+
 ## Phase 4B · dedicated QA calendar
 
 | Storage | Purpose |

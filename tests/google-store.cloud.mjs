@@ -35,6 +35,7 @@ it("real QA anonymous and both signed-in users have no access to the Google stor
         "google_calendar_store",
         "google_sync_target",
         "google_event_mapping",
+        "google_calendar_job",
       ]) {
         const { error, data } = await client.rpc(fn, {
           expected_owner,

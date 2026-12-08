@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fieldwork QA 获取、使用、存储和删除 Google Calendar 数据的方式。">
+  <title>隐私权政策 · Fieldwork QA</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><a class="brand" href="/">Fieldwork QA</a><nav aria-label="主导航"><a href="/">应用说明</a><a aria-current="page" href="/privacy/">隐私权政策</a></nav></header>
+  <main>
+    <h1>隐私权政策</h1><p class="intro">本政策适用于 Fieldwork QA 及其 Google Calendar 连接。生效日期为 2026 年 12 月 8 日。</p>
+    <section><h2>获取和使用的数据</h2><p>你主动连接后，应用使用 Google 账户的日历标识、日历列表和权限信息确认连接。对你选择的日历，应用读取活动标题、起止时间、时区、重复情况及忙闲状态，用于展示日程与计算可用时间。</p>
+    <p>若启用双向同步，应用还处理专属日历活动的说明、地点、提醒、外部 ID、修订版本及冲突记录，用来同步修改、处理删除并防止重复。Fieldwork 的任务优先级、实际耗时、任务依赖和私人任务笔记保存在工作区。请只在日程标题、地点和说明中填写你愿意同步给 Google 的内容。</p></section>
+    <section><h2>服务提供方及使用限制</h2><p>Google 提供授权和 Calendar API，Supabase 提供账户、数据库及后台运行能力，Netlify 托管公开说明页和已部署的 Fieldwork 网页。服务提供方可能处理提供服务所需的网络请求、IP 地址和运行记录。</p>
+    <p>Google 用户数据仅用于你启用的日历与规划功能。Fieldwork 对从 Google API 接收的信息的使用和传输遵循 Google API Services User Data Policy，包括 Limited Use 要求。Fieldwork 不出售 Google 用户数据，也不将其用于广告或训练通用 AI 模型。 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a></p></section>
+    <section><h2>存储、保留和删除</h2><p>Google 授权令牌由服务端加密保存，与 Fieldwork 用户关联。普通工作区 JSON 导出包含本地日程及其提醒，排除 OAuth 凭据。账户之间的数据访问受身份验证和所有者隔离约束。</p>
+    <p>在「设置 → 集成」断开 Google 连接，会停止该账户的后台同步、移除本地授权并请求 Google 撤权，同时清理只读缓存。为保留工作记录、解决冲突及支持安全重连，本地日程、专属日历绑定和事件映射可继续保留。Google 日历中已有的活动由你管理。你也可以在 Google 账户的第三方连接设置中撤销访问。</p>
+    <p>如需删除 Fieldwork 账户及其关联的服务端日历数据，请通过 Google 授权页面所列的开发者支持邮箱提交请求。开发者会核实账户归属。你自行导出的文件需由你删除。 <a href="https://myaccount.google.com/connections">管理 Google 第三方连接</a></p></section>
+    <section lang="en"><h2>Google Calendar data</h2><p>Fieldwork QA uses selected calendar data for display, scheduling and conflict detection. Optional two-way writes are limited to the bound application-created calendar. Supabase processes authenticated workspace and synchronization data. Tokens are encrypted on the server. Disconnecting stops background work and clears the read-only cache. Local records and mappings are retained for safe reconnection. Request account deletion through the support email on the Google consent screen.</p></section>
+    <footer><a href="/">返回 Fieldwork QA 应用说明</a></footer>
+  </main>
+</body></html>

@@ -1,5 +1,9 @@
 # Fieldwork
 
+## Connected Calendar · Phase 4C QA
+
+日程和重复例外支持默认、无提醒及多条自定义通知。Settings → Integrations 可控制手动与自动同步，并查看授权期限和后台作业状态。QA 使用 Supabase Cron 与 Edge Function，每 15 分钟检查到期作业。正式个人工作区继续使用 v0.2.0。[阶段报告](docs/PHASE_4C.md) · [Google 与 Apple 配置](docs/CONNECTED_CALENDAR_GUIDE.md) · [v0.3.0 发布清单](docs/CONNECTED_CALENDAR_RELEASE.md)
+
 Fieldwork 是私人研究与日程管理应用，使用 Next.js App Router、React、TypeScript、Tailwind 和 Supabase。[打开 Fieldwork 正式站](https://fieldwork-personal-beta.netlify.app/)
 
 正式站已于 2026 年 12 月 3 日 10:23（香港时间）从 `production` 分支的 `59bb69d` 部署至 Netlify Free。先通过 Netlify 团队登录，再使用本人的 Fieldwork 账户。12 月 4 日，所有者确认在 Windows、MacBook 和 iPhone 上均可正常登录和使用。已从该生产提交发布 [v0.2.0 Personal Beta](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.2.0)。[正式部署记录](docs/PHASE_3.md) · [个人使用及设备清单](docs/PERSONAL_BETA.md)

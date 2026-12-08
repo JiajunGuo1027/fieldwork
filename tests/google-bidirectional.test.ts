@@ -95,6 +95,7 @@ test("calendar projection includes only event fields and preserves Tokyo instant
     } as typeof value),
     {
       summary: "Sample",
+      reminders: { useDefault: true, overrides: [] },
       description: "",
       location: "",
       start: { date: "2026-12-08" },

@@ -39,6 +39,6 @@ External / Testing 最多可指定 100 个测试用户。这组 Calendar scope �
 
 长期仅本人使用时，可在未来独立正式项目评估 Google **Personal mode** 的可用性。它只绑定创建者账号，无需 OAuth 验证，亦无 Testing 专属七天期限。该项目无法直接改成面向其他用户的 External 项目。若计划面向其他用户发布，另设 External 项目；发布状态与敏感权限验证是两个步骤，需按 Google 规则准备品牌、域名、隐私政策和权限用途，并检查 Workspace 管理策略。[个人模式与适用条件](https://support.google.com/cloud/answer/15549945) · [政策及环境隔离](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance)
 
-## 将来获准正式发布时
+## Phase 4C 长期授权及发布
 
-单独创建正式 OAuth 客户端和密钥。在该客户端登记唯一正式回调 `https://fieldwork-personal-beta.netlify.app/api/google/callback`。当前集成只接受固定 QA 项目和本机回调，正式启用需要另行评审 HTTPS 白名单、Secure Cookie、代理访问日志、密钥轮换和迁移。独立 QA HTTPS 预览也需要固定主机、独立回调和 QA 凭据。随机 Preview URL 不适合作为 OAuth 回调。部署上下文中的密钥只供服务端使用，详见[架构](ARCHITECTURE.md)。
+QA 使用原 External 项目；正式个人使用可为创建者单独建立 Personal 项目。两个环境的 Cloud 项目、Web 客户端、服务器密钥、数据库和回调独立。开发候选只在正式服务端显式启用、主机及数据库相符时接受正式 HTTPS 回调。预览使用 QA 或保持集成关闭。品牌资料、发布状态、重新同意、超过七天复核及 Apple 实机操作见[长期授权与设备指南](CONNECTED_CALENDAR_GUIDE.md)。上线前按[发布清单](CONNECTED_CALENDAR_RELEASE.md)单独授权各项生产变更。

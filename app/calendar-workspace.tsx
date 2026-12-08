@@ -237,6 +237,7 @@ export default function CalendarWorkspace({
       timezone: "Asia/Hong_Kong",
       all_day: allDay,
       recurrence_rule: null,
+      calendar_reminders: {useDefault:false, overrides:[]},
       reminder_minutes: null,
     };
     select({ base: b, initial: b, ordinal: null, existing: false });

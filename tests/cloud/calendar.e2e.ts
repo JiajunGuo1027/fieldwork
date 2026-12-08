@@ -275,11 +275,22 @@ test("calendar views, pointer scheduling, recurring exceptions, durable accounti
     await dialog
       .getByLabel("Notes", { exact: true })
       .fill("Run three measurements.");
-    await dialog.getByLabel("Reminder (minutes before)").fill("10");
+    await dialog.getByLabel("Reminder policy").selectOption("custom");
+    await dialog.getByLabel("Minutes before start").fill("10");
+    await dialog.getByRole("button", { name: "Add notification" }).click();
+    await dialog
+      .locator(".event-reminders li")
+      .filter({ hasText: "15 minutes" })
+      .getByRole("button", { name: "Remove" })
+      .click();
     await save();
     let w = await snap();
     const first = w.blocks.find((x) => x.task_id === tid)!;
     expect(first.location).toBe("Optics lab");
+    expect(first.calendar_reminders).toEqual({
+      useDefault: false,
+      overrides: [{ method: "popup", minutes: 10 }],
+    });
     expect(scheduledMinutes(w, tid)).toBe(60);
     const ev = cal.locator(".fc-timegrid-event").filter({ hasText: task });
     await expect(ev).toHaveCount(1);

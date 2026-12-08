@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 4C QA
+
+- Added opt-in automatic calendar sync on local edits, app focus and connectivity, plus independent Supabase Cron / Edge execution, durable owner-scoped jobs, bounded retries and renewal monitoring.
+- Added default, disabled and multiple event reminders to the editor, dedicated-calendar mapping, recurrence exceptions and portable restore.
+- Added a two-page OAuth information site, long-term authorization guidance, Apple native-calendar acceptance steps, production-specific configuration gates and a v0.3.0 release checklist. [Phase record](PHASE_4C.md)
+
 ## Unreleased · Phase 4B QA
 
 - Added manual two-way synchronization with a server-verified application-created calendar, conditional event writes, per-occurrence exceptions, persistent mappings and explicit conflict resolution.

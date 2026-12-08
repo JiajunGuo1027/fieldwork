@@ -1,0 +1,47 @@
+# Google 授权与 Apple 日历验收
+
+## 长期授权
+
+Fieldwork 的登录账户与 Google 授权分别管理。QA 只使用独立的 Google 测试项目、Supabase `fieldwork-qa` 及经所有者确认的辅助日历。正式个人使用建议新建单独的 Google Cloud 项目，并在创建 OAuth 应用时选择 **Personal**，前提是项目创建者就是唯一使用的 Google 账户。Google 对这一模式免除应用验证、未验证警示和 Testing 七天期限。Personal 与 External 的选择无法事后互换。将来如需多人使用，应为新的受众重新规划项目、权限和验证。[Google 受众说明](https://support.google.com/cloud/answer/15549945)
+
+现有 QA 项目为 External。Testing 下，这三项 Calendar 权限通常使离线刷新授权在七天后到期。希望继续使用原专属日历，可在原 QA 项目发布 OAuth 应用，随后重新同意。In Production 扩大可发起授权的 Google 受众，Fieldwork 的登录、注册控制和账户隔离继续独立生效。少于 100 名用户的有限受众可能适用验证例外，仍受未验证应用提示、用户上限及组织策略约束。正式验证是否必要取决于受众、使用的权限和 Google 的实际审核要求。[Google OAuth 验证例外](https://support.google.com/cloud/answer/13464323) · [敏感权限验证](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)
+
+| 已用权限 | 用途及核验依据 |
+|---|---|
+| `calendar.calendarlist.readonly` | 列出账户订阅的日历。此前 QA 控制台将其列为非敏感。 |
+| `calendar.events.readonly` | 查看所选日历中的活动。此前 QA 控制台将其列为敏感。 |
+| `calendar.app.created` | Google 允许创建辅助日历并管理应用创建的日历中的事件。Fieldwork 进一步限定到每个账户确认的一本。Google 公共作用域表说明访问能力，正式提交前在本项目「数据访问权限」核对其当前敏感性标签。 |
+
+这三项权限足以同步活动和提醒。未来 Gmail 接入需独立说明用途、增量申请同意并重新评估验证要求。[Calendar 作用域](https://developers.google.com/workspace/calendar/api/auth) · [Google 作用域分类说明](https://developers.google.com/identity/protocols/oauth2/scopes)
+
+1. 项目所有者打开 QA 项目的 **Google Auth Platform → 品牌**。填写应用名称、用户支持邮箱和开发者联系邮箱。首页填 `https://fieldwork-qa-info.netlify.app/`，隐私权政策填 `https://fieldwork-qa-info.netlify.app/privacy/`。已获授权网域接受主机名时填 `fieldwork-qa-info.netlify.app`。若 Console 提示验证所有权，用该项目所有者的 Google Search Console 按实际提示验证可控制的站点。保留准确的品牌资料与可公开访问的政策。[应用首页](https://fieldwork-qa-info.netlify.app/) · [隐私政策](https://fieldwork-qa-info.netlify.app/privacy/) · [品牌说明](https://support.google.com/cloud/answer/15549049)
+2. 在 **受众群体** 核对 External 项目及当前状态，由所有者选择「发布应用」。用状态栏确认 **In production**。这一步作用于整个 Google Cloud 项目。
+3. 确认 Web 客户端仍使用精确 QA 回调 `http://127.0.0.1:3000/api/google/callback`。在同一台电脑用 QA A 登录 Fieldwork，进入 **设置 → 集成 → 重新授权 Google 账户**，选择原 Google 测试账户并同意。回到 Fieldwork 核对原专属日历后，依次恢复双向和自动同步。
+4. 核对新授权时间、Google 返回的刷新令牌到期信息、实际换取访问令牌和专属日历读取结果。即使 Google 没有提供到期日，仍需在新授权超过七个自然日后再次在线刷新。用户撤权、长期不用（通常六个月）、活动令牌数量上限、限时授权或组织策略均可能终止授权。收到“需要重新授权”时，后台会暂停，原任务和映射保留。[Google 令牌有效期](https://developers.google.com/identity/protocols/oauth2#expiration)
+
+### Google 要求验证域名时
+
+使用 QA 项目所有者的账号打开 Google Search Console，新增「网址前缀」资源 `https://fieldwork-qa-info.netlify.app/`。若列有「HTML 标记」，选它并保留该页面。请在单独授权后把此公开验证标记放到 QA 说明站首页的 `<head>`，再由项目所有者点击「验证」。验证成功后保留标记，回 Google Auth Platform 重新保存品牌。Netlify 的上级域名由平台管理；若 Google 只接受上级域名的 DNS 验证，应记录具体提示，再选择所有者可验证的域名。[Search Console 所有权验证](https://support.google.com/webmasters/answer/9008080)
+
+## Apple 日历接入
+
+**iPhone**。在「设置 → App → 日历 → 日历账户 → 添加账户」中选择 Google 并由本人登录，打开「日历」开关。旧版 iOS 可从「设置 → 日历 → 账户」进入。在「日历」App 底部点「日历」，勾选 `Fieldwork QA 4B`。在「设置 → 通知 → 日历」允许通知并检查锁屏、横幅、声音、专注模式和通知摘要。日历账户的「获取新数据」会影响修改到达设备的时间。[Apple 日历指南](https://support.apple.com/guide/iphone/use-multiple-calendars-iph3d1110d4/ios) · [将 Google 活动添加到 Apple 日历](https://support.google.com/calendar/answer/99358?co=GENIE.Platform%3DiOS&hl=zh-Hans)
+
+**MacBook**。在「日历 → 添加账户」或「系统设置 → 互联网账户」添加同一 Google 账户，开启日历，在日历侧栏勾选专属日历。检查「系统设置 → 通知 → 日历」和「日历 → 设置 → 提醒」中的账户选择。若设备提供日历刷新频率，可在账户设置中检查。[Mac 日历账户](https://support.apple.com/guide/calendar/add-calendars-and-calendar-accounts-icl4308d6701/mac) · [Mac 提醒设置](https://support.apple.com/guide/calendar/change-alerts-settings-in-calendar-on-mac-icl40727/mac)
+
+**选择一处接收通知**。先选 Apple 日历或 Google Calendar iOS App 作为主提醒渠道，关闭另一款 App 对该日历的重复通知；保留日历账户同步。如果 Apple 端未显示所有 Google 提醒，先在 Google 网页确认活动级设置，再用 Google Calendar iOS App 对同一合成活动单独验收。[Google 日历 iOS 通知](https://support.google.com/calendar/answer/37242?co=GENIE.Platform%3DiOS&hl=zh-Hans)
+
+## 真机验收记录
+
+只使用无参与者的独立 QA 日历和新的合成日程。以下步骤需要所有者操作实体设备。可记录香港时间、系统版本、所选通知渠道及实际结果，无需提供私人日历截图。
+
+| 步骤 | 预期与记录 |
+|---|---|
+| 1 | 在 Fieldwork 创建「QA 真机提醒」，将开始时间设在至少 60 分钟后，勾选专属日历同步，添加提前 15 和 5 分钟的通知。 |
+| 2 | Google 网页确认专属日历、时区和两条提醒；在 iPhone 和 Mac 日历确认同一活动。记录出现时间。 |
+| 3 | 关掉所有 Fieldwork 标签页。在 iPhone 日历把开始时间顺延 30 分钟。先在 Google 网页确认该修改抵达 Google。 |
+| 4 | 等待下一个 15 分钟后台时段，再打开 Fieldwork。核对「上次后台成功」晚于手机修改，并核对新时间及原任务关联。 |
+| 5 | 锁屏并等待应有通知。分别记录预期和实际送达时间、是否只收到一次、专注模式状态。 |
+| 6 | 再建一个合成活动，在原提醒点之前修改或删除。确认设备已经同步，记录原提醒点是否仍响、修改后的提醒是否触发。只删除自己创建的测试活动。 |
+
+系统通知的实际投递由 Google、Apple 和设备设置共同决定。Fieldwork 的服务端写入成功、设备列表出现日程及锁屏通知送达是三项单独的验收结果。

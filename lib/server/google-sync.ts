@@ -8,9 +8,11 @@ import type { GoogleStore } from "./google-store.ts";
 export class GoogleCalendarError extends Error {
   readonly status: number;
   readonly code: string;
-  constructor(status: number, code: string) {
+  readonly retryAfter: number;
+  constructor(status: number, code: string, retryAfter = 0) {
     super(code);
     this.status = status;
+    this.retryAfter = retryAfter;
     this.code = code;
   }
 }
@@ -84,6 +86,12 @@ async function getPage(
             e.reason === "userRateLimitExceeded",
         );
     }
+    const retryHeader = response?.headers.get("Retry-After");
+    const retryMs = retryHeader
+      ? /^\d+$/.test(retryHeader)
+        ? Number(retryHeader) * 1000
+        : Date.parse(retryHeader) - Date.now()
+      : 0;
     if (!transient || attempt === 2) {
       const code =
         status === 401
@@ -91,16 +99,19 @@ async function getPage(
           : transient
             ? "calendar_retry"
             : "calendar_access";
-      throw new GoogleCalendarError(status, code);
+      throw new GoogleCalendarError(
+        status,
+        code,
+        Number.isFinite(retryMs) ? Math.max(0, Math.ceil(retryMs / 1000)) : 0,
+      );
     }
-    const retryHeader = response?.headers.get("Retry-After");
-    const retryMs = retryHeader
-      ? /^\d+$/.test(retryHeader)
-        ? Number(retryHeader) * 1000
-        : Date.parse(retryHeader) - Date.now()
-      : 0;
     // Long quota cooldowns are handled by a later manual refresh, outside this request.
-    if (retryMs > 2000) throw new GoogleCalendarError(status, "calendar_retry");
+    if (retryMs > 2000)
+      throw new GoogleCalendarError(
+        status,
+        "calendar_retry",
+        Math.ceil(retryMs / 1000),
+      );
     const backoff = 2 ** attempt * 250 + Math.random() * 250;
     await sleep(Math.max(backoff, Number.isFinite(retryMs) ? retryMs : 0));
   }

@@ -1,5 +1,9 @@
 # Requirements and acceptance criteria
 
+## 4C 验收补充
+
+后台同步及提醒需要独立 QA 账户与专属辅助日历的在线验证。用户主动启用自动同步，关闭网页后由服务端运行。任务截止日期和日程提醒独立，设备投递以实体设备记录验收。[Phase 4C 验收报告](PHASE_4C.md)
+
 Phase 4B uses one application-created secondary calendar for QA A. Event edits and individual cancellations may travel in either direction after eligibility is set. Matching event IDs, recurrence instance identities, pending changes and conflicting versions must survive a server restart. The owner chooses between incompatible edits. Private task metadata stays in Fieldwork. Reconnecting the same Google account resumes the existing mapping after manual enablement. [Acceptance evidence](PHASE_4B.md)
 
 The private Personal Beta is deployed and tagged v0.2.0. On 4 December 2026 the owner confirmed successful sign-in and normal use on Windows, MacBook and iPhone. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)

@@ -9,9 +9,11 @@ export const safeCalendarId = (id: string) =>
 
 export class CalendarSyncError extends Error {
   readonly status: number;
-  constructor(code: string, status = 409) {
+  readonly retryAfter: number;
+  constructor(code: string, status = 409, retryAfter = 0) {
     super(code);
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 export type GoogleFetch = typeof fetch;
@@ -55,8 +57,30 @@ export async function googleRequest<T>(
     throw new CalendarSyncError("provider_network", 503);
   }
   if (!response.ok) {
-    await response.body?.cancel();
-    throw new CalendarSyncError("provider_" + response.status, response.status);
+    const delay = response.headers.get("retry-after");
+    const retryAfter =
+      delay && /^\d+$/.test(delay)
+        ? Number(delay)
+        : delay
+          ? Math.ceil((Date.parse(delay) - Date.now()) / 1000)
+          : 0;
+    const detail =
+      response.status === 403 ? await response.json().catch(() => null) : null;
+    const limited =
+      response.status === 429 ||
+      detail?.error?.errors?.some((x: { reason?: string }) =>
+        [
+          "rateLimitExceeded",
+          "userRateLimitExceeded",
+          "quotaExceeded",
+        ].includes(x.reason ?? ""),
+      );
+    if (!response.bodyUsed) await response.body?.cancel();
+    throw new CalendarSyncError(
+      limited ? "rate_limited" : "provider_" + response.status,
+      limited ? 429 : response.status,
+      Number.isFinite(retryAfter) ? Math.max(0, retryAfter) : 0,
+    );
   }
   return response.status === 204
     ? (undefined as T)
@@ -115,6 +139,7 @@ export async function createDedicatedCalendar(
   store: Pick<GoogleStore, "target">,
   auth: SyncAuth,
   request?: GoogleFetch,
+  name = dedicatedName,
 ) {
   const { generation, access } = auth;
   const reservation = await store.target<{
@@ -133,7 +158,7 @@ export async function createDedicatedCalendar(
       {
         method: "POST",
         body: {
-          summary: dedicatedName,
+          summary: name,
           description: marker(receipt),
           timeZone: "Asia/Hong_Kong",
         },
@@ -183,5 +208,5 @@ export async function createDedicatedCalendar(
     id = matches[0];
   }
   await verifyTarget(access, id, receipt, request);
-  await store.target("bind", { generation, receipt, calendarId: id });
+  await store.target("bind", { generation, receipt, calendarId: id, name });
 }

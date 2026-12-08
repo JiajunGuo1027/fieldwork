@@ -50,6 +50,18 @@ export function googleStore(admin: SupabaseClient, owner: string) {
     await call<void>("select", { calendars });
   }
   return {
+    job: async <T>(
+      operation: string,
+      payload: Record<string, unknown> = {},
+    ): Promise<T> => {
+      const { data, error } = await admin.rpc("google_calendar_job", {
+        expected_owner: owner,
+        operation,
+        payload,
+      });
+      if (error) throw Error("calendar_job_unavailable");
+      return data as T;
+    },
     target: async <T>(
       operation: string,
       payload: Record<string, unknown> = {},

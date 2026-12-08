@@ -42,6 +42,15 @@ function Version({ v, l }: { v: GoogleConflictValue | null; l: Label }) {
       </div>
       {m.location && <div>{m.location}</div>}
       {m.description && <div>{m.description}</div>}
+      {m.reminders && (
+        <div>
+          {m.reminders.useDefault
+            ? l("Calendar default reminders", "日历默认提醒")
+            : m.reminders.overrides
+                .map((r) => r.method + " " + r.minutes + " min")
+                .join(", ") || l("No reminder", "无提醒")}
+        </div>
+      )}
       {m.when.rule && <div>{m.when.rule}</div>}
       {Object.entries(v.exceptions).map(([key, ex]) => (
         <details key={key}>
@@ -57,6 +66,7 @@ function conflictField(path: string, l: Label) {
     title: l("Title", "标题"),
     description: l("Description", "描述"),
     location: l("Location", "地点"),
+    reminders: l("Event reminders", "日程提醒"),
     free: l("Availability", "忙闲状态"),
     when: l("Time or recurrence", "时间或重复规则"),
     event: l("Edit / deletion", "修改与删除"),
@@ -109,8 +119,8 @@ export function DedicatedSettings({
               if (
                 confirm(
                   l(
-                    "Create the secondary calendar Fieldwork QA 4B in the connected Google account?",
-                    "在已连接的 Google 账户中新建辅助日历「Fieldwork QA 4B」？",
+                    "Create a dedicated Fieldwork calendar in the connected Google account?",
+                    "在已连接的 Google 账户中新建 Fieldwork 专属辅助日历？",
                   ),
                 )
               )

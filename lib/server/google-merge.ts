@@ -1,3 +1,9 @@
+import {
+  defaultReminders,
+  normalizeReminders,
+  storedReminders,
+  type CalendarReminders,
+} from "../reminders.ts";
 import { isDeepStrictEqual } from "node:util";
 import { DateTime } from "luxon";
 import {
@@ -21,6 +27,7 @@ export type EventValue = {
   description: string;
   location: string;
   free: boolean;
+  reminders?: CalendarReminders;
   when: When;
 };
 export type Series = {
@@ -46,6 +53,7 @@ export type GoogleResource = {
   location?: string;
   description?: string;
   transparency?: string;
+  reminders?: unknown;
   eventType?: string;
   attendees?: { self?: boolean }[];
   attendeesOmitted?: boolean;
@@ -153,6 +161,7 @@ export function remoteRow(e: GoogleResource, zone = hk): RemoteRow {
       throw error();
     result.value = {
       title,
+      reminders: normalizeReminders(e.reminders ?? defaultReminders),
       description: e.description || "",
       location: e.location || "",
       free: e.transparency === "transparent",
@@ -173,6 +182,7 @@ export function googleBody(v: EventValue) {
   const d = (s: string) =>
     v.when.allDay ? { date: s } : { dateTime: s, timeZone: v.when.zone };
   return {
+    ...(v.reminders ? { reminders: v.reminders } : {}),
     summary: v.title,
     description: v.description,
     location: v.location,
@@ -189,7 +199,9 @@ function valueFromLocal(
 ): EventValue {
   const value = (s: string) =>
     fields.all_day ? localInput(s).slice(0, 10) : new Date(s).toISOString();
+  const reminders = storedReminders(fields) ?? storedReminders(b);
   return {
+    ...(reminders ? { reminders } : {}),
     title: fields.title,
     description: fields.description,
     location: fields.location,
@@ -237,7 +249,14 @@ export function remoteSeries(
       exceptions[c.original] = c.value;
   return { master: root.value, exceptions };
 }
-const keys = ["title", "description", "location", "free", "when"] as const;
+const keys = [
+  "title",
+  "description",
+  "location",
+  "free",
+  "when",
+  "reminders",
+] as const;
 function mergeValue(
   base: EventValue | null | undefined,
   local: EventValue | null | undefined,
@@ -314,6 +333,7 @@ export function reconcile(
 export function localFields(v: EventValue) {
   const instant = (s: string) => (v.when.allDay ? hkInstant(s) : s);
   return {
+    ...(v.reminders ? { calendar_reminders: v.reminders } : {}),
     title: v.title,
     description: v.description,
     location: v.location,

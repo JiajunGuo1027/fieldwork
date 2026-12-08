@@ -2,7 +2,7 @@ import type {
   GoogleCalendar,
   GoogleExternalEvent,
   GoogleStatus,
-} from "./google-calendar";
+} from "./google-calendar.ts";
 
 /** Read-only projection. It never enters the workspace, exports or task records. */
 export type GoogleAgendaItem = {

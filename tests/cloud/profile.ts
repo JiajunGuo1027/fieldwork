@@ -4,7 +4,13 @@ import { parseEnv } from "node:util";
 // Read only the explicitly selected QA profile. The host and client key for
 // the disposable web server and test clients come from the same profile.
 export function loadQA() {
-  const profile = parseEnv(readFileSync(".env.fieldwork-qa", "utf8"));
+  const regression = process.env.FIELDWORK_QA_PAIR === "regression";
+  const profile = parseEnv(
+    readFileSync(
+      regression ? ".env.fieldwork-qa-regression" : ".env.fieldwork-qa",
+      "utf8",
+    ),
+  );
   const ref = profile.FIELDWORK_QA_PROJECT_REF;
   if (
     ref !== "mfpaslmieuhdradwvynv" ||
@@ -24,9 +30,11 @@ export function loadQA() {
   }
   for (const label of ["A", "B"]) {
     if (
-      !/^fieldwork-qa-[ab]@example\.test$/.test(
-        profile["FIELDWORK_QA_EMAIL_" + label] ?? "",
-      ) ||
+      profile["FIELDWORK_QA_EMAIL_" + label] !==
+        "fieldwork-qa-" +
+          (regression ? "regression-" : "") +
+          label.toLowerCase() +
+          "@example.test" ||
       !profile["FIELDWORK_QA_PASSWORD_" + label]
     ) {
       throw Error(

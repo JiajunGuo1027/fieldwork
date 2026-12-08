@@ -55,9 +55,10 @@ type Context = {
   lease: SyncLease;
   path: string;
   request?: GoogleFetch;
+  jobRun?: boolean;
 };
 const fields =
-  "id,etag,iCalUID,status,summary,start,end,recurrence,recurringEventId,originalStartTime,location,description,transparency,attendees(self),attendeesOmitted,organizer(self),eventType,locked,extendedProperties/private";
+  "id,etag,iCalUID,status,summary,start,end,recurrence,recurringEventId,originalStartTime,location,description,transparency,reminders,attendees(self),attendeesOmitted,organizer(self),eventType,locked,extendedProperties/private";
 const controls = (c: Context) => ({
   generation: c.auth.generation,
   lease: c.lease.lease,
@@ -273,6 +274,20 @@ async function reconcileItem(c: Context, item: Item, resources: RemoteRow[]) {
   try {
     const local = localSeries(block, item.exceptions),
       remote = remoteSeries(root, children);
+    // A new opt-in created by an older client has no explicit policy. Choose
+    // no notifications; an existing mapping instead adopts its remote policy.
+    if (local && !local.master.reminders && map.baseline?.master.reminders)
+      local.master.reminders = map.baseline.master.reminders;
+    if (
+      local &&
+      !map.baseline &&
+      map.source === "local" &&
+      !local.master.reminders
+    ) {
+      local.master.reminders = { useDefault: false, overrides: [] };
+      for (const value of Object.values(local.exceptions))
+        if (value && !value.reminders) value.reminders = local.master.reminders;
+    }
     if (map.source === "local" && root?.value && root.marker !== map.binding)
       throw new CalendarSyncError("identity_collision");
     if (!local && !remote && map.state === "deleted") return "unchanged";
@@ -321,6 +336,12 @@ async function reconcileItem(c: Context, item: Item, resources: RemoteRow[]) {
   } catch (e) {
     if (safeCode(e) === "mapping_rekeyed") return "rekeyed";
     await c.store.mappings("issue", { ...guard, error: safeCode(e) });
+    if (
+      c.jobRun &&
+      e instanceof CalendarSyncError &&
+      (e.status === 401 || e.status === 429 || e.status >= 500)
+    )
+      throw e;
     return "failed";
   }
 }
@@ -329,6 +350,8 @@ export async function synchroniseDedicated(
   store: Store,
   auth: SyncAuth,
   request?: GoogleFetch,
+  fullInventory = false,
+  jobRun = false,
 ) {
   const lease = await store.target<SyncLease | null>("begin", {
     generation: auth.generation,
@@ -339,13 +362,14 @@ export async function synchroniseDedicated(
     auth,
     lease,
     request,
+    jobRun,
     path: "calendars/" + encodeURIComponent(lease.calendarId) + "/events",
   };
   try {
     await verifyTarget(auth.access, lease.calendarId, lease.receipt, request);
     let cursor: string;
     try {
-      cursor = await pull(c, lease.cursor);
+      cursor = await pull(c, fullInventory ? null : lease.cursor);
     } catch (e) {
       if (
         !lease.cursor ||

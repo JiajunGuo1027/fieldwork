@@ -5,6 +5,7 @@ import { CalendarDays } from "lucide-react";
 import {
   appCreatedScope,
   type GoogleCalendar,
+  type JobCommand,
   type GoogleStatus,
   type SyncCommand,
 } from "../lib/google-calendar";
@@ -19,6 +20,7 @@ type Action =
   | "refresh"
   | "selection"
   | "disconnect"
+  | "job"
   | "bidirectional";
 type Label = (en: string, zh: string) => string;
 type Selection = Pick<GoogleCalendar, "id" | "visible" | "busy">[];
@@ -33,9 +35,27 @@ export function useGoogleIntegration(
   const [error, setError] = useState("");
   const [revocationPending, setRevocationPending] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const queuedAutomatic = useRef<"edit" | "foreground" | null>(null);
   const execute = useCallback(
-    async (action: Action, selection?: Selection | SyncCommand) => {
-      if (!client || controller.current) return;
+    async (
+      action: Action,
+      selection?: Selection | SyncCommand | JobCommand,
+    ) => {
+      if (!client) return;
+      if (controller.current) {
+        if (
+          action === "job" &&
+          selection &&
+          "operation" in selection &&
+          (selection.operation === "edit" ||
+            selection.operation === "foreground")
+        )
+          queuedAutomatic.current =
+            queuedAutomatic.current === "foreground"
+              ? "foreground"
+              : selection.operation;
+        return;
+      }
       if (process.env.NEXT_PUBLIC_FIELDWORK_STATIC === "1") {
         setStatus({
           configured: false,
@@ -70,7 +90,7 @@ export function useGoogleIntegration(
             body:
               path === "selection"
                 ? JSON.stringify({ calendars: selection })
-                : path === "bidirectional"
+                : path === "bidirectional" || path === "job"
                   ? JSON.stringify(selection)
                   : undefined,
             cache: "no-store",
@@ -100,7 +120,7 @@ export function useGoogleIntegration(
           const next = action === "status" ? result : await call("status");
           if (!request.signal.aborted) {
             setStatus(next);
-            if (action === "bidirectional")
+            if (action === "bidirectional" || (action === "job" && result.ran))
               window.dispatchEvent(new Event("fieldwork-calendar-synced"));
           }
         }
@@ -124,25 +144,59 @@ export function useGoogleIntegration(
     [client, owner],
   );
   useEffect(() => {
+    const operation = queuedAutomatic.current;
+    if (pending || !operation) return;
+    queuedAutomatic.current = null;
+    if (status?.job?.enabled && status.job.state !== "reconnect")
+      void execute("job", { operation });
+  }, [pending, status?.job?.enabled, status?.job?.state, execute]);
+  const autoRef = useRef(false);
+  autoRef.current = !!status?.job?.enabled;
+  useEffect(() => {
     void execute("status");
     const reload = () => {
-      if (document.visibilityState === "visible") void execute("status");
+      if (document.visibilityState === "visible" && !autoRef.current)
+        void execute("status");
     };
     window.addEventListener("focus", reload);
     window.addEventListener("online", reload);
     return () => {
+      queuedAutomatic.current = null;
       controller.current?.abort();
       controller.current = null;
       window.removeEventListener("focus", reload);
       window.removeEventListener("online", reload);
     };
   }, [execute]);
-  const hasTarget = !!status?.dedicated?.calendarId;
+  const auto = status?.job?.enabled && status.job.state !== "reconnect";
   useEffect(() => {
-    if (!hasTarget) return;
-    const timer = setTimeout(() => void execute("status"), 350);
+    if (!auto) return;
+    const check = () => {
+      if (document.visibilityState === "visible" && navigator.onLine)
+        void execute("job", { operation: "foreground" });
+    };
+    const initial = setTimeout(check, 500);
+    window.addEventListener("focus", check);
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearTimeout(initial);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [auto, execute]);
+  const previous = useRef(blockRevisions);
+  useEffect(() => {
+    const changed = previous.current !== blockRevisions;
+    previous.current = blockRevisions;
+    if (!status?.dedicated?.calendarId || !changed) return;
+    const timer = setTimeout(() => {
+      if (auto) void execute("job", { operation: "edit" });
+      else void execute("status");
+    }, 450);
     return () => clearTimeout(timer);
-  }, [execute, hasTarget, blockRevisions]);
+  }, [execute, auto, status?.dedicated?.calendarId, blockRevisions]);
   return { status, pending, error, revocationPending, execute };
 }
 
@@ -265,7 +319,7 @@ export function GoogleIntegration({
     ),
     reconnect_required: l(
       "Google access expired or was revoked. Disconnect and connect again.",
-      "Google 授权已过期或撤销。请断开账户，再重新连接。",
+      "Google 授权已过期或撤销。请重新授权同一账户。",
     ),
     connection_changed: l(
       "This connection changed elsewhere. Reload its status before retrying.",
@@ -391,6 +445,130 @@ export function GoogleIntegration({
                       </>
                     )}
                   </dl>
+                  {status.job && (
+                    <section
+                      className="sync-settings"
+                      aria-label={l("Automatic calendar sync", "自动日历同步")}
+                    >
+                      <h3>{l("Automatic calendar sync", "自动日历同步")}</h3>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={status.job.enabled}
+                          disabled={
+                            disabled ||
+                            (status.job.state === "reconnect" &&
+                              !status.job.enabled)
+                          }
+                          onChange={(e) =>
+                            execute("job", {
+                              operation: "configure",
+                              enabled: e.target.checked,
+                            })
+                          }
+                        />{" "}
+                        {l(
+                          "Sync in the background every 15 minutes",
+                          "每 15 分钟在后台同步",
+                        )}
+                      </label>
+                      <dl className="google-metadata">
+                        <dt>{l("Authorization", "授权状态")}</dt>
+                        <dd>
+                          {status.job.state === "reconnect"
+                            ? l("Reconnect required", "需要重新授权")
+                            : status.grant?.refreshExpiresAt
+                              ? l(
+                                  "Google reports expiry on ",
+                                  "Google 提供的到期时间为 ",
+                                ) + date(status.grant.refreshExpiresAt)
+                              : l(
+                                  "Connected · expiry not reported by Google",
+                                  "已连接 · Google 未提供到期时间",
+                                )}
+                        </dd>
+                        <dt>{l("Job status", "作业状态")}</dt>
+                        <dd>
+                          {
+                            {
+                              running: l("Running", "运行中"),
+                              ready: l("Ready", "就绪"),
+                              off: l("Off", "已关闭"),
+                              retry: l("Retry scheduled", "等待重试"),
+                              reconnect: l(
+                                "Paused for authorization",
+                                "等待授权",
+                              ),
+                            }[status.job.state]
+                          }
+                        </dd>
+                        <dt>{l("Last successful job", "上次作业成功")}</dt>
+                        <dd>
+                          {status.job.lastSuccess
+                            ? date(status.job.lastSuccess)
+                            : "—"}
+                        </dd>
+                        <dt>{l("Local changes waiting", "本地更改待同步")}</dt>
+                        <dd>
+                          {status.job.pending
+                            ? l("Yes", "有")
+                            : l("None", "无")}
+                        </dd>
+                        <dt>{l("Last background run", "上次后台运行")}</dt>
+                        <dd>
+                          {status.job.lastBackground
+                            ? date(status.job.lastBackground)
+                            : "—"}
+                        </dd>
+                        <dt>{l("Last background success", "上次后台成功")}</dt>
+                        <dd>
+                          {status.job.lastBackgroundSuccess
+                            ? date(status.job.lastBackgroundSuccess)
+                            : "—"}
+                        </dd>
+                        {status.job.retryAt && (
+                          <>
+                            <dt>{l("Retry after", "下次可重试时间")}</dt>
+                            <dd>{date(status.job.retryAt)}</dd>
+                          </>
+                        )}
+                      </dl>
+                      {status.job.error && (
+                        <p role="alert">
+                          {l("Sync error", "同步错误")} · {status.job.error}
+                        </p>
+                      )}
+                      <div className="google-actions">
+                        <button
+                          className="secondary"
+                          disabled={
+                            disabled || status.job.state === "reconnect"
+                          }
+                          onClick={() =>
+                            execute("job", { operation: "manual" })
+                          }
+                        >
+                          {l("Sync / retry now", "立即同步或重试")}
+                        </button>
+                        <button
+                          className="secondary"
+                          disabled={disabled}
+                          onClick={() =>
+                            execute(
+                              status.scopes.includes(appCreatedScope)
+                                ? "connect-sync"
+                                : "connect",
+                            )
+                          }
+                        >
+                          {l(
+                            "Reconnect Google account",
+                            "重新授权 Google 账户",
+                          )}
+                        </button>
+                      </div>
+                    </section>
+                  )}
                   {status.scopes.includes(appCreatedScope) ? (
                     <DedicatedSettings
                       target={status.dedicated}

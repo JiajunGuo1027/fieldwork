@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.2",
+    "rrule": "npm:rrule@2.8.1",
+    "luxon": "npm:luxon@3.7.2"
+  }
+}

@@ -7,7 +7,7 @@ import type {
   EventFields,
   Workspace,
   TaskRecord,
-} from "./workspace";
+} from "./workspace.ts";
 // Native Node loads rrule's CJS entry; the browser bundler uses its ESM entry.
 const RRule: typeof recurrence.RRule =
   recurrence.RRule ?? Reflect.get(recurrence, "default").RRule;
@@ -107,6 +107,7 @@ export function eventFields(b: EventFields): EventFields {
     description,
     notes,
     reminder_minutes,
+    ...(b.calendar_reminders ? {calendar_reminders: b.calendar_reminders} : {}),
     ...(google_transparent != null ? { google_transparent } : {}),
   };
 }

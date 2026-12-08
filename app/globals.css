@@ -1637,3 +1637,9 @@ dialog {
 .sync-versions pre {white-space:pre-wrap;}
 .calendarDialog .google-choices input[type=checkbox] {width:auto; margin-right:.5rem;}
 @media (max-width: 520px) { .google-choice strong { flex-basis: 100%; } }
+
+.event-reminders {min-width:0; grid-column:1 / -1; border:1px solid var(--line); border-radius:12px; padding:12px;}
+.event-reminders legend {padding:0 4px; font-weight:600;}
+.event-reminders ul {padding-left:1.2rem;}
+.event-reminders li button {margin-inline-start:8px;}
+.event-reminders small {display:block; margin-top:6px; color:var(--muted);}

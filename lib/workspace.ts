@@ -89,6 +89,7 @@ export type EventFields = {
   category: string;
   category_id: string | null;
   color: string | null;
+  calendar_reminders?: import("./reminders.ts").CalendarReminders | null;
   reminder_minutes: number | null;
 };
 export type CalendarException = EventFields & {

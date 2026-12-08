@@ -7,7 +7,8 @@ import {
   type SyncCommand,
 } from "../google-calendar.ts";
 import { CalendarSyncError, createDedicatedCalendar } from "./google-target.ts";
-import { synchroniseDedicated } from "./google-bidirectional.ts";
+import { runCalendarJob } from "./google-job.ts";
+import { grantMetadata } from "./google-auth.ts";
 import {
   refreshGoogleCalendar,
   readGoogleCalendars,
@@ -21,8 +22,9 @@ import {
   disconnectGoogle,
   finishGoogle,
   googleConfig,
-  isGoogleQATarget,
-  qaUrl,
+  matchesGoogleHost,
+  googleEnvironment,
+  productionCallback,
   readGoogleState,
   seal,
   startGoogle,
@@ -34,9 +36,13 @@ import {
 } from "./google-auth.ts";
 
 // A late callback must not clear a newer tab's in-flight browser binding.
+const secureCookie = () =>
+  googleEnvironment(process.env)?.redirect === productionCallback
+    ? "; Secure"
+    : "";
 const cookieName = (stateHash: string) => "fieldwork_google_" + stateHash;
 const receiptCookie = (hash: string, value: string, seconds: number) =>
-  `fieldwork_finish_${hash}=${value}; HttpOnly; SameSite=Strict; Max-Age=${seconds}; Path=/api/google/complete`;
+  `fieldwork_finish_${hash}=${value}; HttpOnly; SameSite=Strict; Max-Age=${seconds}; Path=/api/google/complete${secureCookie()}`;
 function readCookie(request: Request, name: string) {
   const values = (request.headers.get("cookie") ?? "")
     .split(/;\s*/)
@@ -51,7 +57,7 @@ const baseHeaders = {
 const json = (body: unknown, status = 200, headers?: Record<string, string>) =>
   Response.json(body, { status, headers: { ...baseHeaders, ...headers } });
 const cookie = (name: string, value: string, seconds: number) =>
-  `${name}=${value}; HttpOnly; SameSite=Lax; Max-Age=${seconds}; Path=/api/google/callback`;
+  `${name}=${value}; HttpOnly; SameSite=Lax; Max-Age=${seconds}; Path=/api/google/callback${secureCookie()}`;
 const redirect = (result: "connected" | "error" | "denied", clear?: string) =>
   new Response(null, {
     status: 303,
@@ -74,6 +80,15 @@ const empty = {
   windowEnd: null,
 };
 const clientOptions = {
+  global: {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+      fetch(input, {
+        ...init,
+        signal: init?.signal
+          ? AbortSignal.any([AbortSignal.timeout(15000), init.signal])
+          : AbortSignal.timeout(15000),
+      }),
+  },
   auth: {
     persistSession: false,
     autoRefreshToken: false,
@@ -83,9 +98,9 @@ const clientOptions = {
 
 function adminStore(owner: string) {
   const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!secret || process.env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl)
-    throw new GoogleAuthError("not_configured", 503);
-  return googleStore(createClient(qaUrl, secret, clientOptions), owner);
+  const target = googleEnvironment(process.env);
+  if (!secret || !target) throw new GoogleAuthError("not_configured", 503);
+  return googleStore(createClient(target.url, secret, clientOptions), owner);
 }
 async function getOwner(request: Request) {
   const token = /^Bearer ([^\s,]+)$/i.exec(
@@ -95,7 +110,9 @@ async function getOwner(request: Request) {
     throw new GoogleAuthError("sign_in_required", 401);
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!key) throw new GoogleAuthError("not_configured", 503);
-  const auth = createClient(qaUrl, key, clientOptions);
+  const target = googleEnvironment(process.env);
+  if (!target) throw new GoogleAuthError("not_configured", 503);
+  const auth = createClient(target.url, key, clientOptions);
   const { data, error } = await auth.auth.getUser(token);
   if (error || !data.user || data.user.is_anonymous)
     throw new GoogleAuthError("sign_in_required", 401);
@@ -242,17 +259,16 @@ export async function googleAction(
     | "selection"
     | "refresh"
     | "disconnect"
+    | "job"
     | "bidirectional",
 ) {
   try {
-    if (
-      process.env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl ||
-      !isGoogleQATarget(request)
-    ) {
+    const environment = googleEnvironment(process.env);
+    if (!environment || !matchesGoogleHost(request, environment.redirect)) {
       if (action === "status") return json(empty);
       throw new GoogleAuthError("not_configured", 503);
     }
-    checkGoogleOrigin(request);
+    checkGoogleOrigin(request, environment.redirect);
     const owner = await getOwner(request);
     const config = googleConfig(process.env);
     if (!config || !process.env.SUPABASE_SECRET_KEY) {
@@ -260,8 +276,34 @@ export async function googleAction(
       throw new GoogleAuthError("not_configured", 503);
     }
     const store = adminStore(owner);
-    if (action === "status")
-      return json({ ...(await dedicatedStatus(store)), configured: true });
+    if (action === "status") {
+      const state = await dedicatedStatus(store);
+      if (!state.connected) return json({ ...state, configured: true });
+      const [job, grant] = await Promise.all([
+        store.job("status"),
+        grantMetadata(config, owner, store),
+      ]);
+      return json({ ...state, job, grant, configured: true });
+    }
+    if (action === "job") {
+      const v = await readBody(request);
+      if (
+        v.operation === "configure" &&
+        typeof v.enabled === "boolean" &&
+        Object.keys(v).length === 2
+      )
+        return json({
+          ok: await store.job("configure", { enabled: v.enabled }),
+        });
+      if (
+        (v.operation === "foreground" ||
+          v.operation === "edit" ||
+          v.operation === "manual") &&
+        Object.keys(v).length === 1
+      )
+        return json(await runCalendarJob(config, owner, store, v.operation));
+      throw new CalendarSyncError("invalid_operation", 400);
+    }
     if (action === "connect" || action === "connect-sync") {
       const attempt = await startGoogle(
         config,
@@ -289,7 +331,14 @@ export async function googleAction(
         throw new CalendarSyncError("dedicated_consent_required", 403);
       const grant = await validGoogleAccess(config, owner, store);
       if (command.operation === "create")
-        await createDedicatedCalendar(store, grant);
+        await createDedicatedCalendar(
+          store,
+          grant,
+          undefined,
+          config.redirect === productionCallback
+            ? "Fieldwork"
+            : "Fieldwork QA 4B",
+        );
       else if (command.operation === "pause" || command.operation === "enable")
         await store.target(command.operation, { generation: grant.generation });
       else {
@@ -301,7 +350,7 @@ export async function googleAction(
           });
           if (command.choice === "later") return json({ deferred: true });
         }
-        return json(await synchroniseDedicated(store, grant));
+        return json(await runCalendarJob(config, owner, store, "manual"));
       }
       return json({ ok: true });
     }
@@ -340,7 +389,7 @@ export async function googleCallback(request: Request) {
       url = new URL(request.url);
     if (
       !config ||
-      !isGoogleQATarget(request) ||
+      !matchesGoogleHost(request, config.redirect) ||
       url.pathname !== new URL(config.redirect).pathname ||
       url.searchParams.getAll("state").length !== 1
     )
@@ -396,7 +445,9 @@ export async function googleComplete(request: Request) {
     return json({ error: "invalid_state" }, 400);
   const clear = { "Set-Cookie": receiptCookie(hash, "", 0) };
   try {
-    checkGoogleOrigin(request);
+    const environment = googleEnvironment(process.env);
+    if (!environment) throw new GoogleAuthError("not_configured", 503);
+    checkGoogleOrigin(request, environment.redirect);
     const config = googleConfig(process.env);
     if (!config) throw new GoogleAuthError("not_configured", 503);
     const owner = await getOwner(request);

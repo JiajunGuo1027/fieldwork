@@ -1,5 +1,11 @@
 # Architecture and decisions
 
+## Phase 4C · Server-side calendar jobs
+
+Browser CRUD, foreground checks and a Supabase Cron tick enter the same per-owner calendar job. PostgreSQL claims a lease before a provider request. The existing dedicated-calendar reconciliation engine verifies the target and conditional revisions for every write; the read-only engine refreshes the owner's selected sources. An Edge Function processes one due account per invocation and accepts a short-lived, single-use database ticket. Cron skips function invocations while idle. An event change during a run advances the owner's pending generation. Errors update the retry deadline; a revoked grant suspends the job.
+
+Reminders are a canonical event field on a series and its exceptions. Manual and clock-triggered reconciliation inventory the dedicated calendar to pick up reminder-only changes. The frontend requests jobs with its signed-in identity; it cannot choose a backend owner or provider target. Production support is gated on the exact approved DB, hostname, redirect and explicit environment settings. Production enablement is a separate release step. [Design and QA evidence](PHASE_4C.md) · [Release gates](CONNECTED_CALENDAR_RELEASE.md)
+
 ## Phase 4B · dedicated calendar synchronization
 
 The QA server offers distinct read-only and dedicated-sync consent routes. The encrypted one-time OAuth state carries the selected mode through the signed-in callback completion. The server verifies the exact scope set for the chosen mode and enforces that set again when refreshing the grant. Dedicated sync adds only `calendar.app.created`. Calendar provisioning and event writes require separate checks on the server. [Phase 4B record](PHASE_4B.md)

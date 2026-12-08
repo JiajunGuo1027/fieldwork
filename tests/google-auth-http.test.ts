@@ -220,6 +220,15 @@ test("staged consent completes once for the current initiator and refresh retrie
       }
       if (
         url.origin === qaUrl &&
+        url.pathname === "/rest/v1/rpc/google_calendar_job"
+      ) {
+        const input = await request.json();
+        assert.equal(input.expected_owner, owner);
+        assert.equal(input.operation, "status");
+        return Response.json({ enabled: false, state: "off" });
+      }
+      if (
+        url.origin === qaUrl &&
         url.pathname === "/rest/v1/rpc/google_calendar_store"
       ) {
         assert.equal(request.headers.get("apikey"), config.SUPABASE_SECRET_KEY);
@@ -401,7 +410,11 @@ test("staged consent completes once for the current initiator and refresh retrie
     "status",
   );
   assert.equal(verified.status, 200);
-  assert.deepEqual(await verified.json(), { ...status(), configured: true });
+  const { grant: metadata, job, ...publicStatus } = await verified.json();
+  assert.deepEqual(publicStatus, { ...status(), configured: true });
+  assert.ok(Number.isFinite(Date.parse(metadata.grantedAt)));
+  assert.equal(metadata.refreshExpiresAt, null);
+  assert.equal(job.enabled, false);
   assert.notEqual(
     (await googleComplete(post("complete", "sample-A", proof))).status,
     200,

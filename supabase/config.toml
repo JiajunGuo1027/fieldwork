@@ -13,3 +13,7 @@ enable_signup = true
 enable_confirmations = false
 [analytics]
 enabled = false
+
+[functions.calendar-worker]
+verify_jwt = false
+import_map = "./functions/calendar-worker/deno.json"

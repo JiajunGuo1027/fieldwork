@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarReminderEditor } from "./calendar-reminders";
 import { X } from "lucide-react";
 import type { Block, Workspace } from "../lib/workspace";
 import { activeTasks } from "../lib/research";
@@ -383,23 +384,20 @@ export function CalendarEditor({
               ))}
             </select>,
           )}
-          {label(
-            "Reminder (minutes before)",
-            "提前提醒（分钟）",
-            <input
-              type="number"
-              min={0}
-              max={525600}
-              placeholder={l("None", "无")}
-              value={b.reminder_minutes ?? ""}
-              onChange={(e) =>
-                patch({
-                  reminder_minutes:
-                    e.target.value === "" ? null : e.target.valueAsNumber,
-                })
-              }
-            />,
-          )}
+          <CalendarReminderEditor
+            value={b.calendar_reminders}
+            legacy={b.reminder_minutes}
+            l={l}
+            onChange={(v) =>
+              patch({
+                calendar_reminders: v,
+                reminder_minutes:
+                  v.overrides.length === 1 && v.overrides[0].method === "popup"
+                    ? v.overrides[0].minutes
+                    : null,
+              })
+            }
+          />
         </div>
         <div className="calColor">
           {label(

@@ -174,7 +174,10 @@ async function screenshots(kind, expected) {
       .locator(".sync-settings")
       .getByText("Fieldwork QA 4B", { exact: true })
       .waitFor();
-    const folder = "docs/screenshots/phase-4b";
+    const folder =
+      process.env.FIELDWORK_REGRESSION_ARTIFACTS === "1"
+        ? "test-results/phase-4b"
+        : "docs/screenshots/phase-4b";
     await mkdir(folder, { recursive: true });
     if (kind === "conflict" || kind === "deletion-conflict") {
       await page
@@ -183,6 +186,9 @@ async function screenshots(kind, expected) {
         .waitFor();
       await page
         .locator(".sync-settings")
+        .filter({
+          has: page.getByRole("heading", { name: /Two-way sync|双向同步/ }),
+        })
         .screenshot({ path: folder + "/" + kind + ".png" });
       return;
     }

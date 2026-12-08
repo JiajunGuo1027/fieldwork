@@ -6,6 +6,7 @@ export type GoogleConflictValue = {
     location: string;
     description: string;
     free: boolean;
+    reminders?: import("./reminders.ts").CalendarReminders;
     when: {
       start: string;
       end: string;
@@ -39,6 +40,22 @@ export interface DedicatedCalendar {
   error?: string | null;
   mappings: GoogleLink[];
 }
+export type CalendarJobStatus = {
+  enabled: boolean;
+  intervalMinutes: number;
+  state: "ready" | "off" | "retry" | "running" | "reconnect";
+  pending: boolean;
+  lastRun: string | null;
+  lastSuccess: string | null;
+  lastBackground: string | null;
+  lastBackgroundSuccess: string | null;
+  retryAt: string | null;
+  error: string | null;
+  trigger: string | null;
+};
+export type JobCommand =
+  | { operation: "configure"; enabled: boolean }
+  | { operation: "foreground" | "edit" | "manual" };
 export type SyncCommand =
   | { operation: "create"; confirmed: true }
   | { operation: "enable" | "pause" | "sync" }
@@ -79,6 +96,8 @@ export interface GoogleExternalEvent {
 }
 
 export interface GoogleStatus {
+  job?: CalendarJobStatus | null;
+  grant?: { grantedAt: string | null; refreshExpiresAt: string | null } | null;
   dedicated?: DedicatedCalendar | null;
   connected: boolean;
   account: string | null;

@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import {
   createCipheriv,
   createDecipheriv,
@@ -35,6 +36,26 @@ export type GoogleConfig = {
   redirect: string;
   key: Buffer;
 };
+export const productionDb = "https://mwqbkkzzgxjoddhlfzhc.supabase.co";
+export const productionCallback =
+  "https://fieldwork-personal-beta.netlify.app/api/google/callback";
+export function googleEnvironment(env: Record<string, string | undefined>) {
+  if (
+    env.FIELDWORK_GOOGLE_ENV === "production" &&
+    env.NEXT_PUBLIC_SUPABASE_URL === productionDb &&
+    env.GOOGLE_REDIRECT_URI === productionCallback &&
+    (!env.CONTEXT || env.CONTEXT === "production") &&
+    (!env.BRANCH || env.BRANCH === "production")
+  )
+    return { url: productionDb, redirect: productionCallback };
+  if (
+    (!env.FIELDWORK_GOOGLE_ENV || env.FIELDWORK_GOOGLE_ENV === "qa") &&
+    env.NEXT_PUBLIC_SUPABASE_URL === qaUrl &&
+    env.GOOGLE_REDIRECT_URI === localCallback
+  )
+    return { url: qaUrl, redirect: localCallback };
+  return null;
+}
 const callbackUrl = new URL(localCallback);
 export function isGoogleQATarget(request: Request) {
   const incoming = new URL(request.url);
@@ -48,10 +69,19 @@ export function isGoogleQATarget(request: Request) {
       incoming.hostname === "localhost")
   );
 }
-export function checkGoogleOrigin(request: Request) {
-  const origin = callbackUrl.origin;
+export function matchesGoogleHost(request: Request, redirect = localCallback) {
+  if (redirect === localCallback) return isGoogleQATarget(request);
+  if (redirect !== productionCallback) return false;
+  const expected = new URL(redirect);
+  return (
+    request.headers.get("host") === expected.host &&
+    new URL(request.url).origin === expected.origin
+  );
+}
+export function checkGoogleOrigin(request: Request, redirect = localCallback) {
+  const origin = new URL(redirect).origin;
   if (
-    !isGoogleQATarget(request) ||
+    !matchesGoogleHost(request, redirect) ||
     (request.method === "POST" && request.headers.get("origin") !== origin) ||
     request.headers.get("sec-fetch-site") === "cross-site"
   )
@@ -60,9 +90,9 @@ export function checkGoogleOrigin(request: Request) {
 export function googleConfig(
   env: Record<string, string | undefined>,
 ): GoogleConfig | null {
+  const target = googleEnvironment(env);
   if (
-    env.NEXT_PUBLIC_SUPABASE_URL !== qaUrl ||
-    env.GOOGLE_REDIRECT_URI !== localCallback ||
+    !target ||
     !env.GOOGLE_CLIENT_ID ||
     !env.GOOGLE_CLIENT_SECRET ||
     !env.GOOGLE_TOKEN_ENCRYPTION_KEY
@@ -77,7 +107,7 @@ export function googleConfig(
   return {
     clientId: env.GOOGLE_CLIENT_ID,
     secret: env.GOOGLE_CLIENT_SECRET,
-    redirect: localCallback,
+    redirect: target.redirect,
     key,
   };
 }
@@ -158,9 +188,11 @@ export function readGoogleState(
   now = Date.now(),
 ) {
   if (!state || state.length > 2000) throw new GoogleAuthError("invalid_state");
-  const { owner, expires, consent = "read" } = JSON.parse(
-    unseal(state, "state", config.key),
-  );
+  const {
+    owner,
+    expires,
+    consent = "read",
+  } = JSON.parse(unseal(state, "state", config.key));
   if (
     (consent !== "read" && consent !== "sync") ||
     typeof owner !== "string" ||
@@ -189,6 +221,8 @@ type Tokens = {
   access: string;
   refresh: string;
   expires: number;
+  grantedAt?: number;
+  refreshExpiresAt?: number;
   scopes: string[];
 };
 export async function stageGoogleGrant(
@@ -267,6 +301,12 @@ async function requestTokens(
     access: data.access_token,
     refresh,
     expires: Date.now() + data.expires_in * 1000,
+    grantedAt: previous ? previous.grantedAt : Date.now(),
+    refreshExpiresAt:
+      Number.isFinite(data.refresh_token_expires_in) &&
+      data.refresh_token_expires_in > 0
+        ? Date.now() + data.refresh_token_expires_in * 1000
+        : previous?.refreshExpiresAt,
     scopes,
   };
 }
@@ -277,6 +317,24 @@ const decodeTokens = (
   config: GoogleConfig,
   owner: string,
 ): Tokens => JSON.parse(unseal(cipher, owner + ":tokens", config.key));
+
+export async function grantMetadata(
+  config: GoogleConfig,
+  owner: string,
+  store: Pick<Store, "session">,
+) {
+  const session = await store.session();
+  if (!session) return null;
+  const tokens = decodeTokens(session.tokenCipher, config, owner);
+  return {
+    grantedAt: tokens.grantedAt
+      ? new Date(tokens.grantedAt).toISOString()
+      : null,
+    refreshExpiresAt: tokens.refreshExpiresAt
+      ? new Date(tokens.refreshExpiresAt).toISOString()
+      : null,
+  };
+}
 
 export async function finishGoogle(
   config: GoogleConfig,
