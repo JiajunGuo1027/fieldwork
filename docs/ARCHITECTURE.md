@@ -8,6 +8,8 @@ The Netlify Git release at `59bb69d` already runs the official Next.js adapter. 
 
 During manual refresh the provider adapter pages through the calendar list and selected calendars' expanded events. The store installs the completed window atomically. Local scheduling and planning consume a separate read-only projection. See the [phase report](PHASE_4A.md) and [data model](DATABASE_SCHEMA.md).
 
+Today and weekly planning clip visible events to the Hong Kong reporting period for the displayed duration sum. For occupancy and capacity they merge the intervals of local blocks and selected opaque Google events. A transparent multi-day event can appear on consecutive dates without reserving working time. The scheduling conflict check uses the same busy projection and allows a new block to start exactly when a busy event ends. [Live QA comparison](PHASE_4A.md#真实事件与规划统计)
+
 ## Phase 2B.3 daily decisions and weekly planning
 
 Today, Deadlines and the embedded week panel read the authenticated workspace snapshot. `lib/planner.ts` contains deterministic rules parameterized by an instant or Hong Kong civil date. Outputs include task IDs, cutoff, estimated / actual / manually remaining effort, future scheduled time, capacity, prerequisite IDs and reason codes. Suggestions and risk calculations are read-only. Saving a focus list, goal, completion or effort correction requires an explicit user action.

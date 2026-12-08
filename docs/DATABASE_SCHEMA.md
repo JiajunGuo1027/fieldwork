@@ -14,6 +14,8 @@ Two additive QA migrations (`20261204000100`, `20261204000200`) introduce the pr
 
 Only `service_role` can invoke `public.google_calendar_store`. A restricted function with an explicit search path implements the store. Foreign keys include ownership when associating events with calendars. A compare-and-set refresh ticket prevents superseded fetches from restoring removed events. Losing both selections removes the calendar's event cache. Disconnect clears tokens, calendar choices and events; it also invalidates active OAuth attempts.
 
+The live QA disconnect removed the owner's stored token envelope and six cached occurrences. The owner's Fieldwork v4 snapshot matched its pre-disconnect value, and the other QA account continued to see zero Google calendars and events. [Verification](PHASE_4A.md)
+
 Workspace JSON v4, task CSV, ICS and research JSON keep their Fieldwork scope. Restoring a workspace cannot grant Google access; reconnect in Settings and refresh the source. A backup of the underlying database may contain encrypted integration records. Protect infrastructure backups and store the encryption key separately. Losing the key requires disconnecting and authorizing again.
 
 The Personal Beta uses all seven accepted migrations in the independent `fieldwork-prod` project. The Netlify runtime change required no database migration. Migration verification and owner-isolation checks are recorded in the [production report](PHASE_3.md).

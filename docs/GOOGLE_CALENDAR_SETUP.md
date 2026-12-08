@@ -23,6 +23,8 @@
 
 本次验收提供了 2026 年 12 月 8–12 日的合成活动。所有者可在 Google 日历网页版创建独立日历 `Fieldwork QA 4A`，然后在「设置 → 导入和导出」中选择 ICS。导入菜单默认指向主日历，先将目标改为新建的测试日历，再点导入。在 Fieldwork 手动刷新日历列表后，即可为该测试日历单独勾选「显示」与「参与规划」。[测试 ICS](../tests/fixtures/fieldwork-qa-2026-12-08.ics) · [Google 导入说明](https://support.google.com/calendar/answer/37118?hl=zh-Hans)
 
+12 月 8 日已用上述测试日历完成验收，并经所有者同意在线撤权。下次试用时打开本机 Fieldwork 首页，登录 QA A，在「设置 → 集成」重新连接，并重新勾选现有的 `Fieldwork QA 4A`。这次撤权只清除了 Fieldwork 的授权与缓存，原有测试日历可继续使用。[实际结果和截图](PHASE_4A.md)
+
 ## 测试授权的期限与长期个人使用
 
 External / Testing 最多可指定 100 个测试用户。这组 Calendar scope 超出基本身份范围，测试 refresh token 通常在 **7 天**后过期。访问令牌本身使用 Google 返回的 `expires_in`；到期可用有效 refresh token 更新。撤销、Google 管理员策略等也会使授权提前失效。出现重新授权提示时，在 Settings 重新连接。[令牌过期规则](https://developers.google.com/identity/protocols/oauth2#expiration) · [应用状态](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)

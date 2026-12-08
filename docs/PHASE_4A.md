@@ -1,5 +1,7 @@
 # Phase 4A · Google OAuth 与只读日历
 
+**技术验收结果（2026-12-08）**　真实 Google OAuth、Calendar API、Fieldwork 页面、规划计算和在线撤权均已在 `fieldwork-qa` 验证，可以交付所有者验收。测试只选择独立日历 `Fieldwork QA 4A`。按所有者授权完成断开后，QA A 当前显示「未连接」。稳定生产分支仍指向 `59bb69d`。
+
 **验收范围**　开发分支 `codex/phase-4a` 从正式标签 `v0.2.0` 的提交 `59bb69d` 建立。2026-12-04 通过 Netlify API 只读核对，生产分支为 `production`，已发布部署 `6b10d25e70568bd0ff858b16` 状态为 ready，提交匹配。开发分支补入了 Phase 3 验收后保存的文档与入口截图。
 
 ## 用户可验证的行为
@@ -44,25 +46,46 @@ Google Calendar REST 默认滚动分钟限额为每项目 10,000 次、每用户
 | 真实 Google OAuth / Calendar API 列表 | 2026-12-08，所有者完成 Google 同意流程。香港时间 16:02，QA A 连上 Google，实际获授 `calendar.calendarlist.readonly` 和 `calendar.events.readonly` 两项。16:06 在独立 Chrome 会话登录 QA A，点击手动刷新，Google 返回 2 个日历；刷新页面后连接和这次同步时间仍可读。此时显示与参与规划均选中 0 项，外部事件缓存为 0。 |
 | 真实 refresh token | 在本机 QA 服务端调用应用现有的强制换发分支。Google 接受 refresh grant，新的令牌密文保存成功，随后使用换发的 access token 成功读取真实日历列表。测试主动触发换发，未等待令牌自然到期。 |
 | 已连接账户的隔离和备份 | A 已连接时，用独立的 QA B 登录检查，B 的连接状态为未连接，无关联 Google 账户、权限、日历或事件。A 与 B 的常规 JSON 备份均匹配原工作区 v4 字段集，未检出 Google 令牌字段。 |
-| 真实活动与撤权 | 独立测试日历的事件读取、重复例外、真实数据下的忙闲统计与 Google 在线撤权待验。当前保留本人的 QA 连接。 |
+| 真实事件读取与持久化 | 所有者手动导入样本。16:16 在 QA Settings 仅为独立日历启用「显示」和「参与规划」，实际读取 6 个不同 Google 事件实例。再次手动刷新后，6 个实例的标识、修订和时间一致。刷新网页和在全新浏览器会话重新登录后，选择及 6 个实例均可恢复。 |
+| 隔离与科研记录 | A 已缓存 6 个实例时，独立登录的 B 查到 0 个日历、0 个实例，且未连接 Google。再次同步前后，A 的 v4 工作区快照一致。日历和 Today 将这些记录标为 Google，只读详情仅提供关闭按钮。 |
+| 真实 Google 在线撤权 | 16:24 经所有者确认，在设置页断开 QA A。撤权前使用有效 access token 对测试日历执行的同一条事件 GET 返回 200，撤权后首次复查返回 401。原 refresh token 再次换发返回 400 `invalid_grant`。应用报告 `revoked: true`。A 的服务端令牌记录为空，账户、权限、日历及活动缓存均已清除。Today 随即显示空日程。B 的状态和 A 的 v4 工作区快照均与断开前一致。 |
+| 撤权后的复核 | A、B 分别在新的浏览器会话登录并刷新，两者均显示可重新连接，日历和事件数为 0。再次运行真实 QA 隔离测试，匿名和两位已登录用户均不能直接访问特权存储 RPC。对本次待交付文件及 36 个新构建的静态文件检查了 3 项服务端私密值和 2 个合成 QA 登录密码，匹配数为 0。 |
 
 ## 界面截图
 
-12 月 8 日的连接截图来自本机标准 Next.js、真实 Supabase QA 和 Google Calendar API。保存图片时遮盖了 Google 账号和日历名称。
+以下截图来自 12 月 8 日的本机标准 Next.js、真实 Supabase QA 和 Google Calendar API。设置截图遮盖了 Google 账户及个人日历名称，保留了测试日历及选择状态。
 
-![真实 Google 连接及两项只读权限](screenshots/phase-4a/qa-google-connected.png)
+![真实 Google 连接、测试日历及其显示和规划开关](screenshots/phase-4a/qa-google-selection.png)
 
-以下三张为实际工作区使用合成 Google 响应的浏览器回归截图。
+![Calendar 日视图中的全天活动和重叠时间段](screenshots/phase-4a/qa-google-calendar.png)
 
-![Integrations：账号、只读权限与独立日历选择](screenshots/phase-4a/integrations.png)
+![Today 列出的三个外部活动和 75 分钟占用](screenshots/phase-4a/qa-google-today.png)
 
-![Calendar：只读外部活动及其日历来源](screenshots/phase-4a/calendar.png)
+![本周 Google 忙碌时长为 135 分钟](screenshots/phase-4a/qa-google-weekly.png)
 
-![Today：显示时长、忙碌并集和科研时间分别计算](screenshots/phase-4a/today.png)
+另有东京活动的香港时间详情、首次同意后的连接状态和在线撤权后的状态截图。[活动详情](screenshots/phase-4a/qa-google-event.png) · [首次连接](screenshots/phase-4a/qa-google-connected.png) · [断开后](screenshots/phase-4a/qa-google-disconnected.png)
 
-## 独立日历的事件验收样本
+浏览器自动化另保留了使用合成 Google 响应的三张回归截图。[Integrations](screenshots/phase-4a/integrations.png) · [Calendar](screenshots/phase-4a/calendar.png) · [Today](screenshots/phase-4a/today.png)
 
-QA 样本使用了 4 个独立 UID，并为同一个重复系列提供了单次修改。按文件计算，12 月 8 日香港时间 16:30–17:30 与 17:00–17:45 的两个定时事件合计 105 分钟，忙碌并集为 75 分钟。另有跨 12 月 8、9 日的透明全天事件。每日系列的有效实例为香港时间 9 日 10:00、10 日 11:00（单次改时）和 12 日 10:00；11 日被排除。以上是本地文件的预期结果，供导入独立测试日历后比对。[测试 ICS](../tests/fixtures/fieldwork-qa-2026-12-08.ics)
+## 真实事件与规划统计
+
+测试文件包含 4 个 iCalUID，Google 返回 6 个有效实例。下表时间均为香港时间。透明全天活动的开始日期为 12 月 8 日，排他结束日期为 12 月 10 日，因此在 8 日及 9 日都显示，均保留空闲时间。[导入的 ICS](../tests/fixtures/fieldwork-qa-2026-12-08.ics)
+
+| 日期 | 实际读到的活动 | 显示的事件时长合计 | Google 忙碌时段并集 |
+|---|---|---:|---:|
+| 12 月 8 日 | 全天活动、16:30–17:30 校准、17:00–17:45 仪器检查。后者在 Google 的来源时区为东京，当地 18:00 开始 | 1,545 分钟 | 75 分钟 |
+| 12 月 9 日 | 全天活动和 10:00–10:20 重复实例 | 1,460 分钟 | 20 分钟 |
+| 12 月 10 日 | 11:00–11:20 改期实例，保留原定 10:00 标识 | 20 分钟 | 20 分钟 |
+| 12 月 11 日 | Google 排除了 ICS 指定的例外日期 | 0 分钟 | 0 分钟 |
+| 12 月 12 日 | 10:00–10:20 重复实例 | 20 分钟 | 20 分钟 |
+
+12 月 8 日两项定时活动合计 105 分钟，其中 30 分钟重叠。Today 的 1,545 分钟包含 1,440 分钟透明全天展示，实际占用为 75 分钟，科研计划为 0。12 月 7–13 日的每周面板显示事件时长 3,045 分钟，占用 135 分钟。
+
+用 QA 工作区的 09:00–18:00 配置和同一批真实实例，以 12 月 8 日 09:00 为计算时点，加入 Google 忙碌时间后，当日可用容量由 540 降至 465 分钟，未来七天由 3,780 降至 3,645 分钟。工作区当时没有本地任务或时间块。
+
+将候选时间段传给应用的排程冲突函数，8 日 17:15 的候选命中两项重叠活动，17:45 恰好衔接的候选命中 0 项。9 日仅与透明全天活动重叠的候选也命中 0 项。10 日原定 10:00、改后的 11:00 和 11 日被排除的 10:00 分别命中 0、1、0 项。上述候选只用于计算。Fieldwork 对 Google Calendar 的事件请求全部使用 GET。
+
+**验证边界**　Google 真实返回了改期实例和排除日期。已缓存活动随后被取消、分页、服务限流、网络失败和重试使用受控响应测试。真实换发由测试主动触发，七天自然到期未作实时间隔验收。12 月 8 日重跑类型检查、41 项本地测试和标准生产构建均通过。构建在独立源代码副本运行，仅注入 QA 公开配置。独立浏览器 UI 为 4 项通过、1 项可选本机 Auth 栈用例跳过。
 
 ## 使用边界与后续设计
 

@@ -4,6 +4,7 @@
 
 - Added a separate, read-only Google Calendar connection and manual calendar selection in Settings. Calendar, Today, weekly occupancy and conflict checks use the selected external events.
 - Added server-side OAuth with PKCE and encrypted credentials, a private owner-scoped cache and bounded refresh. Workspace backups continue to contain Fieldwork records only. [QA report](PHASE_4A.md)
+- Verified six real Google Calendar occurrences in the dedicated QA calendar on 8 December 2026. Today and weekly planning reported 75 and 135 busy minutes respectively. After owner-approved disconnect, Google rejected both the old access token and the refresh grant. [Results and browser screenshots](PHASE_4A.md)
 
 ## v0.2.0 Personal Beta · 4 December 2026
 
