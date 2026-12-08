@@ -2,6 +2,9 @@
 
 ## Unreleased · Phase 4B QA
 
+- Added manual two-way synchronization with a server-verified application-created calendar, conditional event writes, per-occurrence exceptions, persistent mappings and explicit conflict resolution.
+- Added per-event sync eligibility, Calendar status, deduplicated planning occupancy and safe backup restore. Disconnect pauses the binding and retains local time blocks. [Mapping design](DATABASE_SCHEMA.md) · [QA report](PHASE_4B.md)
+
 - Added an explicit QA consent entry for `calendar.app.created`. The existing read-only entry continues to request its two original scopes. [QA configuration](GOOGLE_CALENDAR_SETUP.md) · [Phase record](PHASE_4B.md)
 
 ## Unreleased · Phase 4A QA

@@ -29,7 +29,9 @@
 
 在同一 Google Cloud QA 项目的「Google Auth Platform → 数据访问权限」中保留两项 4A 只读权限，添加 `https://www.googleapis.com/auth/calendar.app.created` 后保存。Google 允许应用创建辅助日历，并管理应用创建的日历中的活动。正式使用中的个人主日历没有获得事件写权限。[Google Calendar 权限表](https://developers.google.com/workspace/calendar/api/auth)
 
-在同一个浏览器打开本机 Fieldwork 首页，使用 QA A 登录。从「设置 → 集成」选择「授权专属日历同步」，在 Google 页面选择 QA 测试账号，同意后等浏览器自动返回工作区。设置页显示三项权限才表示服务端收到了本次授权。「连接 Google 账户」继续提供 4A 的只读模式。专属日历由后续独立确认步骤创建。[本机 Fieldwork](http://127.0.0.1:3000/) · [4B 验证记录](PHASE_4B.md)
+在同一个浏览器打开本机 Fieldwork 首页，使用 QA A 登录。从「设置 → 集成」选择「授权专属日历同步」，在 Google 页面选择 QA 测试账号，同意后等浏览器自动返回工作区。设置页显示三项权限才表示服务端收到了本次授权。「连接 Google 账户」继续提供 4A 的只读模式。[本机 Fieldwork](http://127.0.0.1:3000/) · [4B 验证记录](PHASE_4B.md)
+
+首次使用时，从「双向同步 → 创建专属日历」确认名称。成功后点击「立即同步」。之后若重新授权，使用同一 Google 测试账户；已绑定的工作区应直接显示「Fieldwork QA 4B」。点击「恢复同步」及「立即同步」即可使用原映射。若显示账户不匹配，重新选择最初拥有该日历的 Google 账户。
 
 ## 测试授权的期限与长期个人使用
 

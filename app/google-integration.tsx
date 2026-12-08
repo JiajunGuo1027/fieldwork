@@ -2,22 +2,39 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
-import { appCreatedScope, type GoogleCalendar, type GoogleStatus } from "../lib/google-calendar";
+import {
+  appCreatedScope,
+  type GoogleCalendar,
+  type GoogleStatus,
+  type SyncCommand,
+} from "../lib/google-calendar";
+import { DedicatedSettings } from "./google-sync-settings";
 import type { Client } from "../lib/supabase";
 
 type Status = GoogleStatus & { configured: boolean };
-type Action = "status" | "connect" | "connect-sync" | "refresh" | "selection" | "disconnect";
+type Action =
+  | "status"
+  | "connect"
+  | "connect-sync"
+  | "refresh"
+  | "selection"
+  | "disconnect"
+  | "bidirectional";
 type Label = (en: string, zh: string) => string;
 type Selection = Pick<GoogleCalendar, "id" | "visible" | "busy">[];
 
-export function useGoogleIntegration(client: Client | null, owner: string) {
+export function useGoogleIntegration(
+  client: Client | null,
+  owner: string,
+  blockRevisions: string,
+) {
   const [status, setStatus] = useState<Status | null>(null);
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState("");
   const [revocationPending, setRevocationPending] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const execute = useCallback(
-    async (action: Action, selection?: Selection) => {
+    async (action: Action, selection?: Selection | SyncCommand) => {
       if (!client || controller.current) return;
       if (process.env.NEXT_PUBLIC_FIELDWORK_STATIC === "1") {
         setStatus({
@@ -53,7 +70,9 @@ export function useGoogleIntegration(client: Client | null, owner: string) {
             body:
               path === "selection"
                 ? JSON.stringify({ calendars: selection })
-                : undefined,
+                : path === "bidirectional"
+                  ? JSON.stringify(selection)
+                  : undefined,
             cache: "no-store",
             signal: request.signal,
           });
@@ -79,7 +98,11 @@ export function useGoogleIntegration(client: Client | null, owner: string) {
           window.location.assign(destination.href);
         } else {
           const next = action === "status" ? result : await call("status");
-          if (!request.signal.aborted) setStatus(next);
+          if (!request.signal.aborted) {
+            setStatus(next);
+            if (action === "bidirectional")
+              window.dispatchEvent(new Event("fieldwork-calendar-synced"));
+          }
         }
       } catch (e) {
         if (!request.signal.aborted) {
@@ -114,6 +137,12 @@ export function useGoogleIntegration(client: Client | null, owner: string) {
       window.removeEventListener("online", reload);
     };
   }, [execute]);
+  const hasTarget = !!status?.dedicated?.calendarId;
+  useEffect(() => {
+    if (!hasTarget) return;
+    const timer = setTimeout(() => void execute("status"), 350);
+    return () => clearTimeout(timer);
+  }, [execute, hasTarget, blockRevisions]);
   return { status, pending, error, revocationPending, execute };
 }
 
@@ -362,6 +391,26 @@ export function GoogleIntegration({
                       </>
                     )}
                   </dl>
+                  {status.scopes.includes(appCreatedScope) ? (
+                    <DedicatedSettings
+                      target={status.dedicated}
+                      busy={disabled}
+                      l={l}
+                      send={(command) => execute("bidirectional", command)}
+                      formatDate={date}
+                    />
+                  ) : (
+                    <button
+                      className="secondary"
+                      disabled={disabled}
+                      onClick={() => execute("connect-sync")}
+                    >
+                      {l(
+                        "Authorize dedicated calendar sync",
+                        "授权专属日历同步",
+                      )}
+                    </button>
+                  )}
                   {status.error && (
                     <p role="alert">
                       {l(
@@ -398,8 +447,8 @@ export function GoogleIntegration({
                         if (
                           confirm(
                             l(
-                              "Disconnect Google and remove its calendars from this workspace?",
-                              "断开 Google 并移除此工作区的外部日历缓存？",
+                              "Revoke Google access and clear the read-only cache? Local events and the dedicated Google calendar will be kept. Reconnect the same account to resume.",
+                              "撤销 Google 授权并清除只读缓存？本地日程和 Google 专属日历会保留。重新连接同一账户后可恢复同步。",
                             ),
                           )
                         )
@@ -412,18 +461,29 @@ export function GoogleIntegration({
                 </>
               ) : (
                 <>
-                  <p>{l(
-                    "Dedicated sync can create a secondary Google calendar and manage its events. You will confirm the target separately.",
-                    "专属日历同步可创建 Google 辅助日历并管理其中的活动。授权后还需单独确认目标日历。",
-                  )}</p>
+                  <p>
+                    {l(
+                      "Dedicated sync can create a secondary Google calendar and manage its events. You will confirm the target separately.",
+                      "专属日历同步可创建 Google 辅助日历并管理其中的活动。授权后还需单独确认目标日历。",
+                    )}
+                  </p>
                   <div className="google-actions">
-                    <button className="primary" disabled={disabled || !status.configured}
-                      onClick={() => execute("connect")}>
+                    <button
+                      className="primary"
+                      disabled={disabled || !status.configured}
+                      onClick={() => execute("connect")}
+                    >
                       {l("Connect Google account", "连接 Google 账户")}
                     </button>
-                    <button className="secondary" disabled={disabled || !status.configured}
-                      onClick={() => execute("connect-sync")}>
-                      {l("Authorize dedicated calendar sync", "授权专属日历同步")}
+                    <button
+                      className="secondary"
+                      disabled={disabled || !status.configured}
+                      onClick={() => execute("connect-sync")}
+                    >
+                      {l(
+                        "Authorize dedicated calendar sync",
+                        "授权专属日历同步",
+                      )}
                     </button>
                   </div>
                 </>

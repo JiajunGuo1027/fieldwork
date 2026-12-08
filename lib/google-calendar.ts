@@ -1,4 +1,53 @@
-export const appCreatedScope = "https://www.googleapis.com/auth/calendar.app.created";
+export const appCreatedScope =
+  "https://www.googleapis.com/auth/calendar.app.created";
+export type GoogleConflictValue = {
+  master: {
+    title: string;
+    location: string;
+    description: string;
+    free: boolean;
+    when: {
+      start: string;
+      end: string;
+      zone: string;
+      rule: string | null;
+      allDay: boolean;
+    };
+  };
+  exceptions: Record<string, unknown>;
+};
+export type GoogleLink = {
+  blockId: string;
+  uid?: string;
+  state: "synced" | "pending" | "conflict" | "failed" | "held";
+  version?: string;
+  error?: string;
+  lastSynced?: string;
+  conflict?: {
+    fields: string[];
+    local: GoogleConflictValue | null;
+    google: GoogleConflictValue | null;
+  };
+};
+export interface DedicatedCalendar {
+  calendarId?: string;
+  name?: string;
+  enabled?: boolean;
+  accountMismatch?: boolean;
+  provisioning?: boolean;
+  lastSuccess?: string | null;
+  error?: string | null;
+  mappings: GoogleLink[];
+}
+export type SyncCommand =
+  | { operation: "create"; confirmed: true }
+  | { operation: "enable" | "pause" | "sync" }
+  | {
+      operation: "resolve";
+      blockId: string;
+      version: string;
+      choice: "local" | "google" | "later";
+    };
 
 /** Calendar-only data the signed-in owner may receive from the integration. */
 export interface GoogleCalendar {
@@ -30,6 +79,7 @@ export interface GoogleExternalEvent {
 }
 
 export interface GoogleStatus {
+  dedicated?: DedicatedCalendar | null;
   connected: boolean;
   account: string | null;
   scopes: string[];

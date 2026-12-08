@@ -451,7 +451,13 @@ test("calendar views, pointer scheduling, recurring exceptions, durable accounti
     await b
       .rpc("restore_workspace", { expected_owner: B, backup })
       .throwOnError();
-    expect(await snap(b)).toEqual(backup);
+    // Portability preserves calendar content. A restored task block requires
+    // explicit opt-in before it can issue any Google write on the new account.
+    const restoredBackup = {
+      ...backup,
+      blocks: backup.blocks.map((row) => ({ ...row, google_sync: null })),
+    };
+    expect(await snap(b)).toEqual(restoredBackup);
     await page.reload();
     await nav("Calendar");
     await expect(
@@ -515,7 +521,7 @@ test("calendar views, pointer scheduling, recurring exceptions, durable accounti
     expect((await a.from("tasks").delete().eq("id", tid)).error?.code).toBe(
       "23503",
     );
-    expect(await snap(b)).toEqual(backup);
+    expect(await snap(b)).toEqual(restoredBackup);
   } finally {
     for (const [i, c] of [a, b].entries()) {
       const w = await snap(c);

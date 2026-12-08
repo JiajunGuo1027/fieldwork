@@ -193,6 +193,7 @@ test("staged consent completes once for the current initiator and refresh retrie
   const status = () => ({
     connected: !!tokenCipher,
     account: tokenCipher ? account : null,
+    scopes: tokenCipher ? googleScopes : [],
     calendars: [],
     events: [],
   });

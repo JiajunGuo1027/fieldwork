@@ -51,7 +51,7 @@ begin
   if public.google_calendar_store(a,'finishSync',cache || jsonb_build_object('ticket',ticket,'generation',generation))
     is distinct from 'false'::jsonb then raise exception 'Stale refresh resurrected connection'; end if;
   if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
-       where n.nspname='fieldwork_google' and c.relkind='r' and c.relrowsecurity) <> 5 then
+       where n.nspname='fieldwork_google' and c.relkind='r' and c.relrowsecurity) <> 8 then
     raise exception 'RLS missing'; end if;
   if has_function_privilege('anon','public.google_calendar_store(uuid,text,jsonb)','execute')
     or has_function_privilege('authenticated','public.google_calendar_store(uuid,text,jsonb)','execute')

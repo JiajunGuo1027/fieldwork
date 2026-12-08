@@ -164,6 +164,7 @@ function Loader({
     void refresh();
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("fieldwork-calendar-synced", refresh);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", refresh);
     document.addEventListener("visibilitychange", refresh);
@@ -171,6 +172,7 @@ function Loader({
       current = false;
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("fieldwork-calendar-synced", refresh);
       window.removeEventListener("online", refresh);
       window.removeEventListener("offline", refresh);
       document.removeEventListener("visibilitychange", refresh);

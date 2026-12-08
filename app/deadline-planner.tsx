@@ -38,7 +38,10 @@ const reasons: Record<Reason, [string, string]> = {
 };
 export default function DeadlinePlanner(p: PlannerProps & { now: number }) {
   const { data: w, l, now } = p;
-  const agenda = useMemo(() => googleAgenda(p.google), [p.google]);
+  const agenda = useMemo(
+    () => googleAgenda(p.google, p.data.blocks),
+    [p.google, p.data.blocks],
+  );
   const [search, setSearch] = useState(""),
     [project, setProject] = useState(""),
     [status, setStatus] = useState(""),

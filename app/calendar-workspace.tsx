@@ -45,6 +45,7 @@ import { CalendarEditor, type L, type Selection } from "./calendar-editor";
 import { googleAgenda, googleInRange } from "../lib/google-agenda";
 import type { GoogleStatus } from "../lib/google-calendar";
 import { GoogleEventDetails, GoogleCoverage } from "./google-event-details";
+import { linkLabel } from "./google-sync-settings";
 
 const plugins = [dayGrid, timeGrid, interaction, luxon];
 const views = [
@@ -133,7 +134,10 @@ export default function CalendarWorkspace({
     }),
     [deadlines, showDeadlines] = useState(true);
   const [info, setInfo] = useState("");
-  const agenda = useMemo(() => googleAgenda(google), [google]);
+  const agenda = useMemo(
+    () => googleAgenda(google, w.blocks),
+    [google, w.blocks],
+  );
   const [externalKey, setExternalKey] = useState<string | null>(null);
   const selectedGoogle = agenda.find((e) => e.key === externalKey && e.visible);
   const [now, setNow] = useState(Date.now);
@@ -151,7 +155,15 @@ export default function CalendarWorkspace({
     });
     return {
       id: b.id + ":" + b.ordinal,
-      title: b.title,
+      title: google?.dedicated?.calendarId
+        ? b.title +
+          " · " +
+          linkLabel(
+            google.dedicated.mappings.find((m) => m.blockId === b.id)?.state ??
+              (b.google_sync ? "pending" : undefined),
+            l,
+          )
+        : b.title,
       start: b.starts_at,
       end: b.ends_at,
       allDay: b.all_day,
@@ -546,6 +558,10 @@ export default function CalendarWorkspace({
       )}
       {sel && (
         <CalendarEditor
+          dedicated={!!google?.dedicated?.calendarId}
+          link={google?.dedicated?.mappings.find(
+            (m) => m.blockId === sel.base.id,
+          )}
           selection={sel}
           data={w}
           l={l}

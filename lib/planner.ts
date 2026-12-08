@@ -97,7 +97,16 @@ export function scheduleSummary(
     googleVisible,
     googleBusy: length(merged(googleBusy)),
     total: length(intervals) + length(clipped(googleVisible, lo, hi)),
-    occupied: length(merged([...intervals, ...googleBusy])),
+    occupied: length(
+      merged([
+        ...clipped(
+          events.filter((e) => !e.google_transparent),
+          lo,
+          hi,
+        ),
+        ...googleBusy,
+      ]),
+    ),
     research,
     categories,
     projects,
@@ -173,7 +182,7 @@ export function workload(
   );
   const deadlines = new Map(tasks.map((t) => [t.id, cutoff(t)!]));
   const events = [
-    ...inRange(w, now, end),
+    ...inRange(w, now, end).filter((e) => !e.google_transparent),
     ...googleInRange(agenda, now, end, "busy"),
   ];
   // Split at event and deadline boundaries. Credit a booked minute only to its sole task.
@@ -258,7 +267,7 @@ export function riskFor(
   const events =
     active && until !== null && until > now
       ? [
-          ...inRange(w, now, until),
+          ...inRange(w, now, until).filter((e) => !e.google_transparent),
           ...googleInRange(agenda, now, until, "busy"),
         ]
       : [];

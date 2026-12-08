@@ -16,11 +16,28 @@ export type GoogleAgendaItem = {
   task_id: null;
 };
 
-export function googleAgenda(google?: GoogleStatus | null): GoogleAgendaItem[] {
+export function googleAgenda(
+  google?: GoogleStatus | null,
+  blocks?: ReadonlyArray<{ id: string }>,
+): GoogleAgendaItem[] {
   if (!google?.connected) return [];
   const calendars = new Map(google.calendars.map((c) => [c.id, c]));
   const rows = new Map<string, GoogleAgendaItem>();
+  const localIds = blocks && new Set(blocks.map((b) => b.id));
+  const mapped = new Set(
+    google.dedicated?.mappings
+      .filter(
+        (m) =>
+          m.uid && (localIds ? localIds.has(m.blockId) : m.state !== "held"),
+      )
+      .map((m) => m.uid),
+  );
   for (const event of google.events) {
+    if (
+      event.calendarId === google.dedicated?.calendarId ||
+      (event.iCalUID && mapped.has(event.iCalUID))
+    )
+      continue;
     const calendar = calendars.get(event.calendarId);
     if (!calendar || (!calendar.visible && !calendar.busy)) continue;
     // Google's date-only events occupy civil dates in the displayed calendar.

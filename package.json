@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
     "check": "tsc --noEmit",
-    "test": "node --test tests/hosting.test.mjs tests/postgres.test.mjs tests/priority.test.ts tests/research.test.ts tests/calendar.test.ts tests/planner.test.ts tests/google-auth.test.ts tests/google-auth-http.test.ts tests/google-store.test.mjs tests/google-sync.test.ts",
+    "test": "node --test tests/hosting.test.mjs tests/postgres.test.mjs tests/priority.test.ts tests/research.test.ts tests/calendar.test.ts tests/planner.test.ts tests/google-auth.test.ts tests/google-auth-http.test.ts tests/google-store.test.mjs tests/google-sync.test.ts tests/google-bidirectional.test.ts",
     "test:auth": "node --test tests/local-auth.test.mjs",
     "test:ui": "playwright test",
     "test:cloud": "playwright test --config tests/cloud.config.ts"

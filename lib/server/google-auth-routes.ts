@@ -1,5 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
-import { googleStore } from "./google-store.ts";
+import { googleStore, type GoogleStore } from "./google-store.ts";
+import {
+  appCreatedScope,
+  type DedicatedCalendar,
+  type GoogleLink,
+  type SyncCommand,
+} from "../google-calendar.ts";
+import { CalendarSyncError, createDedicatedCalendar } from "./google-target.ts";
+import { synchroniseDedicated } from "./google-bidirectional.ts";
 import {
   refreshGoogleCalendar,
   readGoogleCalendars,
@@ -93,7 +101,7 @@ async function getOwner(request: Request) {
     throw new GoogleAuthError("sign_in_required", 401);
   return data.user.id;
 }
-async function getSelection(request: Request) {
+async function readBody(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     throw new GoogleAuthError("invalid_selection");
   const reader = request.body?.getReader();
@@ -110,12 +118,16 @@ async function getSelection(request: Request) {
     }
     chunks.push(value);
   }
-  let calendars: unknown;
   try {
-    calendars = JSON.parse(Buffer.concat(chunks).toString("utf8")).calendars;
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    if (!body || Array.isArray(body) || typeof body !== "object") throw Error();
+    return body;
   } catch {
     throw new GoogleAuthError("invalid_selection");
   }
+}
+async function getSelection(request: Request) {
+  const { calendars } = await readBody(request);
   if (!Array.isArray(calendars) || calendars.length > 1000)
     throw new GoogleAuthError("invalid_selection");
   const ids = new Set<string>();
@@ -137,6 +149,58 @@ async function getSelection(request: Request) {
     };
   });
 }
+async function dedicatedStatus(store: GoogleStore) {
+  const status = await store.status();
+  if (!status.connected || !status.scopes.includes(appCreatedScope))
+    return status;
+  const target = await store.target<DedicatedCalendar | null>("status");
+  if (!target) return { ...status, dedicated: null };
+  const mappings = target.calendarId
+    ? await store.mappings<GoogleLink[]>("status")
+    : [];
+  return {
+    ...status,
+    dedicated: { ...target, mappings },
+    calendars: status.calendars.filter((c) => c.id !== target.calendarId),
+    events: status.events.filter((e) => e.calendarId !== target.calendarId),
+  };
+}
+export function syncCommand(v: Record<string, unknown>): SyncCommand {
+  const invalid = () => new CalendarSyncError("invalid_operation", 400);
+  const exact = (keys: string[]) =>
+    Object.keys(v).length === keys.length &&
+    keys.every((k) => Object.hasOwn(v, k));
+  if (
+    v.operation === "create" &&
+    v.confirmed === true &&
+    exact(["operation", "confirmed"])
+  )
+    return { operation: "create", confirmed: true };
+  if (
+    (v.operation === "enable" ||
+      v.operation === "pause" ||
+      v.operation === "sync") &&
+    exact(["operation"])
+  )
+    return { operation: v.operation };
+  const uuid = (s: unknown): s is string =>
+    typeof s === "string" &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s);
+  if (
+    v.operation === "resolve" &&
+    exact(["operation", "blockId", "version", "choice"]) &&
+    uuid(v.blockId) &&
+    uuid(v.version) &&
+    (v.choice === "local" || v.choice === "google" || v.choice === "later")
+  )
+    return {
+      operation: "resolve",
+      blockId: v.blockId,
+      version: v.version,
+      choice: v.choice,
+    };
+  throw invalid();
+}
 async function sync(config: GoogleConfig, store: Store, owner: string) {
   const current = await store.session();
   if (!current) throw new GoogleAuthError("connection_changed", 409);
@@ -144,10 +208,12 @@ async function sync(config: GoogleConfig, store: Store, owner: string) {
     try {
       return await validGoogleAccess(config, owner, store, forceGeneration);
     } catch (error) {
-      if (!(
-        error instanceof GoogleAuthError &&
-        error.message === "connection_changed"
-      ))
+      if (
+        !(
+          error instanceof GoogleAuthError &&
+          error.message === "connection_changed"
+        )
+      )
         await store.fail(
           current!.generation,
           error instanceof GoogleAuthError
@@ -169,7 +235,14 @@ async function sync(config: GoogleConfig, store: Store, owner: string) {
 }
 export async function googleAction(
   request: Request,
-  action: "status" | "connect" | "connect-sync" | "selection" | "refresh" | "disconnect",
+  action:
+    | "status"
+    | "connect"
+    | "connect-sync"
+    | "selection"
+    | "refresh"
+    | "disconnect"
+    | "bidirectional",
 ) {
   try {
     if (
@@ -188,10 +261,14 @@ export async function googleAction(
     }
     const store = adminStore(owner);
     if (action === "status")
-      return json({ ...(await store.status()), configured: true });
+      return json({ ...(await dedicatedStatus(store)), configured: true });
     if (action === "connect" || action === "connect-sync") {
       const attempt = await startGoogle(
-        config, owner, store, Date.now(), action === "connect-sync" ? "sync" : "read",
+        config,
+        owner,
+        store,
+        Date.now(),
+        action === "connect-sync" ? "sync" : "read",
       );
       return json({ url: attempt.url }, 200, {
         "Set-Cookie": cookie(
@@ -205,12 +282,50 @@ export async function googleAction(
       const revoked = await disconnectGoogle(config, owner, store);
       return json({ disconnected: true, revoked });
     }
-    if (action === "selection") await store.select(await getSelection(request));
+    if (action === "bidirectional") {
+      const command = syncCommand(await readBody(request));
+      const status = await store.status();
+      if (!status.connected || !status.scopes.includes(appCreatedScope))
+        throw new CalendarSyncError("dedicated_consent_required", 403);
+      const grant = await validGoogleAccess(config, owner, store);
+      if (command.operation === "create")
+        await createDedicatedCalendar(store, grant);
+      else if (command.operation === "pause" || command.operation === "enable")
+        await store.target(command.operation, { generation: grant.generation });
+      else {
+        if (command.operation === "resolve") {
+          await store.mappings("resolve", {
+            blockId: command.blockId,
+            version: command.version,
+            choice: command.choice,
+          });
+          if (command.choice === "later") return json({ deferred: true });
+        }
+        return json(await synchroniseDedicated(store, grant));
+      }
+      return json({ ok: true });
+    }
+    if (action === "selection") {
+      const rows = await getSelection(request);
+      const status = await dedicatedStatus(store);
+      if (
+        rows.some(
+          (r) => r.id === status.dedicated?.calendarId && (r.busy || r.visible),
+        )
+      )
+        throw new GoogleAuthError("invalid_selection");
+      await store.select(rows);
+    }
     await sync(config, store, owner);
     return json({ ...(await store.status()), configured: true });
   } catch (error) {
     if (error instanceof GoogleAuthError)
       return json({ error: error.message }, error.status);
+    if (error instanceof CalendarSyncError)
+      return json(
+        { error: error.message },
+        error.status >= 500 ? 502 : error.status,
+      );
     if (error instanceof GoogleCalendarError)
       return json({ error: error.code }, error.status >= 500 ? 502 : 409);
     return json({ error: "integration_unavailable" }, 503);

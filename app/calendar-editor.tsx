@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { Block, Workspace } from "../lib/workspace";
 import { activeTasks } from "../lib/research";
+import type { GoogleLink } from "../lib/google-calendar";
+import { linkLabel } from "./google-sync-settings";
 import {
   eventColor,
   hkInstant,
@@ -69,6 +71,8 @@ export function CalendarEditor({
   data: w,
   l,
   busy,
+  dedicated,
+  link,
   commit,
   close,
 }: {
@@ -76,6 +80,8 @@ export function CalendarEditor({
   data: Workspace;
   l: L;
   busy: boolean;
+  dedicated?: boolean;
+  link?: GoogleLink;
   commit: (c: CalendarChange) => Promise<boolean>;
   close: () => void;
 }) {
@@ -438,6 +444,39 @@ export function CalendarEditor({
           />,
         )}
         {problem && <p role="alert">{problem}</p>}
+        {dedicated && (
+          <fieldset className="google-choices">
+            <legend>
+              Google Calendar ·{" "}
+              {linkLabel(
+                link?.state ?? (b.google_sync ? "pending" : undefined),
+                l,
+              )}
+            </legend>
+            <label>
+              <input
+                type="checkbox"
+                disabled={single}
+                checked={b.google_sync ?? (!s.existing && !!b.task_id)}
+                onChange={(e) =>
+                  patch({ google_sync: e.currentTarget.checked })
+                }
+              />
+              {l(
+                "Sync this event with the dedicated calendar",
+                "将此日程同步到专属日历",
+              )}
+            </label>
+            {single && (
+              <small>
+                {l(
+                  "Change sync eligibility on the whole series.",
+                  "可在整个系列上更改同步设置。",
+                )}
+              </small>
+            )}
+          </fieldset>
+        )}
         <div className="calActions">
           {s.existing && (
             <button

@@ -14,7 +14,7 @@ Today 可保存每日核心任务和周目标，Deadlines 可核对截止前排�
 
 ## 本地运行
 
-`codex/phase-4b` 是当前双向日历同步的 QA 开发分支。本机「设置 → 集成」可选择只读连接或专属日历授权，开发进度和实测范围见 [4B 阶段记录](docs/PHASE_4B.md)。
+在 `codex/phase-4b` 的 QA 工作区，打开「设置 → 集成 → 双向同步」可查看专属日历、立即同步和逐条处理冲突。科研任务创建时间块后可同步，普通日程可在编辑框勾选。恢复 JSON 后需重新启用同步并选择日程。[4B 阶段记录](docs/PHASE_4B.md) · [本机 QA 授权](docs/GOOGLE_CALENDAR_SETUP.md)
 
 `codex/phase-4a` 包含 QA 专用的 Google Calendar 只读集成。12 月 8 日已通过真实授权、读取独立测试日历、忙闲计算与撤权测试，等待所有者验收。QA 连接已按测试步骤断开。再次试用时，从本机 Fieldwork 的「设置 → 集成」连接 Google，自行选择要显示和参与规划的日历。正式个人工作区继续运行 v0.2.0。[配置指南](docs/GOOGLE_CALENDAR_SETUP.md) · [真实运行截图及验收记录](docs/PHASE_4A.md)
 

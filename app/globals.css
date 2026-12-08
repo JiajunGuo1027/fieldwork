@@ -1631,4 +1631,9 @@ dialog {
 .google-choice label { display: inline-flex; align-items: center; gap: 6px; }
 .google-choice input { width: auto; }
 .google-actions { margin-top: 14px; }
+.sync-settings,.sync-conflict {border:1px solid var(--line); border-radius:10px; padding:14px; margin:14px 0; overflow-wrap:anywhere;}
+.sync-settings h3,.sync-conflict h4 {margin:0 0 10px;}
+.sync-versions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;}
+.sync-versions pre {white-space:pre-wrap;}
+.calendarDialog .google-choices input[type=checkbox] {width:auto; margin-right:.5rem;}
 @media (max-width: 520px) { .google-choice strong { flex-basis: 100%; } }

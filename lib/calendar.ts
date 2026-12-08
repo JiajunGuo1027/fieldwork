@@ -1,4 +1,5 @@
 import * as recurrence from "rrule";
+import { DateTime } from "luxon";
 import { googleInRange, type GoogleAgendaItem } from "./google-agenda.ts";
 import type {
   Block,
@@ -53,7 +54,16 @@ export function repeatParts(rule: string | null) {
   );
   if (
     !["DAILY", "WEEKLY", "MONTHLY"].includes(parts.FREQ) ||
-    Object.keys(parts).some((k) => !["FREQ", "COUNT", "INTERVAL"].includes(k))
+    Object.keys(parts).some(
+      (k) =>
+        !["FREQ", "COUNT", "INTERVAL", "BYDAY", "UNTIL", "WKST"].includes(k),
+    ) ||
+    (parts.BYDAY &&
+      !/^(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*$/.test(
+        parts.BYDAY,
+      )) ||
+    (parts.WKST && !/^(MO|TU|WE|TH|FR|SA|SU)$/.test(parts.WKST)) ||
+    (parts.UNTIL && (parts.COUNT || !/^\d{8}(T\d{6}Z)?$/.test(parts.UNTIL)))
   )
     return null;
   const count = parts.COUNT === undefined ? Infinity : Number(parts.COUNT),
@@ -83,6 +93,7 @@ export function eventFields(b: EventFields): EventFields {
     description,
     notes,
     reminder_minutes,
+    google_transparent,
   } = b;
   return {
     title,
@@ -96,6 +107,7 @@ export function eventFields(b: EventFields): EventFields {
     description,
     notes,
     reminder_minutes,
+    ...(google_transparent != null ? { google_transparent } : {}),
   };
 }
 export function applyCalendarChange(
@@ -126,16 +138,33 @@ export function applyCalendarChange(
     exceptions,
   };
 }
+function wallClock(timestamp: number, b: Block, toWall: boolean) {
+  if (b.all_day || !b.timezone || b.timezone === "Asia/Hong_Kong")
+    return timestamp + (toWall ? offset : -offset);
+  return DateTime.fromMillis(timestamp, { zone: toWall ? b.timezone : "UTC" })
+    .setZone(toWall ? "UTC" : b.timezone, { keepLocalTime: true })
+    .toMillis();
+}
 function floatingSeries(
   b: Block,
   rule: NonNullable<ReturnType<typeof repeatParts>>,
 ) {
+  const options = RRule.parseString(b.recurrence_rule!.replace(/^RRULE:/, ""));
+  if (options.until) {
+    const natural = /UNTIL=\d{8}(?:;|$)/.test(b.recurrence_rule!);
+    options.until = new Date(
+      natural
+        ? options.until.getTime() + 86400000 - 1
+        : wallClock(options.until.getTime(), b, true),
+    );
+  }
   return new RRule(
     {
+      ...options,
       freq: RRule[rule.freq as "DAILY" | "WEEKLY" | "MONTHLY"],
       count: Number.isFinite(rule.count) ? rule.count : undefined,
       interval: rule.interval,
-      dtstart: new Date(Date.parse(b.starts_at) + offset),
+      dtstart: new Date(wallClock(Date.parse(b.starts_at), b, true)),
     },
     true,
   );
@@ -145,7 +174,7 @@ export function originalStarts(b: Block, last: number) {
   if (!rule?.freq) return [b.starts_at];
   return floatingSeries(b, rule)
     .all((_, i) => i <= last)
-    .map((date) => new Date(date.getTime() - offset).toISOString());
+    .map((date) => new Date(wallClock(date.getTime(), b, false)).toISOString());
 }
 export function occurrences(
   b: Block,
@@ -171,7 +200,7 @@ export function occurrences(
   const series = floatingSeries(b, rule);
   // Floating Hong Kong wall time preserves the local weekday and month at UTC date boundaries.
   series.all((date, ordinal) => {
-    const start = date.getTime() - offset;
+    const start = wallClock(date.getTime(), b, false);
     if (start >= hi) return false;
     if (!overrides.has(ordinal) && start + duration > lo)
       add(
@@ -208,7 +237,9 @@ export function scheduledMinutes(
 ) {
   let total = 0;
   for (const b of w.blocks.filter((b) => b.task_id === taskId)) {
-    const count = repeatParts(b.recurrence_rule)?.count ?? 1;
+    let count = repeatParts(b.recurrence_rule)?.count ?? 1;
+    if (count === Infinity && b.recurrence_rule?.includes("UNTIL="))
+      count = floatingSeries(b, repeatParts(b.recurrence_rule)!).count();
     if (!Number.isFinite(count)) return Infinity;
     const duration = (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000;
     total += count * duration;
@@ -282,6 +313,7 @@ export function scheduleWarnings(
         finish = Date.parse(e.ends_at);
       for (const other of external) {
         if (
+          e.google_transparent ||
           Date.parse(other.starts_at) >= finish ||
           Date.parse(other.ends_at) <= start
         )
@@ -299,6 +331,8 @@ export function scheduleWarnings(
       }
       for (const o of others)
         if (
+          !o.google_transparent &&
+          !e.google_transparent &&
           (o.id !== e.id || o.ordinal !== e.ordinal) &&
           Date.parse(o.starts_at) < finish &&
           Date.parse(o.ends_at) > start

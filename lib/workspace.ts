@@ -1,6 +1,6 @@
-import { hkDay, offsetDay } from "./planning";
-export { hkDay, offsetDay, comparePriority } from "./planning";
-import { blocks, projectNames, tasksSeed, suggestions, demoDate } from "./demo";
+import { hkDay, offsetDay } from "./planning.ts";
+export { hkDay, offsetDay, comparePriority } from "./planning.ts";
+import { blocks, projectNames, tasksSeed, suggestions, demoDate } from "./demo.ts";
 export const projectDefaults = {
   description: "",
   color: "#48765f",
@@ -78,6 +78,7 @@ export const defaultCalendar = {
 export type CalendarSettings = typeof defaultCalendar;
 export type Category = { id: string; name: string; color: string };
 export type EventFields = {
+  google_transparent?: boolean | null;
   title: string;
   starts_at: string;
   ends_at: string;
@@ -96,6 +97,7 @@ export type CalendarException = EventFields & {
   cancelled: boolean;
 };
 export type Block = EventFields & {
+  google_sync?: boolean | null;
   revision: string;
   event_source: string;
   external_calendar_id: string | null;

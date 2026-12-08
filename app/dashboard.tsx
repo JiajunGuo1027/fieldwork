@@ -83,7 +83,7 @@ export default function Dashboard({
 }: Props) {
   const [page, setPage] = useState<Page>("Today"),
     [mobile, setMobile] = useState(false);
-  const google = useGoogleIntegration(client, owner);
+  const google = useGoogleIntegration(client, owner, data.blocks.map(b=>b.id+b.revision).join(","));
   const [googleCallback, setGoogleCallback] = useState<string | null>(null);
   useEffect(() => {
     if (!client) return;

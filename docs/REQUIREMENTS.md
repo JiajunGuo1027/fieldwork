@@ -1,5 +1,7 @@
 # Requirements and acceptance criteria
 
+Phase 4B uses one application-created secondary calendar for QA A. Event edits and individual cancellations may travel in either direction after eligibility is set. Matching event IDs, recurrence instance identities, pending changes and conflicting versions must survive a server restart. The owner chooses between incompatible edits. Private task metadata stays in Fieldwork. Reconnecting the same Google account resumes the existing mapping after manual enablement. [Acceptance evidence](PHASE_4B.md)
+
 The private Personal Beta is deployed and tagged v0.2.0. On 4 December 2026 the owner confirmed successful sign-in and normal use on Windows, MacBook and iPhone. Use the dedicated QA project for write and restore exercises. [Device checklist](PERSONAL_BETA.md)
 
 The owner plans experiments, simulations, papers, teaching and personal activities across Windows, macOS and iPhone. Travel between Hong Kong and mainland China makes a predictable time zone and graceful degradation important. The working week and display timezone should eventually be configurable. Default timezone is Asia/Hong_Kong.

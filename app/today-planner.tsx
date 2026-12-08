@@ -195,7 +195,10 @@ export default function TodayPlanner({
   const { data: w, l } = p,
     today = civilDay(now),
     ref = day === today ? now : midnight(day);
-  const agenda = useMemo(() => googleAgenda(p.google), [p.google]);
+  const agenda = useMemo(
+    () => googleAgenda(p.google, p.data.blocks),
+    [p.google, p.data.blocks],
+  );
   const [externalKey, setExternalKey] = useState<string | null>(null);
   const selectedGoogle = agenda.find((e) => e.key === externalKey && e.visible);
   const s = scheduleSummary(w, day, 1, agenda),

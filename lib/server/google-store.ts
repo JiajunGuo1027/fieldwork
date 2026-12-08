@@ -50,6 +50,30 @@ export function googleStore(admin: SupabaseClient, owner: string) {
     await call<void>("select", { calendars });
   }
   return {
+    target: async <T>(
+      operation: string,
+      payload: Record<string, unknown> = {},
+    ): Promise<T> => {
+      const { data, error } = await admin.rpc("google_sync_target", {
+        expected_owner: owner,
+        operation,
+        payload,
+      });
+      if (error) throw Error("sync_target_unavailable");
+      return data as T;
+    },
+    mappings: async <T>(
+      operation: string,
+      payload: Record<string, unknown> = {},
+    ): Promise<T> => {
+      const { data, error } = await admin.rpc("google_event_mapping", {
+        expected_owner: owner,
+        operation,
+        payload,
+      });
+      if (error) throw Error("sync_state_changed");
+      return data as T;
+    },
     begin: (
       stateHash: string,
       browserHash: string,

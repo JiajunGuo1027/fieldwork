@@ -209,3 +209,113 @@ it("isolates provider credentials, selections and versioned snapshots by authent
   await rpc(a, "begin", { ...attempt, expiresAt: "2000-01-01T00:00:00Z" });
   assert.equal(await rpc(a, "consume", attempt), null);
 });
+
+it("binds one secondary calendar per owner and rejects crossed leases, stale edits and browser access", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const a = crypto.randomUUID(),
+    b = crypto.randomUUID();
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+    grant usage on schema auth to authenticated,anon;`);
+  await db.query("insert into auth.users values ($1),($2)", [a, b]);
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  for (const file of (await readdir(dir)).sort())
+    await db.exec(await readFile(new URL(file, dir), "utf8"));
+  const rpc = async (fn, uid, op, payload = {}) =>
+    (
+      await db.query("select public." + fn + "($1,$2,$3) as data", [
+        uid,
+        op,
+        JSON.stringify(payload),
+      ])
+    ).rows[0].data;
+  const target = "google_sync_target",
+    map = "google_event_mapping",
+    grants = "google_calendar_store";
+  await db.exec("set role service_role");
+  async function setup(owner, account) {
+    const attempt = {
+      stateHash: "s",
+      browserHash: "b",
+      verifierCipher: "dummy",
+      expiresAt: new Date(Date.now() + 600000).toISOString(),
+    };
+    await rpc(grants, owner, "begin", attempt);
+    await rpc(grants, owner, "consume", attempt);
+    await rpc(grants, owner, "connect", {
+      stateHash: "s",
+      tokenCipher: "dummy",
+      account,
+      scopes: ["https://www.googleapis.com/auth/calendar.app.created"],
+    });
+    const { generation } = await rpc(grants, owner, "session");
+    const { receipt } = await rpc(target, owner, "reserve", { generation });
+    assert.equal(
+      (await rpc(target, owner, "reserve", { generation })).reserved,
+      false,
+    );
+    await assert.rejects(
+      rpc(target, owner, "bind", {
+        generation,
+        receipt,
+        calendarId: "primary",
+      }),
+    );
+    await rpc(target, owner, "bind", {
+      generation,
+      receipt,
+      calendarId: account + "@group.calendar.google.com",
+    });
+    const { lease } = await rpc(target, owner, "begin", { generation });
+    return { generation, lease };
+  }
+  const ga = await setup(a, "synthetic-a"),
+    gb = await setup(b, "synthetic-b");
+  await assert.rejects(rpc(map, b, "stage", { ...ga, items: [] }));
+  assert.equal(
+    await rpc(target, a, "begin", { generation: ga.generation }),
+    null,
+  );
+  await rpc(map, a, "stage", {
+    ...ga,
+    full: true,
+    items: [{ id: "remote1", value: { title: "synthetic" } }],
+  });
+  assert.equal((await rpc(map, b, "work", gb)).items.length, 0);
+  const { items } = await rpc(map, a, "work", ga);
+  assert.equal(items.length, 1);
+  const guard = {
+    ...ga,
+    blockId: items[0].map.block_id,
+    version: items[0].map.version,
+    revision: null,
+  };
+  await rpc(map, a, "issue", {
+    ...guard,
+    conflict: { fields: ["event.title"] },
+  });
+  await assert.rejects(rpc(map, a, "check", guard));
+  const [link] = await rpc(map, a, "status");
+  await assert.rejects(
+    rpc(map, b, "resolve", {
+      blockId: link.blockId,
+      version: link.version,
+      choice: "google",
+    }),
+  );
+  await rpc(map, a, "resolve", {
+    blockId: link.blockId,
+    version: link.version,
+    choice: "later",
+  });
+  await rpc(target, a, "finish", { ...ga, cursor: "abc" });
+  await assert.rejects(rpc(map, a, "work", ga));
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("reset role; set role " + role);
+    for (const owner of [a, b])
+      for (const fn of [target, map])
+        await assert.rejects(rpc(fn, owner, "status"), /permission denied/);
+  }
+});

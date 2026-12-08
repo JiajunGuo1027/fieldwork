@@ -1,8 +1,12 @@
 # Architecture and decisions
 
-## Phase 4B · consent for a dedicated calendar
+## Phase 4B · dedicated calendar synchronization
 
 The QA server offers distinct read-only and dedicated-sync consent routes. The encrypted one-time OAuth state carries the selected mode through the signed-in callback completion. The server verifies the exact scope set for the chosen mode and enforces that set again when refreshing the grant. Dedicated sync adds only `calendar.app.created`. Calendar provisioning and event writes require separate checks on the server. [Phase 4B record](PHASE_4B.md)
+
+The Settings and Calendar UI send a small command to the same-origin Next.js Node route. The route authenticates the Fieldwork session, derives the owner, retrieves the encrypted Google grant and acquires that owner's database lease. The provider calendar ID comes from a persisted creation receipt. The server rechecks Google calendar metadata, ownership and secondary status before reconciliation. A lost creation acknowledgment can be recovered by locating that receipt.
+
+The synchronizer stages complete paginated changes in a private database cache. It compares the last synchronized values, the current local time block and Google's current event, including original occurrence times for recurring exceptions. Disjoint field changes merge automatically. Conflicting edits retain both versions for a decision in Settings. Conditional provider writes and local revisions guard both sides. Retried creates use a persisted event ID and private binding. The planning views use the mapped local block once and respect transparent availability. Manual sync is the only trigger for provider event writes. [API conditional operations](https://developers.google.com/workspace/calendar/api/guides/version-resources) · [Incremental synchronization](https://developers.google.com/workspace/calendar/api/guides/sync)
 
 ## Phase 4A · read-only calendar adapter
 

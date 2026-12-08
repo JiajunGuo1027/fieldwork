@@ -1,5 +1,17 @@
 # Database schema
 
+## Phase 4B · dedicated QA calendar
+
+| Storage | Purpose |
+|---|---|
+| `scheduled_blocks.google_sync` | Nullable per-event eligibility. New task time blocks default to eligible. Normal events require a selection. A restored block requires a fresh opt-in. |
+| `scheduled_blocks.google_transparent`, `calendar_exceptions.google_transparent` | Preserve Google free/busy semantics for timed and all-day events, including after portability restore. |
+| `fieldwork_google.sync_targets` | One target per Fieldwork owner with a Google-account hash, creation receipt, Google secondary calendar ID, enable flag, lease, incremental cursor and last result. |
+| `fieldwork_google.event_maps` | Maps a block UUID to a provider event ID within that target. Contains binding, base calendar fields, local revision, ETag, iCalUID, pending/conflict state, decision version and retired identities. A local deletion retains enough private context to recover the task link if the owner keeps Google's edit. |
+| `fieldwork_google.sync_resources` | Per-owner, sanitized provider state, including cancelled resources and original instance keys. Disconnect clears this cache. |
+
+The three additive QA migrations have versions `20261208000100`, `20261208000200` and `20261208000300`. Private tables have RLS and no browser grants. Only the server role can call the target and mapping RPCs. Workspace restore accepts the existing v1–v4 formats. It pauses sync, holds old mappings and strips outgoing eligibility and external identity. It restores busy/free information as calendar content. Mappings, cursors, OAuth credentials and conflict decisions live outside portable JSON. [Phase report](PHASE_4B.md)
+
 ## Phase 4A · QA integration store
 
 Two additive QA migrations (`20261204000100`, `20261204000200`) introduce the private `fieldwork_google` schema. The five tables below have RLS enabled. Browser roles have no direct access to the schema or its RPC. The Node server binds each private operation to the verified Supabase user ID. The service key stays on the server.
