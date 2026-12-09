@@ -21,7 +21,9 @@ Fieldwork 的登录账户与 Google 授权分别管理。QA 只使用独立的 G
 
 ### Google 要求验证域名时
 
-使用 QA 项目所有者的账号打开 Google Search Console，新增「网址前缀」资源 `https://fieldwork-qa-info.netlify.app/`。若列有「HTML 标记」，选它并保留该页面。请在单独授权后把此公开验证标记放到 QA 说明站首页的 `<head>`，再由项目所有者点击「验证」。验证成功后保留标记，回 Google Auth Platform 重新保存品牌。Netlify 的上级域名由平台管理；若 Google 只接受上级域名的 DNS 验证，应记录具体提示，再选择所有者可验证的域名。[Search Console 所有权验证](https://support.google.com/webmasters/answer/9008080)
+QA 项目所有者已在 Google Search Console 验证网址前缀资源 `https://fieldwork-qa-info.netlify.app/`。后续更新首页时应保留现有 HTML 验证标记。可在该资源的「设置 → 所有权验证」查看状态。[Search Console 所有权验证](https://support.google.com/webmasters/answer/9008080)
+
+本项目的 Google Cloud 品牌面板提示等待 24 小时，从 Search Console 首次显示验证成功时算起。满 24 小时后，用管理 QA 项目的同一账号打开「Google Auth Platform → 品牌塑造 → 品牌验证问题」，选择「我已解决相关问题」并点击「继续」。按下一页提示确认是否重新提交。若 Google 仍报告需要登录或读取旧内容，可在 Search Console 分别检查首页和政策的完整网址，点「测试实际网址」并查看该次抓取的 HTML。预期首页主标题为 `Fieldwork QA`，政策主标题为 `Fieldwork QA 隐私权政策`。保留 Google 返回的具体抓取或审核原因，以便定位。OAuth 的发布状态另在「目标对象」中核对。[Google 品牌验证要求](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification) · [Search Console 网址检查工具](https://support.google.com/webmasters/answer/9012289?hl=zh-Hans)
 
 ## Apple 日历接入
 

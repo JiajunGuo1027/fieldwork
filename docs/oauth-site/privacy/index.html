@@ -1,21 +1,70 @@
 <!doctype html>
 <html lang="zh-Hans">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Fieldwork QA 获取、使用、存储和删除 Google Calendar 数据的方式。">
-  <title>隐私权政策 · Fieldwork QA</title><link rel="stylesheet" href="/style.css">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fieldwork QA 隐私权政策 | Privacy Policy</title>
+  <meta name="description" content="Fieldwork QA 访问哪些 Google 日历数据、如何使用和保存、发送给谁，以及如何断开连接并请求删除。">
+  <link rel="canonical" href="https://fieldwork-qa-info.netlify.app/privacy/">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header><a class="brand" href="/">Fieldwork QA</a><nav aria-label="主导航"><a href="/">应用说明</a><a aria-current="page" href="/privacy/">隐私权政策</a></nav></header>
+  <header>
+    <a class="brand" href="/">Fieldwork QA</a>
+    <nav aria-label="导航">
+      <a href="/">应用首页</a>
+      <a href="#english" lang="en">English</a>
+    </nav>
+  </header>
   <main>
-    <h1>隐私权政策</h1><p class="intro">本政策适用于 Fieldwork QA 及其 Google Calendar 连接。生效日期为 2026 年 12 月 8 日。</p>
-    <section><h2>获取和使用的数据</h2><p>你主动连接后，应用使用 Google 账户的日历标识、日历列表和权限信息确认连接。对你选择的日历，应用读取活动标题、起止时间、时区、重复情况及忙闲状态，用于展示日程与计算可用时间。</p>
-    <p>若启用双向同步，应用还处理专属日历活动的说明、地点、提醒、外部 ID、修订版本及冲突记录，用来同步修改、处理删除并防止重复。Fieldwork 的任务优先级、实际耗时、任务依赖和私人任务笔记保存在工作区。请只在日程标题、地点和说明中填写你愿意同步给 Google 的内容。</p></section>
-    <section><h2>服务提供方及使用限制</h2><p>Google 提供授权和 Calendar API，Supabase 提供账户、数据库及后台运行能力，Netlify 托管公开说明页和已部署的 Fieldwork 网页。服务提供方可能处理提供服务所需的网络请求、IP 地址和运行记录。</p>
-    <p>Google 用户数据仅用于你启用的日历与规划功能。Fieldwork 对从 Google API 接收的信息的使用和传输遵循 Google API Services User Data Policy，包括 Limited Use 要求。Fieldwork 不出售 Google 用户数据，也不将其用于广告或训练通用 AI 模型。 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a></p></section>
-    <section><h2>存储、保留和删除</h2><p>Google 授权令牌由服务端加密保存，与 Fieldwork 用户关联。普通工作区 JSON 导出包含本地日程及其提醒，排除 OAuth 凭据。账户之间的数据访问受身份验证和所有者隔离约束。</p>
-    <p>在「设置 → 集成」断开 Google 连接，会停止该账户的后台同步、移除本地授权并请求 Google 撤权，同时清理只读缓存。为保留工作记录、解决冲突及支持安全重连，本地日程、专属日历绑定和事件映射可继续保留。Google 日历中已有的活动由你管理。你也可以在 Google 账户的第三方连接设置中撤销访问。</p>
-    <p>如需删除 Fieldwork 账户及其关联的服务端日历数据，请通过 Google 授权页面所列的开发者支持邮箱提交请求。开发者会核实账户归属。你自行导出的文件需由你删除。 <a href="https://myaccount.google.com/connections">管理 Google 第三方连接</a></p></section>
-    <section lang="en"><h2>Google Calendar data</h2><p>Fieldwork QA uses selected calendar data for display, scheduling and conflict detection. Optional two-way writes are limited to the bound application-created calendar. Supabase processes authenticated workspace and synchronization data. Tokens are encrypted on the server. Disconnecting stops background work and clears the read-only cache. Local records and mappings are retained for safe reconnection. Request account deletion through the support email on the Google consent screen.</p></section>
-    <footer><a href="/">返回 Fieldwork QA 应用说明</a></footer>
+    <h1>Fieldwork QA 隐私权政策</h1>
+    <p>更新于 <time datetime="2026-12-09">2026 年 12 月 9 日</time>。本政策适用于 Fieldwork QA 公开说明站、科研测试工作区及其可选的 Google Calendar 连接。</p>
+    <p class="intro">浏览说明站无需提供账户或日历数据。进入受邀工作区后，你可以在「设置 → 集成」选择是否授权 Google，以及哪些日历可参与科研排程。</p>
+
+    <section>
+      <h2>访问哪些数据，用来做什么</h2>
+      <dl>
+        <dt>工作区身份和 Google 连接</dt>
+        <dd>Supabase 处理 Fieldwork 登录邮箱和用户 ID。连接 Google 后，应用用主日历标识（通常是邮箱）识别你授权的账户，记录已授予的权限，并使用访问令牌和刷新令牌代表该账户请求 Calendar API。</dd>
+        <dt>日历列表权限 <code>calendar.calendarlist.readonly</code></dt>
+        <dd>读取日历 ID、名称、主日历标记、时区、颜色及访问权限，用来生成可选日历列表并识别只有忙闲访问权的日历。</dd>
+        <dt>活动只读权限 <code>calendar.events.readonly</code></dt>
+        <dd>Google 授予对该账户可访问活动的读取权限。Fieldwork QA 按你的显示或忙闲选择请求日程，处理标题、起止日期或时间、时区、全天与重复实例、取消状态、忙闲状态、活动标识及修订号。日历、今日和每周计划用这些信息显示活动、核算可用时长及提示重叠。</dd>
+        <dt>专属日历权限 <code>calendar.app.created</code></dt>
+        <dd>选择双向同步时才申请。Google 允许管理应用创建的辅助日历及其中的活动。Fieldwork QA 只写入该账户确认的一本专属日历。同步字段包括标题、说明、地点、起止时间、时区、重复规则及例外、忙闲和提醒。应用检查活动的类型、锁定和参与者标记，以保护共享或受限制的活动。</dd>
+      </dl>
+      <p>开启专属同步后，科研任务的执行时段可默认参与同步，普通日程可以逐项选择。写入 Google 的标题可能包含任务名称。任务笔记、文献链接、依赖关系、优先级、任务截止日期和实际工时留在工作区。请只在日程标题、说明和地点中填写你愿意发送给 Google 的内容。</p>
+    </section>
+    <section>
+      <h2>数据发送给谁，怎样保护</h2>
+      <p>Google 处理授权、日历读取，以及你启用的专属日历写入。Supabase 为测试工作区提供身份验证、数据库和后台同步。Netlify 托管这两页公开说明；访问时托管服务可能处理 IP 地址、请求路径和时间。托管这些页面无需取得你的工作区记录或 Google 令牌。</p>
+      <p>应用通过 HTTPS 连接 Google 和 Supabase。OAuth 令牌在服务端使用 AES-256-GCM 加密，并与 Fieldwork 用户关联。行级安全策略和服务端的所有者检查限制账户间访问。同步状态记录时间、数量和错误码；普通工作区 JSON 备份排除 OAuth 凭据。</p>
+      <p>Google 用户数据仅用于这里列出的日历与排程功能。Fieldwork QA 不出售这些数据，不向广告商或数据经纪商提供数据，也不把数据交给 AI 服务或用于训练模型。该应用没有图像生成或编辑功能，亦不使用 Google API 生成或传播未经当事人同意的私密图像。来自 Google API 的数据依照 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> 的 Limited Use 要求处理。另见 <a href="https://developers.google.com/terms">Google APIs Terms of Service</a>。</p>
+    </section>
+    <section>
+      <h2>数据保留、撤权和删除</h2>
+      <p>连接期间，日历列表及所选只读日程按滑动时间窗口暂存，覆盖过去 30 天至未来约六个月；成功刷新后替换该快照。专属日历另存事件映射、上次同步版本和待处理冲突，用来避免重复并保护两端的修改。开启后台同步后，服务端也会在网页关闭时检查变化。</p>
+      <p>在「设置 → 集成 → 断开账户」确认后，应用移除本地授权凭据、只读缓存和账户的后台作业，并向 Google 请求撤权。若界面提示撤权未获确认，可以在 <a href="https://myaccount.google.com/connections">Google 账户的第三方连接</a> 中直接移除 Fieldwork QA。</p>
+      <p>断开后，本地日程、专属日历绑定和事件映射仍保留在工作区，以保存历史和支持同账户重连。Google 中已有的日程由你在 Google Calendar 管理。你可申请删除工作区账户及其关联记录；已下载到个人设备的导出文件由你自行保管和删除。</p>
+    </section>
+    <section id="contact">
+      <h2>联系与删除请求</h2>
+      <p>在 Google 授权页面点开应用名 <strong>Fieldwork QA</strong>，可查看用户支持邮箱。请从你的 Fieldwork 登录邮箱联系维护者，说明要删除的账户或 Google 关联数据。维护者核对归属后处理。请求只需说明范围，无需提供密码、令牌或日程正文。</p>
+    </section>
+
+    <section id="english" lang="en" aria-labelledby="english-heading">
+      <h2 id="english-heading">Fieldwork QA Privacy Policy</h2>
+      <p>Updated December 9, 2026. This policy covers the public information site and the invited research workspace. Visiting the information site does not connect a Google account.</p>
+      <h3>Data and purpose</h3>
+      <p>Supabase processes your workspace email and user ID for sign-in. If you connect Google, the app uses your primary calendar ID (often an email address), granted scopes and OAuth tokens to identify the connection and make authorized requests. It reads calendar names, IDs, access roles, time zones and colors so you can choose your calendars.</p>
+      <p>For calendars you select for display or availability, the app reads event titles, dates, times, time zones, busy status, cancellations, recurrence identifiers and revisions. It uses them for calendar views, weekly plans and scheduling conflicts. You can connect these calendars for read-only use.</p>
+      <p>If you enable two-way sync, the server checks the identity of the single app-created calendar you confirmed. Event titles, descriptions, locations, times, recurrence exceptions, reminders and busy status can travel in both directions. Task work sessions may be eligible by default and ordinary events can be selected individually. A session title can contain a task name. Private research notes, task dependencies, deadlines and actual work duration stay in the workspace.</p>
+      <h3>Service providers and security</h3>
+      <p>Google handles consent and calendar requests. Supabase provides workspace authentication, storage and background execution. Netlify serves the public pages and may process request metadata such as IP, path and time. The app uses HTTPS for cloud connections, encrypts OAuth tokens on the server with AES-256-GCM, and restricts access by workspace owner. Portable workspace backups exclude credentials.</p>
+      <p>Google user data serves the calendar features described here. It is not sold or used for advertising, sent to AI services or used to train models. Fieldwork QA has no image generation or editing feature and does not use Google APIs for non-consensual intimate imagery. Its use and transfer of Google API data follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including Limited Use.</p>
+      <h3>Retention, deletion and contact</h3>
+      <p>Successful refreshes replace the read-only cache, covering the past 30 days and approximately six months ahead. Dedicated-calendar mappings and previous revisions support reconnection and conflict resolution. In Settings → Integrations, disconnecting removes stored authorization credentials, the read-only cache and background jobs, and requests revocation at Google. You can also <a href="https://myaccount.google.com/connections">revoke access in your Google Account</a>.</p>
+      <p>Local events and mapping history are retained after disconnect. Existing Google events and your downloaded exports remain under your control. To request deletion of your workspace or its associated Google data, contact the developer support email shown under Fieldwork QA on the Google consent screen. Send the request from your workspace email and identify the data to delete so the maintainer can verify account ownership.</p>
+    </section>
+    <footer><a href="/">返回 Fieldwork QA 首页 / Application homepage</a></footer>
   </main>
-</body></html>

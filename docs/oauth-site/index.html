@@ -1,27 +1,44 @@
 <!doctype html>
 <html lang="zh-Hans">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="TlnSbwa8EdjTEtVB0b-5d-4cwY2HUWEDgnADRfuKx7Q" />
-  <meta name="description" content="Fieldwork QA 的应用说明和 Google Calendar 权限用途。">
-  <title>Fieldwork QA · 应用说明</title><link rel="stylesheet" href="/style.css">
+  <title>Fieldwork QA</title>
+  <meta name="description" content="Fieldwork QA 是面向个人研究者的科研计划应用，可将任务安排到日历、发现时间冲突，并按需与 Google Calendar 同步。">
+  <link rel="canonical" href="https://fieldwork-qa-info.netlify.app/">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header><a class="brand" href="/">Fieldwork QA</a><nav aria-label="主导航"><a aria-current="page" href="/">应用说明</a><a href="/privacy/">隐私权政策</a></nav></header>
+  <header>
+    <a class="brand" href="/" aria-current="page">Fieldwork QA</a>
+    <nav aria-label="导航">
+      <a href="https://fieldwork-qa-info.netlify.app/privacy/">隐私权政策</a>
+      <a href="#english" lang="en">English</a>
+    </nav>
+  </header>
   <main>
-    <h1>个人科研规划与日历</h1>
-    <p class="intro">Fieldwork 把科研项目、任务、截止日期和执行时间块放在一个私人工作区里。Fieldwork QA 是用于验证这些功能的独立测试应用。</p>
-    <section><h2>连接 Google Calendar 后可以做什么</h2>
-      <p>在设置中连接 Google 账户，选择希望显示的日历，以及哪些忙碌时段参与规划。你可以把一项科研任务安排到多个时间块，同时保留原来的截止日期。</p>
-      <p>启用双向同步时，Fieldwork 会要求你确认使用它创建的专属辅助日历。勾选同步的日程可以在两个应用中编辑，并附带你选择的提醒。遇到两端同时修改同一字段的情况，由你决定保留哪个版本。</p>
+    <h1>Fieldwork QA</h1>
+    <p class="intro">Fieldwork QA 是个人科研规划应用的测试版本。研究者可以把项目拆成里程碑和任务，为任务安排执行时段，并在每日和每周计划中对照截止日期查看可用时间。</p>
+    <p>例如，一项周五截止的实验报告可以安排在周三和周四各写一小时。连接 Google Calendar 后，研究者能看到这些时段与已选日历中的会议有无重叠。移动写作时段会保留任务原来的截止日期。</p>
+    <section>
+      <h2>为什么连接 Google Calendar</h2>
+      <dl>
+        <dt>选择要查看的日历</dt>
+        <dd>连接后，应用读取日历列表，供你分别选择哪些日历要显示，以及哪些日历的忙碌时段参与排程检查。</dd>
+        <dt>把现有活动纳入工作计划</dt>
+        <dd>应用读取所选日历中活动的标题、时间和忙闲状态，将它们显示在日历和今日计划里。标为空闲的活动可以显示，计算工作容量时仍保留该段时间。</dd>
+        <dt>在一本专属日历上双向同步</dt>
+        <dd>选择双向同步并确认后，应用创建一本 Google 辅助日历。在这里，科研任务的执行时段和你选入同步的普通日程可以双向更新，包括重复活动、单次变更和提醒。其他 Google 日历保持只读。</dd>
+      </dl>
+      <p>你可以只使用 Fieldwork QA 的项目和任务功能，也可以在「设置 → 集成」手动刷新、开启每 15 分钟的后台同步或断开 Google 账户。网页关闭后，已启用的后台同步仍会运行。</p>
+      <p>关于 Google 权限、日程信息的使用和删除，请阅读 <a href="https://fieldwork-qa-info.netlify.app/privacy/">Fieldwork QA 隐私权政策</a>。</p>
     </section>
-    <section><h2>你可以控制的权限</h2>
-      <dl><dt>日历列表</dt><dd>列出可选日历，帮助你选择数据来源。</dd>
-      <dt>只读日程</dt><dd>读取所选日历中的活动和忙闲信息，用于查看日程与发现时间冲突。</dd>
-      <dt>应用创建的日历</dt><dd>创建专属辅助日历并同步其中符合条件的活动、重复例外和提醒。服务端逐次核对写入目标。</dd></dl>
-      <p>可以关闭自动同步、保留手动同步，也可以在设置中断开 Google 账户。使用本地任务和项目功能无需连接 Google。</p>
+    <section id="english" lang="en" aria-labelledby="english-heading">
+      <h2 id="english-heading">About Fieldwork QA</h2>
+      <p>Fieldwork QA is a personal research planner for invited testers. Researchers organize projects into milestones and tasks, set deadlines, and reserve time for those tasks in their daily and weekly plans. One task can have several work sessions.</p>
+      <p>Connecting Google Calendar is optional. The app lists your calendars so you can choose which events to display and which busy periods to use for conflict checks. If you enable two-way sync, the app asks you to confirm a dedicated secondary calendar. Eligible work sessions, events, recurrence exceptions and reminders can sync there. Other Google calendars are read-only.</p>
+      <p>You can pause automatic sync, sync manually or disconnect in Settings → Integrations. Read the <a href="https://fieldwork-qa-info.netlify.app/privacy/#english">Fieldwork QA Privacy Policy in English</a> for the data used at each step and how to request deletion.</p>
     </section>
-    <section lang="en"><h2>About Fieldwork QA</h2><p>A private research planner for projects, tasks and scheduled work. Google Calendar is optional. You choose the calendars used for viewing and planning, and explicitly enable two-way sync to a dedicated calendar. Access is limited to invited Fieldwork accounts.</p></section>
-    <footer>如需支持，请联系 Google 授权页面列出的开发者支持邮箱。 <a href="/privacy/">阅读隐私权政策</a></footer>
+    <footer>支持及隐私请求的联系方式见 <a href="/privacy/#contact">隐私权政策中的联系说明</a>。</footer>
   </main>
-</body></html>

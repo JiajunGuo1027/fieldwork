@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { checkHosting } from "../scripts/hosting.mjs";
 
@@ -54,4 +55,18 @@ for (const host of ["Netlify", "Vercel"]) {
 test("local demo and local static QA builds keep their existing defaults", () => {
   assert.doesNotThrow(() => checkHosting({}));
   assert.doesNotThrow(() => checkHosting({ FIELDWORK_STATIC_EXPORT: "1" }));
+});
+
+test("the public QA homepage identifies the OAuth app and preserves its ownership and privacy links", async () => {
+  const directory = new URL("../docs/oauth-site/", import.meta.url);
+  const [home, privacy] = await Promise.all(
+    ["index.html", "privacy/index.html"].map((file) => readFile(new URL(file, directory), "utf8")),
+  );
+  const origin = "https://fieldwork-qa-info.netlify.app/";
+  const head = home.match(/<head>([\s\S]*?)<\/head>/i)?.[1] ?? "";
+  assert.equal([...head.matchAll(/<meta\s+name="google-site-verification"\s+content="[^"\s]+"/gi)].length, 1);
+  assert.match(home, /<h1>Fieldwork QA<\/h1>/);
+  assert.match(privacy, /<h1>Fieldwork QA 隐私权政策<\/h1>/);
+  const links = [...home.matchAll(/<a\s[^>]*?href="([^"]+)"/gi)].map((m) => new URL(m[1], origin).href);
+  assert.ok(links.includes(origin + "privacy/"));
 });

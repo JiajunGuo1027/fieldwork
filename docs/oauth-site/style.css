@@ -12,7 +12,10 @@ h1 {font-size:clamp(2rem,6vw,3rem);line-height:1.2;letter-spacing:-.025em;margin
 .intro {font-size:1.12rem;color:var(--muted)}
 section {margin:32px 0}
 h2 {font-size:1.23rem;margin:0 0 9px}
+h3 {font-size:1.02rem;margin:20px 0 6px}
+code {font-size:.91em;overflow-wrap:anywhere}
 p {margin:0 0 12px}
 dt {font-weight:650} dd {margin:0 0 12px}
 footer {border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:.92rem}
+@media(max-width:420px){header,main{padding-inline:18px}header,nav{flex-wrap:wrap}header{gap:6px 14px}nav{gap:8px 12px}}
 @media(prefers-color-scheme:dark){:root{--paper:#211f26;--ink:#f4f1f6;--muted:#c4bfca;--line:#48434f;--link:#d2bbf8}}
