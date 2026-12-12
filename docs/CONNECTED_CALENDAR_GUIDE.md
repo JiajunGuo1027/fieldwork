@@ -14,6 +14,10 @@ Fieldwork 的登录账户与 Google 授权分别管理。QA 只使用独立的 G
 
 这三项权限足以同步活动和提醒。未来 Gmail 接入需独立说明用途、增量申请同意并重新评估验证要求。[Calendar 作用域](https://developers.google.com/workspace/calendar/api/auth) · [Google 作用域分类说明](https://developers.google.com/identity/protocols/oauth2/scopes)
 
+### 现有 External QA 项目的可选操作
+
+当前 QA 已重新授权，保留现有连接进行跨七天换发复测。现阶段无需上传演示视频或提交 QA 验证申诉。以下为需要检查或重新配置 External 客户端时的记录。更改受众发布状态、客户端或重新授权须由所有者决定。重复授权会使原定的凭据观察期失去可比性。
+
 1. 项目所有者打开 QA 项目的 **Google Auth Platform → 品牌**。填写应用名称、用户支持邮箱和开发者联系邮箱。首页填 `https://fieldwork-qa-info.netlify.app/`，隐私权政策填 `https://fieldwork-qa-info.netlify.app/privacy/`。已获授权网域接受主机名时填 `fieldwork-qa-info.netlify.app`。若 Console 提示验证所有权，用该项目所有者的 Google Search Console 按实际提示验证可控制的站点。保留准确的品牌资料与可公开访问的政策。[应用首页](https://fieldwork-qa-info.netlify.app/) · [隐私政策](https://fieldwork-qa-info.netlify.app/privacy/) · [品牌说明](https://support.google.com/cloud/answer/15549049)
 2. 在 **受众群体** 核对 External 项目及当前状态，由所有者选择「发布应用」。用状态栏确认 **In production**。这一步作用于整个 Google Cloud 项目。
 3. 确认 Web 客户端仍使用精确 QA 回调 `http://127.0.0.1:3000/api/google/callback`。在同一台电脑用 QA A 登录 Fieldwork，进入 **设置 → 集成 → 重新授权 Google 账户**，选择原 Google 测试账户并同意。回到 Fieldwork 核对原专属日历后，依次恢复双向和自动同步。
@@ -33,6 +37,13 @@ QA 项目所有者已在 Google Search Console 验证网址前缀资源 `https:/
 
 **选择一处接收通知**。先选 Apple 日历或 Google Calendar iOS App 作为主提醒渠道，关闭另一款 App 对该日历的重复通知；保留日历账户同步。如果 Apple 端未显示所有 Google 提醒，先在 Google 网页确认活动级设置，再用 Google Calendar iOS App 对同一合成活动单独验收。[Google 日历 iOS 通知](https://support.google.com/calendar/answer/37242?co=GENIE.Platform%3DiOS&hl=zh-Hans)
 
+### 日程可见但锁屏没有通知
+
+1. 在苹果「日历」中点开测试日程，核对所属日历、开始时间和提醒。必要时进入「编辑」查看「提醒」和可能出现的「第二次提醒」，然后点「取消」。先不要手动补填，避免影响本次同步测试。提前通知不会在时间轴上单独生成日程。[Apple 日程提醒](https://support.apple.com/zh-cn/guide/iphone/iph3d110f84/27/ios/27)
+2. 在「日历」App 底部点「日历」，点测试日历旁的 ⓘ，核对「日程提醒」。再到「设置 → 通知 → 日历」核对「允许通知」、锁定屏幕和自定义通知中的临近日程。记录修改开关的时间。[单个日历的开关](https://support.apple.com/zh-cn/guide/iphone/iph3d1110d4/27/ios/27) · [系统通知设置](https://support.apple.com/zh-hans/guide/iphone/iphdafdf98a1/ios)
+3. 提醒前锁屏，记录通知的应用、时间和设备。若佩戴已解锁的 Apple Watch，也要查看手表。iPhone 锁定时通知可能送到手表。[Apple Watch 通知路由](https://support.apple.com/zh-cn/108369)
+4. 若 Google 保留了两条通知，手机详情只显示一条或零条，分别记录各端的值。可改用 Google Calendar iOS App 单独复测，避免把 Google 的通知记作苹果「日历」的投递结果。
+
 ## 真机验收记录
 
 只使用无参与者的独立 QA 日历和新的合成日程。以下步骤需要所有者操作实体设备。可记录香港时间、系统版本、所选通知渠道及实际结果，无需提供私人日历截图。
@@ -44,6 +55,6 @@ QA 项目所有者已在 Google Search Console 验证网址前缀资源 `https:/
 | 3 | 关掉所有 Fieldwork 标签页。在 iPhone 日历把开始时间顺延 30 分钟。先在 Google 网页确认该修改抵达 Google。 |
 | 4 | 等待下一个 15 分钟后台时段，再打开 Fieldwork。核对「上次后台成功」晚于手机修改，并核对新时间及原任务关联。 |
 | 5 | 锁屏并等待应有通知。分别记录预期和实际送达时间、是否只收到一次、专注模式状态。 |
-| 6 | 再建一个合成活动，在原提醒点之前修改或删除。确认设备已经同步，记录原提醒点是否仍响、修改后的提醒是否触发。只删除自己创建的测试活动。 |
+| 6 | 使用单独的合成活动。先在手机确认原时间及提醒，再在原提醒之前改期并确认手机已更新。选取与原提醒点错开的新开始、结束和提醒时间。记录原提醒点是否仍响、修改后的提醒是否触发。 |
 
 系统通知的实际投递由 Google、Apple 和设备设置共同决定。Fieldwork 的服务端写入成功、设备列表出现日程及锁屏通知送达是三项单独的验收结果。
