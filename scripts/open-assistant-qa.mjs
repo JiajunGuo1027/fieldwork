@@ -59,18 +59,17 @@ try {
   process.env.NEXT_PUBLIC_SUPABASE_URL = qa.url;
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = qa.key;
   process.env.NEXT_TELEMETRY_DISABLED = "1";
-  app = next({ dev: false, hostname });
-  await app.prepare();
-  const handler = app.getRequestHandler();
+  let handler;
   server = createServer((req, res) => {
+    const asset = req.method === "GET" && (
+      req.url === "/" || req.url === "/assistant" ||
+      req.url.startsWith("/_next/static/") || req.url === "/favicon.ico"
+    );
+    const proposal = req.method === "POST" && req.url === "/api/assistant";
     if (
+      !handler ||
       req.headers.host !== hostname + ":" + server.address().port ||
-      req.method !== "GET" ||
-      !(
-        req.url === "/" ||
-        req.url.startsWith("/_next/static/") ||
-        req.url === "/favicon.ico"
-      )
+      !(asset || proposal)
     ) {
       res.writeHead(404);
       res.end();
@@ -80,6 +79,9 @@ try {
   });
   server.listen(0, hostname);
   await once(server, "listening");
+  app = next({ dev: false, hostname, port: server.address().port });
+  await app.prepare();
+  handler = app.getRequestHandler();
   const origin = "http://" + hostname + ":" + server.address().port;
   step = "isolated Chrome";
   browser = await chromium.launch({ channel: "chrome", headless: check });
@@ -114,6 +116,14 @@ try {
     .locator(".assistant-access button[aria-pressed=true]")
     .first()
     .waitFor();
+  if (check && await page.locator(".assistant-access button").first().getAttribute("aria-pressed") === "false") {
+    step = "authenticated assistant web query";
+    await page.locator(".assistant-tools summary").first().click();
+    const response = page.waitForResponse(r => r.url() === origin + "/api/assistant");
+    await page.locator(".assistant-query button").click();
+    if (!(await response).ok()) throw Error();
+    await page.locator(".assistant-results").waitFor();
+  }
   console.log(
     "Fieldwork QA | AI Inbox ready. Keep this window open for local testing. No production access.",
   );

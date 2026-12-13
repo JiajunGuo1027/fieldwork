@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 5A.2 · QA only · 2026-12-13
+
+- Added authenticated web queries, plan import by paste or file, source review and partial confirmation for mixed batches. Web imports stay in Fieldwork and require an owner decision.
+- Added QA migration 23, origin and deployment checks, an isolated launcher check and browser tests with two real QA accounts. Preserved the original assistant protocol, the calendar worker and production v0.3.0.
+- Documented the Work and Dot sign-in barrier, the [cloud operating options](PHASE_5A_2_FEASIBILITY.md), [release gates](ASSISTANT_RELEASE.md) and [initial import](ASSISTANT_INITIAL_IMPORT.md).
+
 ## Unreleased · Phase 5A · QA only · 2026-12-13
 
 - Added the Windows desktop Fieldwork QA plugin, loopback tool host, isolated viewer and owner-controlled AI Inbox. Queries include project structure, task deadlines, calendar conflicts and free intervals.

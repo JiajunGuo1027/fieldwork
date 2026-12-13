@@ -1,5 +1,13 @@
 # Architecture and decisions
 
+## Phase 5A.2 · Authenticated proposals
+
+The [assistant page](../app/assistant/page.tsx) opens the existing signed-in dashboard and owner inbox. The [browser tools](../app/assistant-tools.tsx) copy a schema prompt, query the workspace and submit a document for review. The [POST handler](../lib/server/assistant-web.ts) validates the pinned project and origin, limits the body to 48 KiB, verifies the access token with Auth and uses the same user JWT for PostgREST. It returns a filtered projection or receipt with no-store caching. No service key or new model connection. The QA launcher serves only its allowed assets, the page and this POST on a random loopback port.
+
+The shared [5A service](../lib/server/assistant.ts) enforces field checks, availability, evidence, stable source keys and existing revision protections. Browser proposals always carry external origin and preview or initialization intent. They cannot set Google sync or edit synced time blocks. The original owner interface rechecks the workspace before applying changes and can [split out questions](DATABASE_SCHEMA.md). A browser logged in as the owner still controls the account. Agent-specific permission boundaries need a separate limited identity before delegating personal work.
+
+The web path removes the Windows dependency once deployed. Signed-in Work and Dot access remains unproven. The [recommended background design](PHASE_5A_2_FEASIBILITY.md) uses separate queues, a scheduler, a restricted worker, incremental source cursors and a bounded model budget. No mailbox access or scheduled AI runs are enabled. [Release controls](ASSISTANT_RELEASE.md).
+
 ## Phase 5A · Local assistant on QA
 
 The desktop model converts the user's request into a typed operation and passes it over stdin to a [small Node client](../plugins/fieldwork-qa/scripts/fieldwork.mjs). The [local HTTP host](../scripts/assistant-qa-host.mjs) listens only on 127.0.0.1:3158. The fixed POST endpoint is `/v1/assistant`. Requests and replies use AES-256-GCM, a fresh IV, separate associated data and response binding to a nonce. Reject browser-originated requests, wrong host, stale time, reuse, oversized bodies and excessive concurrency. A random session key is sealed by Windows DPAPI for the local user. Each host start replaces it. The host lasts at most eight hours. The Windows account is a trust boundary. Other processes running as this user can also invoke the tool. Do not repurpose this pairing for production.

@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1",
     "check": "tsc --noEmit",
-    "test": "node --test tests/hosting.test.mjs tests/postgres.test.mjs tests/priority.test.ts tests/research.test.ts tests/calendar.test.ts tests/planner.test.ts tests/google-auth.test.ts tests/google-auth-http.test.ts tests/google-store.test.mjs tests/google-sync.test.ts tests/google-bidirectional.test.ts tests/calendar-jobs.test.ts tests/assistant.test.mjs",
+    "test": "node --test tests/hosting.test.mjs tests/postgres.test.mjs tests/priority.test.ts tests/research.test.ts tests/calendar.test.ts tests/planner.test.ts tests/google-auth.test.ts tests/google-auth-http.test.ts tests/google-store.test.mjs tests/google-sync.test.ts tests/google-bidirectional.test.ts tests/calendar-jobs.test.ts tests/assistant.test.mjs tests/assistant-web.test.ts",
     "assistant:qa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/assistant-qa-host.mjs",
     "assistant:open": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/open-assistant-qa.mjs",
     "test:assistant:qa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/assistant.cloud.mjs",

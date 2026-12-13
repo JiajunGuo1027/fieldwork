@@ -1,5 +1,11 @@
 # Database schema
 
+## Phase 5A.2 · QA migration 23
+
+[assistant_review](../supabase/migrations/20261213000400_assistant_review.sql) adds one security invoker function, `public.assistant_apply_known(target uuid)`. Only the authenticated owner can act on the corresponding pending batch. The function takes the same owner lock as the original submit and decision paths. It checks the basis, disallows Google changes and refuses a known change that references a deferred record. A single transaction dismisses the original preview, writes and approves the confirmed subset, then stages the uncertain subset against the new basis. Stable child request identifiers contain the original batch ID. A failure rolls back both outcomes. An older undo remains blocked if a later write changed the row version, even after restoring the same estimate.
+
+No additional tables, client credential grants, agenda imports or v4 backup format changes. The previous 20 production migrations remain in place. Apply 21–23 only under the [separate release procedure](ASSISTANT_RELEASE.md).
+
 ## Phase 5A · QA only
 
 Migrations [21](../supabase/migrations/20261213000200_assistant.sql) and [22](../supabase/migrations/20261213000300_assistant_queue.sql) follow the production baseline of 20. They were applied only to fieldwork-qa. Keep `fieldwork_ai` outside exposed PostgREST schemas. All three tables have owner policies and use `auth.uid()`. Client RPCs are security invoker. The narrowly projected busy-calendar helper uses a fixed search path and explicit owner filters.

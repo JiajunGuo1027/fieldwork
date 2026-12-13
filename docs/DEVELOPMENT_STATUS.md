@@ -1,5 +1,9 @@
 # Personal Research & Life Hub 阶段性开发报告
 
+## 2026-12-13 · Phase 5A.2 待验收
+
+5A 本机能力已验收。网页导入与确认、保留待核实项、权限隔离和撤销已用真实 QA 双账号验证。个人 Plus 的 Work 和 Dot 都在 QA 站的 Netlify 跨域跳转处停止，Dot 仅验证了公开页面。正式站仍是 v0.3.0。未开放新站、无人值守助手或真实资料导入。保留 12 月 20 日及 21 日的独立授权观察。[实测记录](PHASE_5A_2.md) · [导入指南](ASSISTANT_INITIAL_IMPORT.md) · [发布前条件](ASSISTANT_RELEASE.md)。
+
 ## 2026-12-13 · Phase 5A 待验收
 
 [桌面 QA 工具](../ASSISTANT_QA.md)已从当前对话写入合成的“海岸观测”，网页复核五项记录。不确定的组会待核实。真实 Cloud 双账号测试覆盖权限、预览、确认、撤销、过期写入及重复请求。仅 QA 升级至第 22 条迁移。正式站、Google 授权和两个跨周观察保持原状。[范围与验收](PHASE_5A.md)。

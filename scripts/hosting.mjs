@@ -27,6 +27,15 @@ export function checkHosting(env) {
     throw Error("The hosted release uses standard Next.js output.");
   // Runtime-only variables might not be present during a build. If the
   // hosting plan also exposes them to builds, fail closed on context drift.
+  if (
+    (env.NEXT_PUBLIC_FIELDWORK_ASSISTANT && (!production || env.NEXT_PUBLIC_FIELDWORK_ASSISTANT !== "production")) ||
+    (env.FIELDWORK_ASSISTANT_ENV && (!production || env.FIELDWORK_ASSISTANT_ENV !== "production")) ||
+    (env.FIELDWORK_ASSISTANT_ORIGIN && (production
+      ? env.FIELDWORK_ASSISTANT_ORIGIN !== "https://fieldwork-personal-beta.netlify.app"
+      : !/^https:\/\/[a-z0-9-]+\.netlify\.app$/.test(env.FIELDWORK_ASSISTANT_ORIGIN) ||
+        env.FIELDWORK_ASSISTANT_ORIGIN === "https://fieldwork-personal-beta.netlify.app"))
+  )
+    throw Error("Assistant origin does not match this environment.");
   const provider = [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",

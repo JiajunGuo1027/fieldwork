@@ -42,7 +42,15 @@ for (const host of ["Netlify", "Vercel"]) {
         GOOGLE_REDIRECT_URI: "https://fieldwork-personal-beta.netlify.app/api/google/callback",
       }));
       assert.doesNotThrow(() => checkHosting(preview));
+      assert.doesNotThrow(() => checkHosting({
+        ...release, NEXT_PUBLIC_FIELDWORK_ASSISTANT: "production",
+        FIELDWORK_ASSISTANT_ENV: "production",
+        FIELDWORK_ASSISTANT_ORIGIN: "https://fieldwork-personal-beta.netlify.app",
+      }));
       for (const invalid of [
+        { ...preview, NEXT_PUBLIC_FIELDWORK_ASSISTANT: "production" },
+        { ...preview, FIELDWORK_ASSISTANT_ORIGIN: "https://fieldwork-personal-beta.netlify.app" },
+        { ...release, FIELDWORK_ASSISTANT_ORIGIN: "https://staging.netlify.app" },
         { ...release, ...context(false, "codex/phase-3-deployment") },
         { ...release, NEXT_PUBLIC_SUPABASE_URL: url(qa) },
         { ...preview, NEXT_PUBLIC_SUPABASE_URL: url(prod) },

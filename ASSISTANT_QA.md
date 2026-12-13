@@ -2,6 +2,8 @@
 
 本轮只处理合成内容。正式站仍运行 v0.3.0。两边的账号和数据互相独立。
 
+5A.2 新增网页登录后的[查询与批量整理](docs/ASSISTANT_INITIAL_IMPORT.md)。请重新打开测试窗口加载新版本。此入口仍在 Windows 本机运行。云端 Work 与 Dot 的独立结果见[交付记录](docs/PHASE_5A_2.md)。
+
 ## 在这台 Windows 电脑上使用
 
 1. 在项目目录双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd)。如果在编辑器中点链接只看到脚本内容，请在文件资源管理器里双击文件。也可以从项目根目录运行 `pnpm assistant:open`。等到新开的 Chrome 显示 **QA 测试区**。测试窗口使用临时配置，登录的是独立回归账号。

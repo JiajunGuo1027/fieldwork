@@ -90,6 +90,56 @@ test("Assistant • authenticated RPC and real graph/calendar migrations", async
   await use(A);
   await assert.rejects(read(), /assistant_off/);
   await owner("auto");
+  const split = (id) =>
+    sql.query("select public.assistant_apply_known($1) d", [id]);
+  const packet = await call(
+    request(
+      "mixed",
+      [
+        op("project", "mixed.p", { title: "QA ready" }),
+        op(
+          "task",
+          "mixed.t",
+          { title: "QA question", project_id: "$mixed.p" },
+          { certain: false },
+        ),
+      ],
+      { action: "initialize", origin: "external" },
+    ),
+  );
+  await use(B);
+  await assert.rejects(split(packet.batch), /no rows/);
+  await use(A);
+  const result = (await split(packet.batch)).rows[0].d.batches;
+  assert.equal(result.find((b) => b.id === packet.batch).state, "dismissed");
+  const waiting = result.find((b) => b.state === "pending");
+  assert.equal(waiting.plan.length, 1);
+  assert.equal(waiting.plan[0].certain, false);
+  assert.deepEqual(
+    (await read()).records.map((r) => r.title),
+    ["QA ready"],
+  );
+  await assert.rejects(split(packet.batch), /stale_preview/);
+  await owner("approve", waiting.id);
+  assert.equal((await read()).records.length, 2);
+  await owner("undo", waiting.id);
+  await owner("undo", result.find((b) => b.state === "applied").id);
+  const blocked = await call(
+    request(
+      "dependency",
+      [
+        op("project", "other.p", { title: "QA unknown" }, { certain: false }),
+        op("task", "other.t", {
+          title: "QA needs parent",
+          project_id: "$other.p",
+        }),
+      ],
+      { action: "initialize" },
+    ),
+  );
+  await assert.rejects(split(blocked.batch), /uncertain_reference/);
+  await owner("dismiss", blocked.batch);
+  assert.equal((await read()).records.length, 0);
   const bulk = request("first", [
     op("project", "p", { title: "合成项目" }),
     op("milestone", "m", { title: "计划", project_id: "$p" }),
@@ -373,6 +423,32 @@ test("Assistant • authenticated RPC and real graph/calendar migrations", async
         ),
         /sync_unavailable/,
       );
+    },
+  );
+  await t.test(
+    "restoring the same estimate keeps the new timestamp and blocks an older undo",
+    async () => {
+      const made = await call(
+        request("version.create", [
+          op("task", "versioned", {
+            title: "QA timestamp",
+            estimated_minutes: 75,
+          }),
+        ]),
+      );
+      const first = await row(made.items[0].id);
+      const changed = await call(
+        request("version.edit", [
+          patch(first, "duration", { estimated_minutes: 95 }),
+        ]),
+      );
+      assert.equal((await row(first.id)).estimated_minutes, 95);
+      await owner("undo", changed.batch);
+      const restored = await row(first.id);
+      assert.equal(restored.estimated_minutes, 75);
+      assert.notEqual(restored.version, first.version);
+      await assert.rejects(owner("undo", made.batch), /undo_changed/);
+      assert.equal((await row(first.id)).version, restored.version);
     },
   );
   await t.test("review-only and revocation", async () => {

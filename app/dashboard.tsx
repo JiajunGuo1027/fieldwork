@@ -4,7 +4,7 @@ import type { Occurrence } from "../lib/calendar";
 import type { Draft } from "./research-editor";
 import { searchWorkspace } from "../lib/search";
 import { PortableExports } from "./portable-exports";
-import { AssistantInbox, qaAssistant } from "./assistant-inbox";
+import { AssistantInbox, qaAssistant, assistantAvailable } from "./assistant-inbox";
 import { GoogleIntegration, useGoogleIntegration } from "./google-integration";
 import TodayPlanner from "./today-planner";
 import DeadlinePlanner from "./deadline-planner";
@@ -89,6 +89,7 @@ export default function Dashboard({
   useEffect(() => {
     if (!client) return;
     const url = new URL(window.location.href);
+    if (assistantAvailable && url.pathname === "/assistant") setPage("AI Inbox");
     const outcome = url.searchParams.get("google");
     if (outcome && ["connected", "denied", "error"].includes(outcome)) {
       setGoogleCallback(outcome);
@@ -199,7 +200,7 @@ export default function Dashboard({
   const remaining = suggestions.filter((s) => s.state === "pending");
   const [assistantPending, setAssistantPending] = useState<number | null>(null);
   useEffect(() => {
-    if (!client || !qaAssistant) return;
+    if (!client || !assistantAvailable) return;
     let current = true;
     void client.rpc("assistant_pending_count").then(({ data: count, error }) => {
       if (current) setAssistantPending(error ? null : count);
@@ -270,7 +271,7 @@ export default function Dashboard({
                 <I />
                 {label(p)}
                 {p === "AI Inbox" && (
-                  <i>{client && qaAssistant && assistantPending === null
+                  <i>{client && assistantAvailable && assistantPending === null
                     ? "…"
                     : remaining.length + (assistantPending ?? 0)}</i>
                 )}
@@ -408,10 +409,10 @@ export default function Dashboard({
             />
           )}
           {page === "Deadlines" && <DeadlinePlanner {...planner} now={now} />}
-          {page === "AI Inbox" && client && qaAssistant && (
+          {page === "AI Inbox" && client && assistantAvailable && (
             <AssistantInbox client={client} busy={busy} run={run} data={data} />
           )}
-          {page === "AI Inbox" && (!client || !qaAssistant || remaining.length > 0) && (
+          {page === "AI Inbox" && (!client || !assistantAvailable || remaining.length > 0) && (
             <section className="card">
               {heading(l("Review suggestions", "审核建议"), <Inbox />)}
               {remaining.map((s) => (

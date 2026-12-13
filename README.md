@@ -1,5 +1,13 @@
 # Fieldwork
 
+## Phase 5A.2 · 用一份计划更新工作区（QA）
+
+网页「AI 收件箱」支持复制整理指令、查询已有资料、粘贴或选择一份 JSON、预览和确认整批。明确项可先应用，疑问继续保留。双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd) 可在本机独立窗口使用合成资料。不要在 QA 填入个人信息。
+
+正式站仍为 v0.3.0，尚未开通助手。Work 和 Dot 访问原 QA 草稿时都在 Netlify 跨域登录前停止。没有启用无人值守写入。
+
+[验收记录](docs/PHASE_5A_2.md) · [Plus 能力和后台成本](docs/PHASE_5A_2_FEASIBILITY.md) · [初始化指南](docs/ASSISTANT_INITIAL_IMPORT.md) · [生产清单](docs/ASSISTANT_RELEASE.md)
+
 ## Phase 5A · ChatGPT 整理任务（仅限 QA）
 
 在这台 Windows 电脑双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd)，保持测试窗口打开。使用当前本机对话，或在支持本地工具的 ChatGPT Work / Codex 里选择 [fieldwork-qa](plugins/fieldwork-qa/) 文件夹。可以直接说“帮我检查模拟课题海岸观测还有多少时间没排，先不要改”。在 QA 的「研究项目」「日历」「AI 收件箱」核对、审核或撤销。只用合成内容，不把个人资料交给 QA。

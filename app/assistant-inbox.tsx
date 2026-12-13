@@ -1,5 +1,6 @@
 "use client";
 import "./assistant-inbox.css";
+import { AssistantTools } from "./assistant-tools";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -17,12 +18,16 @@ import { localInput } from "../lib/calendar";
 export const qaAssistant =
   process.env.NEXT_PUBLIC_SUPABASE_URL ===
   "https://mfpaslmieuhdradwvynv.supabase.co";
+export const assistantAvailable =
+  process.env.NEXT_PUBLIC_FIELDWORK_STATIC !== "1" &&
+  (qaAssistant || process.env.NEXT_PUBLIC_FIELDWORK_ASSISTANT === "production");
 type Mode = "off" | "review" | "auto";
 type Change = {
   kind: string;
   id: string;
   title: string;
   create: boolean;
+  certain: boolean;
   fields: Record<string, unknown>;
   before: Record<string, unknown>;
   evidence: string;
@@ -175,28 +180,39 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
           ) + sync
         : action === "approve"
           ? l("Apply all displayed changes?", "应用预览中的全部变更？") + sync
-          : action === "dismiss"
-            ? ""
-            : l(
-                "Change access for the local QA assistant?",
-                "更改本机 QA 助手的访问权限？",
-              ) +
-              (pending
-                ? l(
-                    " Pending previews will be dismissed.",
-                    " 所有待确认的预览将失效。",
-                  )
-                : "");
+          : action === "known"
+            ? l(
+                "Apply only confirmed rows? Questions will stay in the inbox.",
+                "仅写入明确事项？待核实项将保留在收件箱。",
+              )
+            : action === "dismiss"
+              ? ""
+              : l("Change assistant access?", "更改助手的访问权限？") +
+                (pending
+                  ? l(
+                      " Pending previews will be dismissed.",
+                      " 所有待确认的预览将失效。",
+                    )
+                  : "");
     if (msg && !confirm(msg)) return;
     setError("");
     await run(
       async () => {
-        const { data: result, error } = await client.rpc("assistant_owner", {
-          action,
-          target: b?.id ?? null,
-        });
+        const { data: result, error } =
+          action === "known"
+            ? await client.rpc("assistant_apply_known", { target: b?.id })
+            : await client.rpc("assistant_owner", {
+                action,
+                target: b?.id ?? null,
+              });
         if (error) {
-          setError(error.message === "stale_preview" ? "stale" : "changed");
+          setError(
+            error.message === "stale_preview"
+              ? "stale"
+              : error.message === "uncertain_reference"
+                ? "reference"
+                : "changed",
+          );
           throw Error(
             l(
               "Action not applied. Review the batch.",
@@ -223,7 +239,7 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
           <div className="assistant-title">
             <ShieldCheck size={20} />
             <h2>{l("ChatGPT access", "ChatGPT 访问权限")}</h2>
-            <small>QA</small>
+            <small>{qaAssistant ? "QA" : l("Personal", "个人")}</small>
           </div>
           <button
             className="secondary"
@@ -239,8 +255,8 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
         </div>
         <p>
           {l(
-            "Choose what this PC can write. Initial imports, uncertain items, manual edits and Google changes always need review.",
-            "选择这台电脑可写入的内容。首次导入、不确定事项、覆盖人工修改和 Google 同步都需要审核。",
+            "Web imports always require review. Automatic mode applies only to trusted direct requests.",
+            "开启后可查询和提交预览。网页导入始终需要你确认。自动写入仅适用于受信任的直接请求。",
           )}
         </p>
         <div className="assistant-access">
@@ -261,18 +277,34 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
           <p role="alert">
             {error === "network"
               ? l("Could not load. Refresh to retry.", "读取失败，请刷新重试。")
-              : error === "stale"
+              : error === "reference"
                 ? l(
-                    "Workspace changed. Dismiss this preview and request a new one.",
-                    "工作区已变化，请忽略此预览并让助手重新整理。",
+                    "Resolve uncertain parent records first.",
+                    "明确事项依赖待核实项，请先确认关联关系。",
                   )
-                : l(
-                    "Nothing was changed. Check later edits or linked records.",
-                    "未应用变更。请检查后续编辑、关联记录或网络。",
-                  )}
+                : error === "stale"
+                  ? l(
+                      "Workspace changed. Dismiss this preview and request a new one.",
+                      "工作区已变化，请忽略此预览并让助手重新整理。",
+                    )
+                  : l(
+                      "Nothing was changed. Check later edits or linked records.",
+                      "未应用变更。请检查后续编辑、关联记录或网络。",
+                    )}
           </p>
         )}
       </div>
+      {state && state.mode !== "off" && (
+        <AssistantTools
+          zh={zh}
+          client={client}
+          busy={busy}
+          refresh={() => {
+            reload((n) => n + 1);
+            window.dispatchEvent(new Event("fieldwork-assistant-refresh"));
+          }}
+        />
+      )}
       {state &&
         [pending, rows.filter((b) => b.state !== "pending")].map((group, i) => (
           <div className="card" key={i}>
@@ -301,7 +333,8 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
                   <b>{b.source}</b>
                   <span>
                     {localInput(b.created_at).replace("T", " ")} ·{" "}
-                    {b.plan.length} {l("changes", "项")}
+                    {b.plan.length}{" "}
+                    {l(b.plan.length === 1 ? "change" : "changes", "项")}
                   </span>
                   <strong>{label(b.state)}</strong>
                 </summary>
@@ -318,8 +351,22 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
                         {label(o.kind)}
                       </small>
                       <b>{o.title}</b>
+                      {!o.certain && <small>{label("uncertain")}</small>}
                     </div>
                     <div className="assistant-values">
+                      {o.create &&
+                        o.kind === "task" &&
+                        (!o.fields.priority || !o.fields.status) && (
+                          <span>
+                            <em>{l("Defaults", "默认值")}</em>
+                            {[
+                              !o.fields.priority ? "P2" : "",
+                              !o.fields.status ? label("Not Started") : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
                       {Object.entries(o.fields)
                         .filter(
                           ([k, v]) =>
@@ -348,14 +395,30 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
                 <div className="assistant-access">
                   {b.state === "pending" && (
                     <>
-                      <button
-                        disabled={busy || state.mode === "off"}
-                        className="primary"
-                        onClick={() => change("approve", b)}
-                      >
-                        <CheckCircle2 size={15} />
-                        {l("Apply batch", "应用本批次")}
-                      </button>
+                      {b.plan.some((o) => o.certain) &&
+                      b.plan.some((o) => !o.certain) &&
+                      !b.reasons.includes("google") ? (
+                        <button
+                          disabled={busy || state.mode === "off"}
+                          className="primary"
+                          onClick={() => change("known", b)}
+                        >
+                          <CheckCircle2 size={15} />
+                          {l("Apply confirmed only", "仅应用明确项")} ·{" "}
+                          {b.plan.filter((o) => o.certain).length}
+                        </button>
+                      ) : (
+                        <button
+                          disabled={busy || state.mode === "off"}
+                          className="primary"
+                          onClick={() => change("approve", b)}
+                        >
+                          <CheckCircle2 size={15} />
+                          {b.plan.some((o) => !o.certain)
+                            ? l("Confirm and apply all", "核实后全部应用")
+                            : l("Apply batch", "应用本批次")}
+                        </button>
+                      )}
                       <button
                         disabled={busy}
                         className="secondary"

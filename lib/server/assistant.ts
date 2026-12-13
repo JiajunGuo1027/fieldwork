@@ -332,7 +332,7 @@ const createOnly = {
   task: ["project_id", "milestone_id", "parent_id"],
   block: ["task_id", "google_sync", "all_day"],
 };
-function prepare(c: AssistantContext, q: Dict) {
+function prepare(c: AssistantContext, q: Dict, localBlocksOnly: boolean) {
   const w = structuredClone(c.workspace);
   const refs = new Map<string, string>(),
     flags = new Set<string>(),
@@ -569,6 +569,8 @@ function prepare(c: AssistantContext, q: Dict) {
         );
     } else {
       const existing = old as Block | undefined;
+      if (localBlocksOnly)
+        check(!existing?.google_sync && !fields.google_sync, "protected_event");
       check(
         !existing ||
           (!existing.recurrence_rule &&
@@ -707,7 +709,11 @@ function provider(message: string): never {
     safe.includes(message) ? message : "storage_unavailable",
   );
 }
-export async function assistant(db: SupabaseClient, input: unknown) {
+export async function assistant(
+  db: SupabaseClient,
+  input: unknown,
+  localBlocksOnly = false,
+) {
   const action = obj(input).action;
   check(
     typeof action === "string" &&
@@ -736,7 +742,7 @@ export async function assistant(db: SupabaseClient, input: unknown) {
       items: summary(c.receipt.plan),
     };
   }
-  const proposal = prepare(c, q);
+  const proposal = prepare(c, q, localBlocksOnly);
   const result = await db.rpc("assistant_submit", { ...proposal, digest });
   if (result.error) provider(result.error.message);
   if (result.data.replayed) {
@@ -746,4 +752,18 @@ export async function assistant(db: SupabaseClient, input: unknown) {
     return { ...result.data, items: summary(retry.data.receipt.plan) };
   }
   return { ...result.data, items: summary(proposal.changes) };
+}
+
+// This transport only accepts untrusted proposals. Approvals and access changes
+// belong to the authenticated owner controls, never to the imported document.
+export function webProposal(value: unknown) {
+  const input = obj(value);
+  if (input.action === "read") return input;
+  const q = obj(input, ["action", "request", "source", "changes"]);
+  check(q.action === "preview" || q.action === "initialize", "invalid_action");
+  const request =
+    q.request === undefined
+      ? createHash("sha256").update(canonical(q)).digest("hex")
+      : str(q.request, 80);
+  return { ...q, request: "web." + request, origin: "external" };
 }
