@@ -2,13 +2,13 @@
 
 ## v0.3.0 · Connected Calendar · 2026-12-13
 
-Google Calendar read-only overlays, dedicated-calendar two-way sync, explicit conflict resolution, reminders and opt-in background runs. [Personal setup](PERSONAL_CALENDAR.md). Long-term observations remain separate for QA and Personal.
+Google Calendar read-only overlays, dedicated-calendar two-way sync, explicit conflict resolution, reminders and opt-in background runs. [Personal setup](PERSONAL_CALENDAR.md). [Deployment and acceptance](RELEASE_0_3_0.md) from stable `production` commit `e1f4d89`. The owner selected zero existing events and enabled the production worker. [Long-term checks](GOOGLE_LONG_TERM_CHECK.md) remain separate for QA and Personal.
 
 ### Phase 4D preparation
 
 - New dedicated calendars stay paused until their owner reviews and confirms existing events. Nothing is selected by default. Stale, replayed and cross-account approvals are rejected.
 - Added a production foreground sync deadline, build checks for credential isolation, v0.2.0 upgrade tests and a one-time long-term QA grant check.
-- Recorded real Google and device reminder evidence, Personal mode guidance, migration and recovery steps, and a research-only [Phase 5 proposal](PHASE_5_PROPOSAL.md). No production deployment or tag. [4D report](PHASE_4D.md)
+- Recorded real Google and device reminder evidence, Personal mode guidance, migration and recovery steps, and a research-only [Phase 5 proposal](PHASE_5_PROPOSAL.md). This preparation milestone preceded the authorised release. [4D report](PHASE_4D.md)
 
 ### Phase 4C QA
 

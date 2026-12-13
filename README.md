@@ -2,9 +2,9 @@
 
 ## v0.3.0 · Connected Calendar
 
-[打开正式站](https://fieldwork-personal-beta.netlify.app/) · [首次连接与跨设备使用](docs/PERSONAL_CALENDAR.md)。在设置 → 集成中授权 Personal 项目，创建独立的 Fieldwork 日历。首次预览默认零选中，确认范围后手动同步，再按需开启自动同步。原 External QA 项目独立运行。以下早期阶段的版本号和状态为历史记录。
+[打开正式站](https://fieldwork-personal-beta.netlify.app/) · [跨设备使用](docs/PERSONAL_CALENDAR.md) · [发布与验收记录](docs/RELEASE_0_3_0.md)。[v0.3.0](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.3.0) 于 2026-12-13 正式上线。已绑定的设备直接登录，其他设备使用同一个 Fieldwork 账户，无需重复授权或另建日历。首次启用时，在设置 → 集成中授权 Personal 项目，创建独立的 Fieldwork 日历。首次预览默认零选中，确认范围后手动同步，再按需开启自动同步。原 External QA 项目独立运行。以下早期阶段的版本号和状态为历史记录。
 
-[4D 准备报告](docs/PHASE_4D.md) · [Personal 设置](docs/GOOGLE_PERSONAL_MODE.md) · [12 月 20 日复测](docs/GOOGLE_LONG_TERM_CHECK.md) · [设备提醒](docs/REMINDER_RETEST.md) · [升级与回滚](docs/CONNECTED_CALENDAR_RELEASE.md) · [Phase 5 调研](docs/PHASE_5_PROPOSAL.md)
+[4D 准备报告](docs/PHASE_4D.md) · [Personal 设置](docs/GOOGLE_PERSONAL_MODE.md) · [QA 和 Personal 跨周观察](docs/GOOGLE_LONG_TERM_CHECK.md) · [设备提醒](docs/REMINDER_RETEST.md) · [升级与回滚](docs/CONNECTED_CALENDAR_RELEASE.md) · [Phase 5 调研](docs/PHASE_5_PROPOSAL.md)
 
 ## Connected Calendar · Phase 4C QA 存档
 

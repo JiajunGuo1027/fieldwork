@@ -2,7 +2,7 @@
 
 ## v0.3.0 · Production
 
-The original seven migrations and thirteen additions through `20261213000100` are present. [Production scheduler](../scripts/calendar-worker-prod.sql) is a separate one-time operation. It installs the production dispatcher and a named Cron job, without enrolling any account. Never run the QA installer in production. See the [stop and recovery procedure](CONNECTED_CALENDAR_RELEASE.md).
+The original seven migrations and thirteen additions through `20261213000100` are present. [Production scheduler](../scripts/calendar-worker-prod.sql) is a separate one-time operation. It installs the production dispatcher and a named Cron job, without enrolling any account. Never run the QA installer in production. The production owner confirmed an empty first upload and enabled automatic synchronization. Check the per-account `last_background_success` separately from the Cron dispatch status. See the [stop and recovery procedure](CONNECTED_CALENDAR_RELEASE.md).
 
 ## Phase 4D · First calendar review
 

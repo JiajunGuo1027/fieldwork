@@ -2,7 +2,7 @@
 
 ## v0.3.0 · Personal deployment
 
-The stable Netlify branch runs Next.js. Calendar credentials are confined to its production context and the production worker. The Free plan also exposes the production context to the trusted build. No provider secrets belong in client code. The production tick runs every quarter hour and makes no HTTP request without an eligible owner. The SQL installer is outside migrations. Each invocation needs a short-lived, single-use ticket. QA has a distinct schedule, project, OAuth client and encryption key.
+Netlify runs Next.js from the stable `production` source. The first live v0.3.0 deployment used the owner’s CLI with a clean export of `e1f4d89` after Git contributor recognition failed. Verify the published deployment ID when releasing. See the [release record](RELEASE_0_3_0.md). Calendar credentials are confined to its production context and the production worker. The Free plan also exposes the production context to the trusted build. No provider secrets belong in client code. The production tick runs every quarter hour and makes no HTTP request without an eligible owner. The SQL installer is outside migrations. Each invocation needs a short-lived, single-use ticket. QA has a distinct schedule, project, OAuth client and encryption key.
 
 ## Phase 4D · First connection and release boundaries
 
