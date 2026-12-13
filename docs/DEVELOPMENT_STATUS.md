@@ -2,7 +2,7 @@
 
 ## 2026-12-13 · Phase 5A.2 待验收
 
-5A 本机能力已验收。网页导入、确认、保留待核实项、权限隔离和撤销已在真实 QA 通过。Work 和 Dot 访问旧草稿时遇到跳转限制。[独立 QA 登录站](ASSISTANT_QA_PORTAL.md)获准上线，受限登录、查询和防重复预览已在独立 Chrome 实测，尚需区分用户云端账号与测试浏览器。正式站仍为 v0.3.0，未启用无人值守助手或真实资料导入。保留 12 月 20 日及 21 日的独立授权观察。[实测记录](PHASE_5A_2.md) · [导入指南](ASSISTANT_INITIAL_IMPORT.md) · [发布前条件](ASSISTANT_RELEASE.md)。
+5A 本机能力已验收。网页登录、导入、确认、保留待核实项、权限隔离与撤销已在真实 QA 通过。[独立 QA 登录站](ASSISTANT_QA_PORTAL.md)上线后，个人 Dot 与 Work 分别查询到合成项目并送达 1 份待审任务，均通过数据库及原网页核对。未由代理直接应用。Windows 关机与无人值守尚待验证。正式站仍为 v0.3.0，未启用个人助手或导入真实资料。保留 12 月 20 日及 21 日的独立授权观察。[实测记录](PHASE_5A_2.md) · [导入指南](ASSISTANT_INITIAL_IMPORT.md) · [发布前条件](ASSISTANT_RELEASE.md)。
 
 ## 2026-12-13 · Phase 5A 待验收
 

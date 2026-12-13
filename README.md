@@ -4,7 +4,7 @@
 
 网页「AI 收件箱」支持复制整理指令、查询已有资料、粘贴或选择一份 JSON、预览和确认整批。明确项可先应用，疑问继续保留。双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd) 可在本机独立窗口使用合成资料。不要在 QA 填入个人信息。
 
-[独立 QA 登录站](https://fieldwork-qa-assistant.netlify.app/)可查询模拟项目并提交待审任务。请按[云端浏览器接管指南](docs/ASSISTANT_QA_PORTAL.md)使用本机 [Fieldwork-QA-Login.cmd](Fieldwork-QA-Login.cmd) 查看测试账号。不要把密码发到聊天。正式站仍为 v0.3.0，没有启用助手、真实导入或无人值守写入。
+[独立 QA 登录站](https://fieldwork-qa-assistant.netlify.app/)已由个人 Plus 账号的 Dot 与 Work 分别完成云端查询和待审提交。[两份回执与收件箱截图](docs/PHASE_5A_2.md)均已核实。按[接管和复测指南](docs/ASSISTANT_QA_PORTAL.md)使用本机 [Fieldwork-QA-Login.cmd](Fieldwork-QA-Login.cmd) 查看测试账号。不要把密码发到聊天。正式站仍为 v0.3.0，没有启用助手、真实导入或无人值守写入。
 
 [验收记录](docs/PHASE_5A_2.md) · [Plus 能力和后台成本](docs/PHASE_5A_2_FEASIBILITY.md) · [初始化指南](docs/ASSISTANT_INITIAL_IMPORT.md) · [生产清单](docs/ASSISTANT_RELEASE.md)
 

@@ -7,8 +7,8 @@
 | 入口 | 已核实的能力和限制 | 对 Fieldwork 的决定 |
 |---|---|---|
 | 普通 ChatGPT 和私有 MCP | [自定义 MCP 连接说明](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)列出的完整支持范围为网页端 Business、Enterprise 和 Edu，受工作区角色控制。个人 Plus 未列入。 | 没有证据表明本账号可以安装私有远程写工具。停止在部署 MCP 之前，也不把本机插件地址放到公网。 |
-| ChatGPT Work | [云端浏览器](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt)可在受支持的付费账号和网站填写表单、通过接管登录；任务可在合上电脑后继续。会话与本机分开，站点许可、重新登录、多因素认证和重要操作确认仍可能打断流程。 | 本账号在旧 QA 草稿遇到 Netlify 跨域登录，自动安全审核拒绝跳到 `app.netlify.com`。到此停止，未登录也未读写。 |
-| Dot | [Dot 使用说明](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)介绍了独立云端浏览、定期检查、接管、可选本机访问和用量限制。Plus 有使用上限，所委派的 Work / Codex 任务也会计入相应额度。 | 本人已看到入口。Dot 按要求仅用云端点击了 [QA 公开说明](https://fieldwork-qa-info.netlify.app/)上的隐私链接，正确返回[页面标题及地址](https://fieldwork-qa-info.netlify.app/privacy/)。这两页无需登录，也不连接数据库。独立 QA 站已经返回正确的登录页，Dot 已请求本人接管。详见[现场记录](PHASE_5A_2.md)。 |
+| ChatGPT Work | [云端浏览器](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt)可在受支持的付费账号和网站填写表单、通过接管登录；任务可在合上电脑后继续。会话与本机分开，站点许可、重新登录、多因素认证和重要操作确认仍可能打断流程。 | 本账号在旧 QA 草稿遇到 Netlify 跨域登录，自动安全审核拒绝跳到 `app.netlify.com`。旧站测试到此停止。改用独立站后，Work 实际读出预计用时与子任务名，提交了 1 份待审草稿，回执 `49205ca1`。 |
+| Dot | [Dot 使用说明](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)介绍了独立云端浏览、定期检查、接管、可选本机访问和用量限制。Plus 有使用上限，所委派的 Work / Codex 任务也会计入相应额度。 | 本人已看到入口。Dot 按要求仅用云端点击了 [QA 公开说明](https://fieldwork-qa-info.netlify.app/)上的隐私链接，正确返回[页面标题及地址](https://fieldwork-qa-info.netlify.app/privacy/)。这两页无需登录，也不连接数据库。在独立 QA 站经本人接管登录后，Dot 读回了项目、优先级、截止日和时间块，提交了 1 份待审草稿，回执 `4f29e48b`。详见[现场记录](PHASE_5A_2.md)。 |
 | 计划任务 | [官方计划任务说明](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)目前列出 Plus 最多 5 个活动任务，付费重复任务最快每小时一次。符合条件的 Work 用户可配置 Gmail、Slack、GitHub 事件触发，依赖产品开放、连接和授权，需批准的动作会暂停。 | 可以先用于整理已授权资料、产出候选清单。任务可以云端触发，仍需另验 Fieldwork 的登录、提交权限及续期。未创建邮箱任务或启用连接。 |
 | Apps SDK 与插件目录 | [审核要求](https://developers.openai.com/plugins/deploy/app-review)面向公开分发，涉及身份验证、隐私、审核与可测试性。个人私有连接另受计划限制。[个人 GPT 创建和退役规则](https://help.openai.com/en/articles/8554397-creating-and-editing-gpts)已禁止个人账号新建或发布 GPT。 | 不公开个人专用插件，不新建 Custom GPT Actions。 |
 | 订阅与 API | [账单说明](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)区分 ChatGPT 与开发平台。[Sign in with ChatGPT](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)有特定项目资格，如开源、本机个人项目及选定的私有应用。 | 没有确认这套私有云端应用符合计划内推理条件。无人值守预算按独立 API 计算。 |
@@ -18,7 +18,7 @@
 ## 建议按三步推进
 
 1. **先减少录入。** 让日常 ChatGPT 用当前可见资料一次生成计划。网页登录后粘贴一次，检查完整预览，确认明确事项。网页即使选自动写入也先排队。开发分支已通过真实 QA 测试，待正式授权才可用于本人。参考[初始化流程](ASSISTANT_INITIAL_IMPORT.md)。
-2. **测试云端能否替代粘贴。** [隔离 QA 入口](ASSISTANT_QA_PORTAL.md)获准启用。真实 Chrome 已能直接访问、登录、读取合成记录并提交待审。Dot 与 Work 还需分别在本人账号上核对回执。本人接管登录，复核后才确认一条合成记录，重新查询并撤销。记录每一步由谁执行。平台拦截时停止。用于正式数据前，需提供专用、可撤销的受限身份，只允许读取必要字段及提交候选，禁止代理操作所有者控制。原网页仍保留完整所有者权限。
+2. **用云端助手减少粘贴。** [隔离 QA 入口](ASSISTANT_QA_PORTAL.md)已在本人账号的 Dot 和 Work 分别验证。两者均能在正常登录后读取模拟项目并提交一项待审任务。服务器和收件箱分别核实回执。该路线最适合先做按需整理与一批一次确认。现阶段云端入口一次最多五个任务标题，尚未将完整批量计划接口委托给云端。保留原先个人网页导入方案。正式接入前要将代理与所有者身份分开，提供可撤销授权，限制项目、来源、动作和写入风险。不能把真实个人账号的完整会话交给代理。关机、长时间运行、跨会话续期与定时执行仍需另验。
 3. **需要稳定的无人值守写入时，采用独立服务。** 把步骤和权限固定在服务端，定时器只投递工作，不保存个人浏览器登录。实际评估成功率、误报和成本后再决定是否启用模型。本轮只设计。
 
 ## 独立后台的建议架构
