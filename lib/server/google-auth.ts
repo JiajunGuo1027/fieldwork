@@ -256,6 +256,7 @@ async function requestTokens(
   params: Record<string, string>,
   consent: GoogleConsent,
   previous?: Tokens,
+  deadline?: AbortSignal,
 ): Promise<Tokens> {
   const response = await fetch(tokenEndpoint, {
     method: "POST",
@@ -266,7 +267,9 @@ async function requestTokens(
     }),
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
+    signal: deadline
+      ? AbortSignal.any([deadline, AbortSignal.timeout(15_000)])
+      : AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -375,6 +378,7 @@ export async function validGoogleAccess(
   owner: string,
   store: Pick<Store, "session" | "rotate">,
   forceGeneration?: string,
+  deadline?: AbortSignal,
 ) {
   const session = await store.session();
   if (!session || (forceGeneration && session.generation !== forceGeneration))
@@ -390,6 +394,7 @@ export async function validGoogleAccess(
       { grant_type: "refresh_token", refresh_token: tokens.refresh },
       tokens.scopes.includes(appCreatedScope) ? "sync" : "read",
       tokens,
+      deadline,
     );
   } catch (error) {
     refreshError = error;

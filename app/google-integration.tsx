@@ -313,6 +313,10 @@ export function GoogleIntegration({
     ),
   };
   const errors: Record<string, string> = {
+    review_changed: l(
+      "The calendar or connection changed. Reload and review the first sync again.",
+      "日程或连接已更改。请刷新页面，重新核对首次同步范围。",
+    ),
     session: l(
       "Your Fieldwork session expired. Sign in again.",
       "Fieldwork 会话已过期，请重新登录。",
@@ -456,6 +460,8 @@ export function GoogleIntegration({
                           type="checkbox"
                           checked={status.job.enabled}
                           disabled={
+                            (!!status.dedicated?.initialReview &&
+                              !status.job.enabled) ||
                             disabled ||
                             (status.job.state === "reconnect" &&
                               !status.job.enabled)

@@ -5,6 +5,7 @@ import {
   type DedicatedCalendar,
   type GoogleLink,
   type SyncCommand,
+  maxFirstSync,
 } from "../google-calendar.ts";
 import { CalendarSyncError, createDedicatedCalendar } from "./google-target.ts";
 import { runCalendarJob } from "./google-job.ts";
@@ -204,6 +205,23 @@ export function syncCommand(v: Record<string, unknown>): SyncCommand {
     typeof s === "string" &&
     /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s);
   if (
+    v.operation === "approve" &&
+    exact(["operation", "confirmed", "digest", "ids"]) &&
+    v.confirmed === true &&
+    typeof v.digest === "string" &&
+    /^[a-f0-9]{64}$/.test(v.digest) &&
+    Array.isArray(v.ids) &&
+    v.ids.length <= maxFirstSync &&
+    v.ids.every(uuid) &&
+    new Set(v.ids).size === v.ids.length
+  )
+    return {
+      operation: "approve",
+      confirmed: true,
+      digest: v.digest,
+      ids: v.ids,
+    };
+  if (
     v.operation === "resolve" &&
     exact(["operation", "blockId", "version", "choice"]) &&
     uuid(v.blockId) &&
@@ -269,6 +287,13 @@ export async function googleAction(
       throw new GoogleAuthError("not_configured", 503);
     }
     checkGoogleOrigin(request, environment.redirect);
+    // Start the foreground clock before authentication. Leave room for
+    // conditional acknowledgements and lease release on a 60 s function.
+    const deadline =
+      environment.redirect === productionCallback &&
+      (action === "job" || action === "bidirectional")
+        ? AbortSignal.timeout(40_000)
+        : undefined;
     const owner = await getOwner(request);
     const config = googleConfig(process.env);
     if (!config || !process.env.SUPABASE_SECRET_KEY) {
@@ -291,17 +316,25 @@ export async function googleAction(
         v.operation === "configure" &&
         typeof v.enabled === "boolean" &&
         Object.keys(v).length === 2
-      )
+      ) {
+        if (
+          v.enabled &&
+          (await dedicatedStatus(store)).dedicated?.initialReview
+        )
+          throw new CalendarSyncError("review_changed", 409);
         return json({
           ok: await store.job("configure", { enabled: v.enabled }),
         });
+      }
       if (
         (v.operation === "foreground" ||
           v.operation === "edit" ||
           v.operation === "manual") &&
         Object.keys(v).length === 1
       )
-        return json(await runCalendarJob(config, owner, store, v.operation));
+        return json(
+          await runCalendarJob(config, owner, store, v.operation, deadline),
+        );
       throw new CalendarSyncError("invalid_operation", 400);
     }
     if (action === "connect" || action === "connect-sync") {
@@ -329,7 +362,14 @@ export async function googleAction(
       const status = await store.status();
       if (!status.connected || !status.scopes.includes(appCreatedScope))
         throw new CalendarSyncError("dedicated_consent_required", 403);
-      const grant = await validGoogleAccess(config, owner, store);
+      if (deadline?.aborted) throw new CalendarSyncError("timeout", 503);
+      const grant = await validGoogleAccess(
+        config,
+        owner,
+        store,
+        undefined,
+        deadline,
+      );
       if (command.operation === "create")
         await createDedicatedCalendar(
           store,
@@ -339,7 +379,18 @@ export async function googleAction(
             ? "Fieldwork"
             : "Fieldwork QA 4B",
         );
-      else if (command.operation === "pause" || command.operation === "enable")
+      else if (command.operation === "approve") {
+        const ok = await store.target<boolean>("approve", {
+          generation: grant.generation,
+          digest: command.digest,
+          confirmed: command.confirmed,
+          ids: command.ids,
+        });
+        if (!ok) throw new CalendarSyncError("review_changed", 409);
+      } else if (
+        command.operation === "pause" ||
+        command.operation === "enable"
+      )
         await store.target(command.operation, { generation: grant.generation });
       else {
         if (command.operation === "resolve") {
@@ -350,7 +401,9 @@ export async function googleAction(
           });
           if (command.choice === "later") return json({ deferred: true });
         }
-        return json(await runCalendarJob(config, owner, store, "manual"));
+        return json(
+          await runCalendarJob(config, owner, store, "manual", deadline),
+        );
       }
       return json({ ok: true });
     }

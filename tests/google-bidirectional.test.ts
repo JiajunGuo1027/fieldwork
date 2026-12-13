@@ -269,10 +269,40 @@ test("a provider response lost after insertion reuses the same ID and acknowledg
     });
   };
   const auth = { generation: "g", access: "fake" };
+  const expired = AbortSignal.abort(new Error("deadline reached"));
+  await assert.rejects(
+    synchroniseDedicated(store, auth, fetcher, false, true, expired),
+    /deadline reached/,
+  );
+  assert.equal(created, 0);
+  assert.equal(settles, 0);
   assert.equal((await synchroniseDedicated(store, auth, fetcher)).failed, 1);
   assert.equal((await synchroniseDedicated(store, auth, fetcher)).synced, 1);
   assert.equal(created, 1);
   assert.equal(settles, 1);
+});
+test("first sync accepts only a reviewed snapshot and explicit independent IDs", () => {
+  const id = crypto.randomUUID();
+  const request = {
+    operation: "approve",
+    digest: "f".repeat(64),
+    confirmed: true,
+    ids: [id],
+  };
+  assert.deepEqual(syncCommand(request), request);
+  for (const change of [
+    { confirmed: false },
+    { digest: "" },
+    { ids: [id, id] },
+    { ids: null },
+    { ids: ["all"] },
+    { owner: id },
+    { calendarId: "primary" },
+  ])
+    assert.throws(
+      () => syncCommand({ ...request, ...change }),
+      /invalid_operation/,
+    );
 });
 test("borrowed calendar identifiers are rejected, DST follows the event zone and a mirrored event occupies time once", () => {
   assert.throws(

@@ -3,6 +3,150 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
+it("upgrades v0.2.0 without enrolling old blocks, then binds a revision-checked owner selection", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const a = crypto.randomUUID(),
+    b = crypto.randomUUID();
+  await db.exec(`create role anon; create role authenticated; create role service_role;
+    create schema auth; create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+    grant usage on schema auth to anon,authenticated;`);
+  await db.query("insert into auth.users values ($1),($2)", [a, b]);
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const files = (await readdir(dir)).sort();
+  const migrate = async (list) => {
+    for (const name of list)
+      await db.exec(await readFile(new URL(name, dir), "utf8"));
+  };
+  assert.match(files[6], /guard_research_headers/);
+  await migrate(files.slice(0, 7));
+  const owner = async (uid) => {
+    await db.exec("reset role; set role authenticated");
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      uid,
+    ]);
+  };
+  const snapshot = async () =>
+    (await db.query("select public.workspace_snapshot() s")).rows[0].s;
+  await owner(a);
+  await db.exec(`insert into projects(title) values('Synthetic project');
+    insert into tasks(title,project_id,due) select 'Synthetic task',id,'2026-12-21' from projects;
+    insert into scheduled_blocks(title,task_id,starts_at,ends_at,reminder_minutes,notes,recurrence_rule)
+    select '研究',id,'2026-12-01 09:00+08','2026-12-01 11:00+08',15,'private fixture','FREQ=DAILY;COUNT=2' from tasks;
+    insert into weekly_goals(week_start,title,task_id) select '2026-11-30','Readout',id from tasks;`);
+  const stable = await snapshot();
+  const oldId = stable.blocks[0].id;
+  await owner(b);
+  const other = (
+    await db.query(
+      "insert into scheduled_blocks(title,starts_at,ends_at) values('Other account','2026-12-01 11:00+08','2026-12-01 12:00+08') returning id",
+    )
+  ).rows[0].id;
+  await db.exec("reset role");
+  await migrate(files.slice(7));
+  await owner(a);
+  const upgraded = await snapshot();
+  for (const [k, v] of Object.entries(stable)) {
+    if (k === "blocks") {
+      assert.equal(upgraded.blocks.length, 1);
+      // 4C backfills a reminder. The normal revision trigger must invalidate stale editors.
+      for (const [field, val] of Object.entries(v[0])) {
+        if (field === "revision")
+          assert.notEqual(upgraded.blocks[0].revision, val);
+        else assert.deepEqual(upgraded.blocks[0][field], val, field);
+      }
+      assert.deepEqual(upgraded.blocks[0].calendar_reminders, {
+        useDefault: false,
+        overrides: [{ method: "popup", minutes: 15 }],
+      });
+      assert.equal(upgraded.blocks[0].google_sync, null);
+    } else assert.deepEqual(upgraded[k], v, k);
+  }
+  await assert.rejects(
+    db.query("select public.restore_workspace($1,$2)", [
+      a,
+      JSON.stringify(stable),
+    ]),
+    /empty workspace/,
+  );
+  const recovery = crypto.randomUUID();
+  await db.exec("reset role");
+  await db.query("insert into auth.users values ($1)", [recovery]);
+  await owner(recovery);
+  await db.query("select public.restore_workspace($1,$2)", [
+    recovery,
+    JSON.stringify(stable),
+  ]);
+  assert.equal((await snapshot()).blocks[0].id, oldId);
+  assert.equal((await snapshot()).blocks[0].reminder_minutes, 15);
+  assert.equal((await snapshot()).blocks[0].google_sync, null);
+  await db.exec("reset role");
+  const rpc = async (fn, op, payload = {}) =>
+    (
+      await db.query("select public." + fn + "($1,$2,$3) s", [
+        a,
+        op,
+        JSON.stringify(payload),
+      ])
+    ).rows[0].s;
+  const target = (op, payload) => rpc("google_sync_target", op, payload);
+  const grants = (op, payload) => rpc("google_calendar_store", op, payload);
+  const attempt = {
+    stateHash: "synthetic",
+    browserHash: "test",
+    verifierCipher: "fake",
+    expiresAt: new Date(Date.now() + 600000).toISOString(),
+  };
+  await grants("begin", attempt);
+  await grants("consume", attempt);
+  await grants("connect", {
+    stateHash: "synthetic",
+    tokenCipher: "fake",
+    account: "a@example.test",
+    scopes: ["https://www.googleapis.com/auth/calendar.app.created"],
+  });
+  const { generation } = await grants("session");
+  const { receipt } = await target("reserve", { generation });
+  await target("bind", {
+    generation,
+    receipt,
+    calendarId: "dedicated@group.calendar.google.com",
+    name: "Fieldwork",
+  });
+  const first = (await target("status")).initialReview;
+  assert.equal(first.total, 1);
+  assert.equal(first.items[0].id, oldId);
+  assert.ok(!JSON.stringify(first).includes("private fixture"));
+  const approve = (digest, ids) =>
+    target("approve", { generation, confirmed: true, digest, ids });
+  for (const selection of [[other], [oldId, oldId], ["*"]])
+    assert.equal(await approve(first.digest, selection), false);
+  await db.query(
+    "insert into scheduled_blocks(owner_id,title,starts_at,ends_at,google_sync) values($1,'Before consent','2026-12-01 15:00+08','2026-12-01 16:00+08',true)",
+    [a],
+  );
+  assert.equal(await approve(first.digest, [oldId]), false);
+  assert.equal((await target("status")).enabled, false);
+  const second = (await target("status")).initialReview;
+  assert.equal(second.items.length, 2);
+  await db.query(
+    "update scheduled_blocks set title='new revision' where id=$1",
+    [oldId],
+  );
+  assert.equal(await approve(second.digest, [oldId]), false);
+  const final = (await target("status")).initialReview;
+  assert.equal(await approve(final.digest, [oldId]), true);
+  assert.equal((await target("status")).enabled, true);
+  assert.equal((await rpc("google_calendar_job", "status")).enabled, false);
+  assert.deepEqual(
+    (await rpc("google_event_mapping", "status")).map((m) => m.blockId),
+    [oldId],
+  );
+  await owner(b);
+  assert.equal((await snapshot()).blocks[0].google_sync, null);
+});
+
 it("isolates provider credentials, selections and versioned snapshots by authenticated owner", async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
@@ -268,6 +412,22 @@ it("binds one secondary calendar per owner and rejects crossed leases, stale edi
       receipt,
       calendarId: account + "@group.calendar.google.com",
     });
+    const pending = await rpc(target, owner, "status");
+    assert.equal(pending.enabled, false);
+    assert.deepEqual(pending.initialReview.items, []);
+    await assert.rejects(
+      rpc(target, owner, "enable", { generation }),
+      /Review/,
+    );
+    await assert.rejects(rpc(target, owner, "begin", { generation }), /Review/);
+    const confirm = {
+      generation,
+      confirmed: true,
+      digest: pending.initialReview.digest,
+      ids: [],
+    };
+    assert.equal(await rpc(target, owner, "approve", confirm), true);
+    assert.equal(await rpc(target, owner, "approve", confirm), false);
     const { lease } = await rpc(target, owner, "begin", { generation });
     return { generation, lease };
   }
@@ -315,7 +475,7 @@ it("binds one secondary calendar per owner and rejects crossed leases, stale edi
   for (const role of ["anon", "authenticated"]) {
     await db.exec("reset role; set role " + role);
     for (const owner of [a, b])
-      for (const fn of [target, map])
+      for (const fn of [target, map, "google_sync_target_before_review"])
         await assert.rejects(rpc(fn, owner, "status"), /permission denied/);
   }
 });

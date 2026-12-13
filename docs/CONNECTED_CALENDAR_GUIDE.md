@@ -4,7 +4,7 @@
 
 Fieldwork 的登录账户与 Google 授权分别管理。QA 只使用独立的 Google 测试项目、Supabase `fieldwork-qa` 及经所有者确认的辅助日历。正式个人使用建议新建单独的 Google Cloud 项目，并在创建 OAuth 应用时选择 **Personal**，前提是项目创建者就是唯一使用的 Google 账户。Google 对这一模式免除应用验证、未验证警示和 Testing 七天期限。Personal 与 External 的选择无法事后互换。将来如需多人使用，应为新的受众重新规划项目、权限和验证。[Google 受众说明](https://support.google.com/cloud/answer/15549945)
 
-现有 QA 项目为 External。Testing 下，这三项 Calendar 权限通常使离线刷新授权在七天后到期。希望继续使用原专属日历，可在原 QA 项目发布 OAuth 应用，随后重新同意。In Production 扩大可发起授权的 Google 受众，Fieldwork 的登录、注册控制和账户隔离继续独立生效。少于 100 名用户的有限受众可能适用验证例外，仍受未验证应用提示、用户上限及组织策略约束。正式验证是否必要取决于受众、使用的权限和 Google 的实际审核要求。[Google OAuth 验证例外](https://support.google.com/cloud/answer/13464323) · [敏感权限验证](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)
+2026-12-13 所有者已核对，原 QA 项目在 12 月 12 日授权前已经是 External · In production。保留原客户端与授权，不再点击发布或发起 QA 审核。这个状态和单独的 Personal 项目分别验收。[当前政策和新项目步骤](GOOGLE_PERSONAL_MODE.md) · [跨七天复测](GOOGLE_LONG_TERM_CHECK.md) · [真机通知复测](REMINDER_RETEST.md)
 
 | 已用权限 | 用途及核验依据 |
 |---|---|
@@ -14,13 +14,13 @@ Fieldwork 的登录账户与 Google 授权分别管理。QA 只使用独立的 G
 
 这三项权限足以同步活动和提醒。未来 Gmail 接入需独立说明用途、增量申请同意并重新评估验证要求。[Calendar 作用域](https://developers.google.com/workspace/calendar/api/auth) · [Google 作用域分类说明](https://developers.google.com/identity/protocols/oauth2/scopes)
 
-### 现有 External QA 项目的可选操作
+### 原 External QA 设置存档
 
 当前 QA 已重新授权，保留现有连接进行跨七天换发复测。现阶段无需上传演示视频或提交 QA 验证申诉。以下为需要检查或重新配置 External 客户端时的记录。更改受众发布状态、客户端或重新授权须由所有者决定。重复授权会使原定的凭据观察期失去可比性。
 
 1. 项目所有者打开 QA 项目的 **Google Auth Platform → 品牌**。填写应用名称、用户支持邮箱和开发者联系邮箱。首页填 `https://fieldwork-qa-info.netlify.app/`，隐私权政策填 `https://fieldwork-qa-info.netlify.app/privacy/`。已获授权网域接受主机名时填 `fieldwork-qa-info.netlify.app`。若 Console 提示验证所有权，用该项目所有者的 Google Search Console 按实际提示验证可控制的站点。保留准确的品牌资料与可公开访问的政策。[应用首页](https://fieldwork-qa-info.netlify.app/) · [隐私政策](https://fieldwork-qa-info.netlify.app/privacy/) · [品牌说明](https://support.google.com/cloud/answer/15549049)
-2. 在 **受众群体** 核对 External 项目及当前状态，由所有者选择「发布应用」。用状态栏确认 **In production**。这一步作用于整个 Google Cloud 项目。
-3. 确认 Web 客户端仍使用精确 QA 回调 `http://127.0.0.1:3000/api/google/callback`。在同一台电脑用 QA A 登录 Fieldwork，进入 **设置 → 集成 → 重新授权 Google 账户**，选择原 Google 测试账户并同意。回到 Fieldwork 核对原专属日历后，依次恢复双向和自动同步。
+2. 在「目标对象」核对当前发布状态。观察期内不改变受众状态。
+3. 确认 Web 客户端仍使用精确 QA 回调 `http://127.0.0.1:3000/api/google/callback`。仅在原授权失效、结束观察并决定重新授权后，在同一台电脑用 QA A 登录 Fieldwork，进入 **设置 → 集成 → 重新授权 Google 账户**，选择原 Google 测试账户并同意。回到 Fieldwork 核对原专属日历后，依次恢复双向和自动同步。
 4. 核对新授权时间、Google 返回的刷新令牌到期信息、实际换取访问令牌和专属日历读取结果。即使 Google 没有提供到期日，仍需在新授权超过七个自然日后再次在线刷新。用户撤权、长期不用（通常六个月）、活动令牌数量上限、限时授权或组织策略均可能终止授权。收到“需要重新授权”时，后台会暂停，原任务和映射保留。[Google 令牌有效期](https://developers.google.com/identity/protocols/oauth2#expiration)
 
 ### Google 要求验证域名时

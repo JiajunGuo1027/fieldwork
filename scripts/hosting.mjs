@@ -25,6 +25,31 @@ export function checkHosting(env) {
     throw Error("The browser requires a Supabase publishable key.");
   if (env.FIELDWORK_STATIC_EXPORT === "1")
     throw Error("The hosted release uses standard Next.js output.");
+  // Runtime-only variables might not be present during a build. If the
+  // hosting plan also exposes them to builds, fail closed on context drift.
+  const provider = [
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "GOOGLE_TOKEN_ENCRYPTION_KEY",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "GOOGLE_REDIRECT_URI",
+  ];
+  if (
+    !production &&
+    (env.FIELDWORK_GOOGLE_ENV === "production" || provider.some((k) => env[k]))
+  )
+    throw Error(
+      "Hosted previews must not receive calendar backend credentials.",
+    );
+  if (
+    production &&
+    ((env.FIELDWORK_GOOGLE_ENV && env.FIELDWORK_GOOGLE_ENV !== "production") ||
+      (env.GOOGLE_REDIRECT_URI &&
+        env.GOOGLE_REDIRECT_URI !==
+          "https://fieldwork-personal-beta.netlify.app/api/google/callback"))
+  )
+    throw Error("Calendar configuration does not match the production site.");
   for (const [name, value] of Object.entries(env)) {
     if (
       name.startsWith("NEXT_PUBLIC_") &&

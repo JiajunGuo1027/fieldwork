@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 4D preparation · 2026-12-13
+
+- New dedicated calendars stay paused until their owner reviews and confirms existing events. Nothing is selected by default. Stale, replayed and cross-account approvals are rejected.
+- Added a production foreground sync deadline, build checks for credential isolation, v0.2.0 upgrade tests and a one-time long-term QA grant check.
+- Recorded real Google and device reminder evidence, Personal mode guidance, migration and recovery steps, and a research-only [Phase 5 proposal](PHASE_5_PROPOSAL.md). No production deployment or tag. [4D report](PHASE_4D.md)
+
 ## Unreleased · Phase 4C QA
 
 - Added opt-in automatic calendar sync on local edits, app focus and connectivity, plus independent Supabase Cron / Edge execution, durable owner-scoped jobs, bounded retries and renewal monitoring.

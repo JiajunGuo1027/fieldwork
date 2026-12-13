@@ -48,10 +48,12 @@ export async function runCalendarJob(
   owner: string,
   store: GoogleStore,
   trigger: JobTrigger,
+  deadline?: AbortSignal,
 ) {
+  if (deadline?.aborted) throw new CalendarSyncError("timeout", 503);
   const claim = await store.job<Claim | null>("claim", { trigger });
   if (!claim) return { ran: false };
-  const signal = AbortSignal.timeout(65_000);
+  const signal = deadline ?? AbortSignal.timeout(65_000);
   const bounded: typeof fetch = (url, init) =>
     fetch(url, {
       ...init,
@@ -60,14 +62,23 @@ export async function runCalendarJob(
   let audited = false;
   const counts = { synced: 0, conflict: 0, failed: 0, unchanged: 0 };
   try {
+    signal.throwIfAborted();
     const status = await store.status();
-    let grant = await validGoogleAccess(config, owner, store);
+    signal.throwIfAborted();
+    let grant = await validGoogleAccess(
+      config,
+      owner,
+      store,
+      undefined,
+      deadline,
+    );
     if (grant.generation !== claim.generation)
       throw new GoogleAuthError("connection_changed", 409);
     const target = status.scopes.includes(appCreatedScope)
       ? await store.target<DedicatedCalendar | null>("status")
       : null;
     const synchronize = async () => {
+      signal.throwIfAborted();
       if (target?.enabled) {
         const fullInventory = claim.audit || trigger === "cron";
         Object.assign(
@@ -78,6 +89,7 @@ export async function runCalendarJob(
             bounded,
             fullInventory,
             true,
+            deadline,
           ),
         );
         audited = fullInventory;
@@ -105,7 +117,14 @@ export async function runCalendarJob(
         )
       )
         throw e;
-      grant = await validGoogleAccess(config, owner, store, claim.generation);
+      signal.throwIfAborted();
+      grant = await validGoogleAccess(
+        config,
+        owner,
+        store,
+        claim.generation,
+        deadline,
+      );
       await synchronize();
     }
     const recorded = await store.job<boolean>("finish", { ...claim, audited });

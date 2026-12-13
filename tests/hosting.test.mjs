@@ -36,11 +36,22 @@ for (const host of ["Netlify", "Vercel"]) {
         NEXT_PUBLIC_SUPABASE_URL: url(qa),
       };
       assert.doesNotThrow(() => checkHosting(release));
+      assert.doesNotThrow(() => checkHosting({
+        ...release,
+        FIELDWORK_GOOGLE_ENV: "production",
+        GOOGLE_REDIRECT_URI: "https://fieldwork-personal-beta.netlify.app/api/google/callback",
+      }));
       assert.doesNotThrow(() => checkHosting(preview));
       for (const invalid of [
         { ...release, ...context(false, "codex/phase-3-deployment") },
         { ...release, NEXT_PUBLIC_SUPABASE_URL: url(qa) },
         { ...preview, NEXT_PUBLIC_SUPABASE_URL: url(prod) },
+        { ...preview, GOOGLE_CLIENT_SECRET: "fixture" },
+        { ...preview, GOOGLE_TOKEN_ENCRYPTION_KEY: "fixture" },
+        { ...preview, SUPABASE_SECRET_KEY: "fixture" },
+        { ...preview, FIELDWORK_GOOGLE_ENV: "production" },
+        { ...release, FIELDWORK_GOOGLE_ENV: "qa" },
+        { ...release, GOOGLE_REDIRECT_URI: "http://127.0.0.1:3000/api/google/callback" },
         { ...release, NEXT_PUBLIC_SUPABASE_URL: url("p".repeat(20)) },
         { ...release, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "invalid" },
         { ...release, NEXT_PUBLIC_DB_PASSWORD: "fixture" },

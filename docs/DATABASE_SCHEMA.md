@@ -1,5 +1,13 @@
 # Database schema
 
+## Phase 4D · First calendar review
+
+`20261213000100_first_calendar_review.sql` extends `fieldwork_google.sync_targets` with `review_required`. It is false for previously established targets. A new `bind` sets it and pauses the target and job atomically. No new grants to browser roles. The previous RPC is revoked from service callers. Only the authenticated server path can use the new service RPC.
+
+For pending targets, `status` includes counts, eligible local IDs, titles, times and flags, plus a SHA-256 digest of owner, generation, calendar and ordered block revisions. It omits notes and credentials. `approve` requires the same owner and grant, current digest, explicit confirmation and at most 5,000 distinct eligible IDs. Workspace and connection advisory locks follow the existing 0 → 41 order. Unselected true flags are cleared, untouched legacy nulls stay null. A normal begin or resume is denied until approval. No provider call or job is scheduled by this migration.
+
+The workspace backup stays at v4. Portable restore resets provider identities and eligibility. OAuth secrets, account bindings, review state, leases and external maps stay outside the export. [7-to-20 upgrade rehearsal](PHASE_4D.md) · [rolled-back QA test](../tests/first-sync.qa.sql)
+
 ## Phase 4C · Reminders, jobs and offline consent
 
 | Entity | Stored data and access |

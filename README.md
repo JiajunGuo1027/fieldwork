@@ -1,5 +1,11 @@
 # Fieldwork
 
+## Connected Calendar · Phase 4D 发布准备
+
+正式站继续运行 v0.2.0 / `59bb69d`。本分支只准备下一次发布。首次绑定新的 Google 专属日历后，打开「设置 → 集成」核对本地日程，初始选中零条。确认选择后才能手动同步。自动同步单独开启。个人 Google 项目应由唯一使用者本人新建，原 External QA 项目保持不变。
+
+[4D 准备报告](docs/PHASE_4D.md) · [Personal 设置](docs/GOOGLE_PERSONAL_MODE.md) · [12 月 20 日复测](docs/GOOGLE_LONG_TERM_CHECK.md) · [设备提醒](docs/REMINDER_RETEST.md) · [升级与回滚](docs/CONNECTED_CALENDAR_RELEASE.md) · [Phase 5 调研](docs/PHASE_5_PROPOSAL.md)
+
 ## Connected Calendar · Phase 4C QA
 
 日程和重复例外支持默认、无提醒及多条自定义通知。Settings → Integrations 可控制手动与自动同步，并查看授权期限和后台作业状态。QA 使用 Supabase Cron 与 Edge Function，每 15 分钟检查到期作业。正式个人工作区继续使用 v0.2.0。[阶段报告](docs/PHASE_4C.md) · [Google 与 Apple 配置](docs/CONNECTED_CALENDAR_GUIDE.md) · [v0.3.0 发布清单](docs/CONNECTED_CALENDAR_RELEASE.md)

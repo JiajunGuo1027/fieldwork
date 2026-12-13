@@ -30,7 +30,23 @@ export type GoogleLink = {
     google: GoogleConflictValue | null;
   };
 };
+export type FirstSyncReview = {
+  total: number;
+  digest: string;
+  items: {
+    id: string;
+    title: string;
+    start: string;
+    end: string;
+    zone: string;
+    allDay: boolean;
+    series: boolean;
+    task: boolean;
+  }[];
+};
+export const maxFirstSync = 5000;
 export interface DedicatedCalendar {
+  initialReview?: FirstSyncReview;
   calendarId?: string;
   name?: string;
   enabled?: boolean;
@@ -58,6 +74,7 @@ export type JobCommand =
   | { operation: "foreground" | "edit" | "manual" };
 export type SyncCommand =
   | { operation: "create"; confirmed: true }
+  | { operation: "approve"; confirmed: true; digest: string; ids: string[] }
   | { operation: "enable" | "pause" | "sync" }
   | {
       operation: "resolve";

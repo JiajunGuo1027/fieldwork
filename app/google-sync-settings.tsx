@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { maxFirstSync, type FirstSyncReview } from "../lib/google-calendar";
 import type {
   DedicatedCalendar,
   GoogleConflictValue,
@@ -75,6 +77,104 @@ function conflictField(path: string, l: Label) {
   if (path.startsWith("event.")) return labels[path.slice(6)] ?? path;
   return labels[path] ?? path;
 }
+function FirstSync({
+  review,
+  l,
+  busy,
+  send,
+}: {
+  review: FirstSyncReview;
+  l: Label;
+  busy: boolean;
+  send: (cmd: SyncCommand) => void;
+}) {
+  const [ids, setIds] = useState<string[]>([]);
+  const format = new Intl.DateTimeFormat(l("en-GB", "zh-CN"), {
+    timeZone: "Asia/Hong_Kong",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  return (
+    <div className="first-sync">
+      <h4>{l("Review first sync", "首次同步范围预览")}</h4>
+      <p>
+        {l(
+          "Sync is paused. Select existing events to share. Everything else stays local. Times are in Hong Kong time.",
+          "同步已暂停。请逐项选择要上传的已有日程，其余保留在本地。以下为香港时间。",
+        )}
+      </p>
+      <p>
+        {l("Local events", "本地日程")} {review.total} · {l("Eligible", "可选")}{" "}
+        {review.items.length} · {l("Selected", "已选择")} {ids.length}
+      </p>
+      <small>
+        {l(
+          "Opted-out and external events are excluded. Each selection includes the entire series, exceptions, title, time, location, description, availability and reminders. Task notes and deadlines stay private.",
+          "已关闭同步及外部来源的日程不可选。勾选会包含整个系列与例外、标题、时间、地点、描述、忙闲及提醒。任务笔记和截止日期不会上传。",
+        )}
+      </small>
+      {review.items.length > 0 && (
+        <div className="review-events">
+          {review.items.map((item) => (
+            <label key={item.id}>
+              <input
+                type="checkbox"
+                checked={ids.includes(item.id)}
+                disabled={
+                  busy || (ids.length >= maxFirstSync && !ids.includes(item.id))
+                }
+                onChange={(e) =>
+                  setIds(
+                    e.currentTarget.checked
+                      ? [...ids, item.id]
+                      : ids.filter((id) => id !== item.id),
+                  )
+                }
+              />
+              <span>
+                {item.title}
+                <small>
+                  {format.format(new Date(item.start))} –{" "}
+                  {format.format(new Date(item.end))}
+                  {item.allDay &&
+                    l(" · All day (end exclusive)", " · 全天（不含结束日期）")}
+                  {item.series && l(" · Series", " · 重复系列")}
+                  {item.task && l(" · Task block", " · 科研时间块")}
+                </small>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      <p>
+        {l(
+          "Confirm to enable two-way sync. Then use Sync now. Automatic sync stays off until you turn it on.",
+          "确认后将启用双向同步。请再点「立即同步」执行。自动同步需另行开启。",
+        )}
+      </p>
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() =>
+          send({
+            operation: "approve",
+            digest: review.digest,
+            confirmed: true,
+            ids,
+          })
+        }
+      >
+        {ids.length
+          ? l("Confirm selection", "确认范围") + " · " + ids.length
+          : l(
+              "Enable without uploading existing events",
+              "启用双向同步，不上传已有日程",
+            )}
+      </button>
+    </div>
+  );
+}
+
 export function DedicatedSettings({
   target,
   busy,
@@ -131,6 +231,17 @@ export function DedicatedSettings({
               ? l("Recover calendar binding", "恢复日历绑定")
               : l("Create dedicated calendar", "创建专属日历")}
           </button>
+        </>
+      ) : target.initialReview ? (
+        <>
+          <strong>{target.name}</strong>
+          <FirstSync
+            key={target.initialReview.digest}
+            review={target.initialReview}
+            l={l}
+            busy={busy}
+            send={send}
+          />
         </>
       ) : (
         <>

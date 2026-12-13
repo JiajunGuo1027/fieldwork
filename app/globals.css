@@ -1635,6 +1635,13 @@ dialog {
 .sync-settings h3,.sync-conflict h4 {margin:0 0 10px;}
 .sync-versions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;}
 .sync-versions pre {white-space:pre-wrap;}
+.first-sync h4 {margin:12px 0 6px;}
+.first-sync .review-events {max-height:min(36dvh,340px);overflow-y:auto;margin:12px 0;border-block:1px solid var(--line);}
+.first-sync .review-events label {display:flex;align-items:center;flex-direction:row;gap:12px;margin:0;min-height:48px;padding:10px 4px;cursor:pointer;}
+.first-sync .review-events label+label {border-top:1px solid var(--line);}
+.first-sync .review-events input {width:18px;height:18px;flex:none;margin:0;}
+.first-sync small {display:block;line-height:1.5;}
+.first-sync button {white-space:normal;height:auto;min-height:40px;}
 .calendarDialog .google-choices input[type=checkbox] {width:auto; margin-right:.5rem;}
 @media (max-width: 520px) { .google-choice strong { flex-basis: 100%; } }
 

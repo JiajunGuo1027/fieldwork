@@ -1,5 +1,11 @@
 # Architecture and decisions
 
+## Phase 4D · First connection and release boundaries
+
+A new receipt-bound calendar starts paused in the same transaction that records its provider ID. Settings lists owner-scoped local events, including pre-integration records. Existing opt-outs and external identities are excluded. Checkboxes start empty. A server-side snapshot covers the signed-in owner, connection generation, target and ordered block revisions. The validated subset controls eligibility. A stale or replayed review is refused. Selecting an event covers the entire series with exceptions. A successful approval only changes local eligibility and unlocks manual sync. Existing bindings, worker opt-in and the reconciliation algorithm retain their 4C semantics.
+
+The production foreground job receives a 40-second provider deadline starting before authentication. It stops before the next item on expiry and leaves uncompleted inventory for retry. The independent Supabase worker keeps its 65-second provider budget. Database acknowledgements and lease cleanup can still take time. Build checks reject mismatched release settings or backend calendar variables visible to hosted preview builds. The deploy context cannot replace runtime identity and destination checks. See [release gates](CONNECTED_CALENDAR_RELEASE.md). Email and model processing remain [proposals](PHASE_5_PROPOSAL.md).
+
 ## Phase 4C · Server-side calendar jobs
 
 Browser CRUD, foreground checks and a Supabase Cron tick enter the same per-owner calendar job. PostgreSQL claims a lease before a provider request. The existing dedicated-calendar reconciliation engine verifies the target and conditional revisions for every write; the read-only engine refreshes the owner's selected sources. An Edge Function processes one due account per invocation and accepts a short-lived, single-use database ticket. Cron skips function invocations while idle. An event change during a run advances the owner's pending generation. Errors update the retry deadline; a revoked grant suspends the job.

@@ -11,7 +11,9 @@ import {
   qaUrl,
   localCallback,
   googleScopes,
+  seal,
 } from "../lib/server/google-auth.ts";
+import { appCreatedScope } from "../lib/google-calendar.ts";
 
 const owner = "9b4e8c74-1824-4b17-a6ff-50ccd1d7eeea";
 const { origin, host } = new URL(localCallback);
@@ -37,6 +39,104 @@ function syntheticConfig(t: TestContext) {
   });
   return env;
 }
+test("first-sync confirmation is scoped to the signed-in grant, never writes Google and rejects stale review", async (t) => {
+  const env = syntheticConfig(t);
+  const generation = crypto.randomUUID(),
+    id = crypto.randomUUID(),
+    digest = "b".repeat(64);
+  const scopes = [...googleScopes, appCreatedScope];
+  const tokenCipher = seal(
+    JSON.stringify({
+      access: "fake",
+      refresh: "fake",
+      expires: Date.now() + 3600000,
+      scopes,
+    }),
+    owner + ":tokens",
+    Buffer.from(env.GOOGLE_TOKEN_ENCRYPTION_KEY, "base64"),
+  );
+  const calls: unknown[] = [];
+  const outside: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      if (url.origin !== qaUrl) {
+        outside.push(url.origin);
+        throw Error("Unexpected provider call");
+      }
+      if (url.pathname === "/auth/v1/user")
+        return Response.json({
+          id: owner,
+          aud: "authenticated",
+          is_anonymous: false,
+        });
+      const { expected_owner, operation, payload } = await request.json();
+      assert.equal(expected_owner, owner);
+      if (url.pathname.endsWith("/google_calendar_store")) {
+        if (operation === "session")
+          return Response.json({ generation, tokenCipher });
+        if (operation === "status")
+          return Response.json({
+            connected: true,
+            scopes,
+            events: [],
+            calendars: [],
+          });
+      }
+      if (url.pathname.endsWith("/google_sync_target")) {
+        if (operation === "status")
+          return Response.json({
+            initialReview: { digest, items: [], total: 0 },
+          });
+        if (operation === "approve") {
+          calls.push(payload);
+          return Response.json(payload.digest === digest);
+        }
+      }
+      throw Error("unexpected RPC");
+    },
+  );
+  const post = (
+    cmd: object,
+    action: "bidirectional" | "job" = "bidirectional",
+  ) =>
+    googleAction(
+      new NextRequest(origin + "/api/google/" + action, {
+        method: "POST",
+        headers: {
+          host,
+          origin,
+          authorization: "Bearer synthetic-user",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(cmd),
+      }),
+      action,
+    );
+  const request = { operation: "approve", confirmed: true, digest, ids: [id] };
+  assert.equal((await post({ ...request, owner })).status, 400);
+  assert.equal(
+    (await post({ operation: "configure", enabled: true }, "job")).status,
+    409,
+  );
+  assert.equal(
+    (await post({ ...request, digest: "a".repeat(64) })).status,
+    409,
+  );
+  assert.equal((await post(request)).status, 200);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1], {
+    confirmed: true,
+    digest,
+    generation,
+    ids: [id],
+  });
+  assert.deepEqual(outside, []);
+});
+
 test("QA HTTP handlers verify the Fieldwork identity, use an HttpOnly binding, and consume consent denial once", async (t) => {
   const env = syntheticConfig(t);
   let attempt:

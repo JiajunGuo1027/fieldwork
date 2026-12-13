@@ -352,6 +352,7 @@ export async function synchroniseDedicated(
   request?: GoogleFetch,
   fullInventory = false,
   jobRun = false,
+  deadline?: AbortSignal,
 ) {
   const lease = await store.target<SyncLease | null>("begin", {
     generation: auth.generation,
@@ -384,6 +385,9 @@ export async function synchroniseDedicated(
       const work = await store.mappings<Work>("work", controls(c));
       const rekeyed = new Set<string>();
       for (const item of work.items) {
+        // Finish any in-flight write and its acknowledgement together. Never
+        // advance the cursor after abandoning the remainder of an inventory.
+        deadline?.throwIfAborted();
         if (retry && !retry.has(item.map.block_id)) continue;
         const result = await reconcileItem(c, item, work.resources);
         if (result === "rekeyed") rekeyed.add(item.map.block_id);
