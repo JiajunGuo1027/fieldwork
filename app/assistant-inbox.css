@@ -1,0 +1,132 @@
+.assistant-panel {
+  display: grid;
+  gap: 16px;
+  max-width: 960px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.assistant-line,
+.assistant-access,
+.assistant-title,
+.assistant-tags,
+.assistant-values,
+.assistant-values span,
+.assistant-access button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.assistant-line {
+  justify-content: space-between;
+}
+.assistant-title h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.assistant-title svg,
+.assistant-panel summary strong {
+  color: var(--accent);
+}
+.assistant-title small,
+.assistant-tags small {
+  padding: 3px 9px;
+  background: var(--active);
+  color: var(--accent);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.assistant-panel .card p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 9px 0 0;
+}
+.assistant-panel .card p[role="alert"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.assistant-panel .assistant-access {
+  margin-top: 16px;
+}
+.assistant-access button {
+  justify-content: center;
+  min-height: 40px;
+}
+.assistant-panel button[aria-pressed="true"] {
+  opacity: 1;
+  cursor: default;
+}
+.assistant-panel details {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.assistant-panel summary {
+  cursor: pointer;
+  line-height: 1.95;
+  font-size: 14px;
+}
+.assistant-panel summary span {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 14px;
+  display: inline-block;
+}
+.assistant-panel summary strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.assistant-tags:not(:empty) {
+  margin: 10px 0;
+}
+.assistant-tags small {
+  background: var(--bg);
+  color: var(--muted);
+}
+.assistant-panel article {
+  margin: 10px 0;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+.assistant-panel article b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.assistant-values {
+  gap: 6px 20px;
+  font-size: 14px;
+  margin-top: 9px;
+}
+.assistant-values em {
+  font-style: normal;
+  color: var(--muted);
+}
+.assistant-panel .card article p {
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .assistant-panel .card {
+    padding: 15px;
+  }
+  .assistant-panel summary span {
+    display: block;
+    margin: 0;
+  }
+  .assistant-title h2 {
+    font-size: 16px;
+  }
+  .assistant-panel .assistant-access {
+    gap: 5px;
+  }
+  .assistant-access button {
+    flex-grow: 1;
+    min-height: 44px;
+    font-size: 13px;
+    padding: 8px;
+  }
+  .assistant-values {
+    display: grid;
+  }
+}

@@ -1,5 +1,11 @@
 # Fieldwork
 
+## Phase 5A · ChatGPT 整理任务（仅限 QA）
+
+在这台 Windows 电脑双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd)，保持测试窗口打开。使用当前本机对话，或在支持本地工具的 ChatGPT Work / Codex 里选择 [fieldwork-qa](plugins/fieldwork-qa/) 文件夹。可以直接说“帮我检查模拟课题海岸观测还有多少时间没排，先不要改”。在 QA 的「研究项目」「日历」「AI 收件箱」核对、审核或撤销。只用合成内容，不把个人资料交给 QA。
+
+[桌面操作与排障](ASSISTANT_QA.md) · [实测及边界](docs/PHASE_5A.md) · [可行性和成本](docs/PHASE_5A_FEASIBILITY.md)。正式站仍为下述 v0.3.0。本次未接入邮箱、开通付费 API 或启用 AI 定时写入。
+
 ## v0.3.0 · Connected Calendar
 
 [打开正式站](https://fieldwork-personal-beta.netlify.app/) · [跨设备使用](docs/PERSONAL_CALENDAR.md) · [发布与验收记录](docs/RELEASE_0_3_0.md)。[v0.3.0](https://github.com/JiajunGuo1027/fieldwork/releases/tag/v0.3.0) 于 2026-12-13 正式上线。已绑定的设备直接登录，其他设备使用同一个 Fieldwork 账户，无需重复授权或另建日历。首次启用时，在设置 → 集成中授权 Personal 项目，创建独立的 Fieldwork 日历。首次预览默认零选中，确认范围后手动同步，再按需开启自动同步。原 External QA 项目独立运行。以下早期阶段的版本号和状态为历史记录。

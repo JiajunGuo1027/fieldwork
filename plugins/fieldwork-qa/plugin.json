@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fieldwork-qa",
+  "version": "0.1.0",
+  "description": "Turn a request into traceable tasks and time blocks in Fieldwork QA on this Windows PC. Synthetic data only."
+}

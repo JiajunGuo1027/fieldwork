@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 5A · QA only · 2026-12-13
+
+- Added the Windows desktop Fieldwork QA plugin, loopback tool host, isolated viewer and owner-controlled AI Inbox. Queries include project structure, task deadlines, calendar conflicts and free intervals.
+- Added opt-in batch writes with source evidence, review, duplicate protection, original-state checks and owner undo. Two QA migrations, no change to production or the v4 backup format.
+- Verified a natural-language request in this desktop conversation with live QA storage and a fresh browser session. See [acceptance evidence](PHASE_5A.md). Mailbox integration and unattended model execution remain future work.
+
 ## v0.3.0 · Connected Calendar · 2026-12-13
 
 Google Calendar read-only overlays, dedicated-calendar two-way sync, explicit conflict resolution, reminders and opt-in background runs. [Personal setup](PERSONAL_CALENDAR.md). [Deployment and acceptance](RELEASE_0_3_0.md) from stable `production` commit `e1f4d89`. The owner selected zero existing events and enabled the production worker. [Long-term checks](GOOGLE_LONG_TERM_CHECK.md) remain separate for QA and Personal.

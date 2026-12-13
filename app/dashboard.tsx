@@ -4,6 +4,7 @@ import type { Occurrence } from "../lib/calendar";
 import type { Draft } from "./research-editor";
 import { searchWorkspace } from "../lib/search";
 import { PortableExports } from "./portable-exports";
+import { AssistantInbox, qaAssistant } from "./assistant-inbox";
 import { GoogleIntegration, useGoogleIntegration } from "./google-integration";
 import TodayPlanner from "./today-planner";
 import DeadlinePlanner from "./deadline-planner";
@@ -196,6 +197,15 @@ export default function Dashboard({
   };
   const label = (p: Page) => (zh ? zhPages[pages.indexOf(p)] : p);
   const remaining = suggestions.filter((s) => s.state === "pending");
+  const [assistantPending, setAssistantPending] = useState<number | null>(null);
+  useEffect(() => {
+    if (!client || !qaAssistant) return;
+    let current = true;
+    void client.rpc("assistant_pending_count").then(({ data: count, error }) => {
+      if (current) setAssistantPending(error ? null : count);
+    });
+    return () => { current = false; };
+  }, [client, data]);
   const dateText = (date: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(zh ? "zh-CN" : "en-GB", {
       timeZone: "Asia/Hong_Kong",
@@ -259,7 +269,11 @@ export default function Dashboard({
               >
                 <I />
                 {label(p)}
-                {p === "AI Inbox" && <i>{remaining.length}</i>}
+                {p === "AI Inbox" && (
+                  <i>{client && qaAssistant && assistantPending === null
+                    ? "…"
+                    : remaining.length + (assistantPending ?? 0)}</i>
+                )}
               </button>
             );
           })}
@@ -320,9 +334,9 @@ export default function Dashboard({
           </div>
           <mark>
             <i />
-            {client
-              ? l("Private workspace", "私人工作区")
-              : l("Demo data", "示例数据")}
+            {!client ? l("Demo data", "示例数据") : qaAssistant
+              ? l("QA workspace", "QA 测试区")
+              : l("Private workspace", "私人工作区")}
           </mark>
         </header>
         <div className="content" aria-busy={busy}>
@@ -394,7 +408,10 @@ export default function Dashboard({
             />
           )}
           {page === "Deadlines" && <DeadlinePlanner {...planner} now={now} />}
-          {page === "AI Inbox" && (
+          {page === "AI Inbox" && client && qaAssistant && (
+            <AssistantInbox client={client} busy={busy} run={run} data={data} />
+          )}
+          {page === "AI Inbox" && (!client || !qaAssistant || remaining.length > 0) && (
             <section className="card">
               {heading(l("Review suggestions", "审核建议"), <Inbox />)}
               {remaining.map((s) => (

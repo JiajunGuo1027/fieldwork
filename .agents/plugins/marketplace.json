@@ -1,0 +1,20 @@
+{
+  "name": "fieldwork-local",
+  "interface": {
+    "displayName": "Fieldwork QA"
+  },
+  "plugins": [
+    {
+      "name": "fieldwork-qa",
+      "source": {
+        "source": "local",
+        "path": "./plugins/fieldwork-qa"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

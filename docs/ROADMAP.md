@@ -15,7 +15,9 @@
 | 4D · 已验收 | 新绑定范围预览、旧数据升级演练、[设备通知复测](REMINDER_RETEST.md)、[Personal 设置](GOOGLE_PERSONAL_MODE.md)。[12 月 20 日观察](GOOGLE_LONG_TERM_CHECK.md)仅针对 QA External · In production。[准备报告](PHASE_4D.md) |
 | v0.3.0 · 已发布 | [2026-12-13 上线](RELEASE_0_3_0.md)。本人确认首次零历史上传，生产后台已启用。12 月 20 日观察 QA，12 月 21 日独立观察 Personal。保留 Git 自动部署识别问题。[使用说明](PERSONAL_CALENDAR.md) · [清单](CONNECTED_CALENDAR_RELEASE.md) |
 | 后续日历规划 | 评估主动选入、透明且有独立映射的任务截止提醒。所有者验收后再安排正式发布。 |
-| 5 · 只完成调研 | 合成资料审核流程、个人只读连接器、获准后再评估学校账号、后台与模型。[调研提案](PHASE_5_PROPOSAL.md) |
+| 5A · QA 待验收 | [对话整理与读写](PHASE_5A.md)、有来源的批次、本人授权、审核、撤销和首次工作区预览。独立验收后再决定生产连接与真实初始化。 |
+| 5B · 待授权 | 优先复用已获准的连接。依次评估 Gmail、Outlook 与学校租户、现有 Google Calendar、Notion、当前上下文、手动选取的微信内容及指定站点。保留依据，外部文本不能下指令。[来源调研](PHASE_5_PROPOSAL.md) |
+| 5C · 待授权 | 每日与每周规划、增量检查、临时变更重排、必要的提醒。先验证定时工具与批准行为，再决定是否采用独立后台和单独计费的模型。[可行性和估价](PHASE_5A_FEASIBILITY.md) |
 | 6 · 移动与可靠性 | PWA、离线读取、设备和跨区域验证。 |
 
 域名、付费服务和 API 额度由所有者另行批准。真实邮箱及外部会议操作不属于 2A。

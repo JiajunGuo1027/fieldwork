@@ -1,5 +1,15 @@
 # Database schema
 
+## Phase 5A · QA only
+
+Migrations [21](../supabase/migrations/20261213000200_assistant.sql) and [22](../supabase/migrations/20261213000300_assistant_queue.sql) follow the production baseline of 20. They were applied only to fieldwork-qa. Keep `fieldwork_ai` outside exposed PostgREST schemas. All three tables have owner policies and use `auth.uid()`. Client RPCs are security invoker. The narrowly projected busy-calendar helper uses a fixed search path and explicit owner filters.
+
+- `access` stores an opt-in mode (missing means off) and consent epoch. `batches` stores source, digest, request identity, workspace fingerprint, per-item evidence, changed fields, review reasons and decision times. States are pending, applied, dismissed and undone.
+- `entries` stores source keys, record identity, the previous values of touched fields and a hash of the full row after each change. The journal is account-local and sensitive. No raw OAuth grants. Operational history persists in QA, not in portable JSON v4. A restored workspace does not restore consent or audit data from that file. Review existing permissions and avoid replaying old batches after restoration.
+- `assistant_context` requires opt-in. `assistant_submit` validates an owner-scoped batch and rechecks versions inside the transaction under the existing advisory lock. A repeated request with the same digest returns the same receipt. The same ID with different content fails. Old create keys are retained even after undo.
+- `assistant_owner` is for the signed-in web owner only. It shows at most 60 batches, pending first. Approval rechecks the snapshot. Undo runs in reverse order and fails atomically when later edits or relationships prevent a safe inverse. `assistant_pending_count` exposes only the current owner's queue size. No model endpoint for consent or approval.
+- Stop by switching off access and closing the host. For rollback serve the previous app and leave the extra QA tables in place. Do not drop history or restore a full database to reverse one batch. Never automatically push these migrations to production.
+
 ## v0.3.0 · Production
 
 The original seven migrations and thirteen additions through `20261213000100` are present. [Production scheduler](../scripts/calendar-worker-prod.sql) is a separate one-time operation. It installs the production dispatcher and a named Cron job, without enrolling any account. Never run the QA installer in production. The production owner confirmed an empty first upload and enabled automatic synchronization. Check the per-account `last_background_success` separately from the Cron dispatch status. See the [stop and recovery procedure](CONNECTED_CALENDAR_RELEASE.md).
