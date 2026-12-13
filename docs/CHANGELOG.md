@@ -2,6 +2,8 @@
 
 ## Unreleased · Phase 5A.2 · QA only · 2026-12-13
 
+- Published the separate [QA login site](ASSISTANT_QA_PORTAL.md) after owner approval. Added a restricted project view, review-only task drafts, local test credential viewer and a real hosted Chrome check. Anonymous requests were denied. Two submissions produced one receipt and left existing tasks unchanged. The owner confirmed that Dot reached the new login form and offered handoff. Windows launchers were checked without the terminal's PATH.
+
 - Added authenticated web queries, plan import by paste or file, source review and partial confirmation for mixed batches. Web imports stay in Fieldwork and require an owner decision.
 - Added QA migration 23, origin and deployment checks, an isolated launcher check and browser tests with two real QA accounts. Preserved the original assistant protocol, the calendar worker and production v0.3.0.
 - Documented the Work and Dot sign-in barrier, the [cloud operating options](PHASE_5A_2_FEASIBILITY.md), [release gates](ASSISTANT_RELEASE.md) and [initial import](ASSISTANT_INITIAL_IMPORT.md).

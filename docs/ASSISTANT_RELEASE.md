@@ -4,6 +4,8 @@
 
 ## 当前已完成的保护
 
+[独立 QA 登录站](ASSISTANT_QA_PORTAL.md)另用主机、独立会话密钥和受限测试账号。它的部署不代表正式助手已发布。正式发布时禁止使用 QA 包、`FW_QA_SESSION`、QA 用户、项目绑定、测试登录助手或该站地址。不把正式站切到 Public，也不复用完整工作区所有者会话供代理长期使用。
+
 - [x] 开发分支 `codex/phase-5a-2` 从 `30e3a03` 分出。正式站 Netlify 部署 `6b1e5509fa06d4d0d0b8d42b` 状态 ready。生产分支与标签分开保留。部署时只从经确认的 production 提交发布。
 - [x] 正式库只读核对 20 条历史，现有工作区仍为 v4。QA 共 23 条，空计划复查通过，无种子。QA 回归 A/B 和 Calendar 长期观察账号分开。正式库未执行新增迁移。
 - [x] 18:03 香港时间，用只读事务、TLS 主机验证和 PostgreSQL 17 工具制作一套正式备份。仓库外位置为 `%LOCALAPPDATA%\Fieldwork\Recovery\20261213-180355-v0.3.0-5a2`，目录权限受限，Windows 当前用户 DPAPI 加密。包含应用 v4 JSON、无密码角色定义、清单及自定义格式归档。归档覆盖 public、auth、storage、supabase_migrations、fieldwork_google。核对时 Storage 无对象。SQL 备份不含外部对象文件、平台环境变量、Google 客户端配置或 Edge 部署。

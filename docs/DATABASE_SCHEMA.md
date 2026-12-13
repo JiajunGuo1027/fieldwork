@@ -2,6 +2,8 @@
 
 ## Phase 5A.2 · QA migration 23
 
+The [standalone QA login](ASSISTANT_QA_PORTAL.md) adds no migrations or grants. It reuses authenticated `assistant_context` and `assistant_submit` for a single synthetic owner and project. Each proposed task has a stable key derived from the project ID and normalized title. The server creates an external preview and projects only its short receipt, status, count and replay flag. Rejection preserves the original audit row. Approval and undo remain in the original owner UI.
+
 [assistant_review](../supabase/migrations/20261213000400_assistant_review.sql) adds one security invoker function, `public.assistant_apply_known(target uuid)`. Only the authenticated owner can act on the corresponding pending batch. The function takes the same owner lock as the original submit and decision paths. It checks the basis, disallows Google changes and refuses a known change that references a deferred record. A single transaction dismisses the original preview, writes and approves the confirmed subset, then stages the uncertain subset against the new basis. Stable child request identifiers contain the original batch ID. A failure rolls back both outcomes. An older undo remains blocked if a later write changed the row version, even after restoring the same estimate.
 
 No additional tables, client credential grants, agenda imports or v4 backup format changes. The previous 20 production migrations remain in place. Apply 21–23 only under the [separate release procedure](ASSISTANT_RELEASE.md).

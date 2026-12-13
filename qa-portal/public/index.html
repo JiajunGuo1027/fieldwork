@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#f7f7fa" />
+    <title>Fieldwork QA · 助手测试区</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="/mark.svg" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <img src="/mark.svg" width="35" height="35" alt="" />Fieldwork
+          <span>QA</span>
+        </div>
+        <button class="ghost" id="logout" type="button" hidden>退出登录</button>
+      </div>
+    </header>
+    <main>
+      <form id="login" method="post" class="card">
+        <div class="eyebrow">助手测试区</div>
+        <h1>登录 Fieldwork QA</h1>
+        <p>
+          仅供独立测试账号使用。请勿输入正式账号、Google 密码或个人研究资料。
+        </p>
+        <label for="email">QA 邮箱</label>
+        <input
+          id="email"
+          type="email"
+          placeholder="输入测试邮箱"
+          autocomplete="username"
+          required
+          maxlength="150"
+          spellcheck="false"
+          autocapitalize="none"
+        />
+        <label for="password">密码</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="输入测试密码"
+          autocomplete="current-password"
+          required
+          maxlength="256"
+        />
+        <button class="action" type="submit" id="enter" disabled>
+          登录测试区
+        </button>
+        <noscript>请使用支持 JavaScript 的浏览器。</noscript>
+        <small>仅使用模拟数据 · 会话有效期 30 分钟</small>
+      </form>
+      <section id="workspace" hidden>
+        <div class="eyebrow">模拟科研项目</div>
+        <h1 id="project">测试工作区</h1>
+        <p>
+          可以查询测试记录、提交待审任务。确认写入由本人在原 QA 工作区完成。
+        </p>
+        <div class="layout">
+          <section class="card">
+            <div class="row">
+              <h2>当前任务</h2>
+              <span id="count"></span>
+            </div>
+            <ul id="tasks"></ul>
+            <div class="row">
+              <h2>执行时间块</h2>
+              <small>香港时间</small>
+            </div>
+            <form id="query">
+              <input
+                aria-label="查询日期"
+                id="day"
+                type="date"
+                value="2026-12-15"
+                required
+              /><button class="ghost">查询</button>
+            </form>
+            <ul id="blocks"></ul>
+          </section>
+          <section class="card">
+            <h2>准备任务草稿</h2>
+            <p>
+              每行一个模拟任务，最多 5
+              行。这里只生成待审预览，不会直接创建任务或日程。
+            </p>
+            <form id="proposal">
+              <label for="titles">任务名称</label>
+              <textarea
+                id="titles"
+                maxlength="410"
+                rows="4"
+                required
+                placeholder="仅填写模拟任务"
+              ></textarea>
+              <button class="action" type="submit">提交至 QA 待确认</button>
+            </form>
+            <div id="result" role="status" hidden></div>
+          </section>
+        </div>
+      </section>
+      <p id="notice" role="alert" hidden></p>
+    </main>
+    <footer>Fieldwork QA　·　独立测试环境</footer>
+  </body>
+</html>

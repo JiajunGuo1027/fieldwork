@@ -1,0 +1,6 @@
+# Standalone, unlinked QA site. Only copy this configuration to the clean stage.
+[build]
+  publish = "public"
+  functions = "functions"
+[functions]
+  node_bundler = "esbuild"
