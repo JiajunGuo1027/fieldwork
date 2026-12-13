@@ -1,5 +1,9 @@
 # Architecture and decisions
 
+## v0.3.0 · Personal deployment
+
+The stable Netlify branch runs Next.js. Calendar credentials are confined to its production context and the production worker. The Free plan also exposes the production context to the trusted build. No provider secrets belong in client code. The production tick runs every quarter hour and makes no HTTP request without an eligible owner. The SQL installer is outside migrations. Each invocation needs a short-lived, single-use ticket. QA has a distinct schedule, project, OAuth client and encryption key.
+
 ## Phase 4D · First connection and release boundaries
 
 A new receipt-bound calendar starts paused in the same transaction that records its provider ID. Settings lists owner-scoped local events, including pre-integration records. Existing opt-outs and external identities are excluded. Checkboxes start empty. A server-side snapshot covers the signed-in owner, connection generation, target and ordered block revisions. The validated subset controls eligibility. A stale or replayed review is refused. Selecting an event covers the entire series with exceptions. A successful approval only changes local eligibility and unlocks manual sync. Existing bindings, worker opt-in and the reconciliation algorithm retain their 4C semantics.

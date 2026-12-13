@@ -1,5 +1,9 @@
 # Database schema
 
+## v0.3.0 · Production
+
+The original seven migrations and thirteen additions through `20261213000100` are present. [Production scheduler](../scripts/calendar-worker-prod.sql) is a separate one-time operation. It installs the production dispatcher and a named Cron job, without enrolling any account. Never run the QA installer in production. See the [stop and recovery procedure](CONNECTED_CALENDAR_RELEASE.md).
+
 ## Phase 4D · First calendar review
 
 `20261213000100_first_calendar_review.sql` extends `fieldwork_google.sync_targets` with `review_required`. It is false for previously established targets. A new `bind` sets it and pauses the target and job atomically. No new grants to browser roles. The previous RPC is revoked from service callers. Only the authenticated server path can use the new service RPC.

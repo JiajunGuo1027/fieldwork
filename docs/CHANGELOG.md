@@ -1,25 +1,29 @@
 # Changelog
 
-## Unreleased · Phase 4D preparation · 2026-12-13
+## v0.3.0 · Connected Calendar · 2026-12-13
+
+Google Calendar read-only overlays, dedicated-calendar two-way sync, explicit conflict resolution, reminders and opt-in background runs. [Personal setup](PERSONAL_CALENDAR.md). Long-term observations remain separate for QA and Personal.
+
+### Phase 4D preparation
 
 - New dedicated calendars stay paused until their owner reviews and confirms existing events. Nothing is selected by default. Stale, replayed and cross-account approvals are rejected.
 - Added a production foreground sync deadline, build checks for credential isolation, v0.2.0 upgrade tests and a one-time long-term QA grant check.
 - Recorded real Google and device reminder evidence, Personal mode guidance, migration and recovery steps, and a research-only [Phase 5 proposal](PHASE_5_PROPOSAL.md). No production deployment or tag. [4D report](PHASE_4D.md)
 
-## Unreleased · Phase 4C QA
+### Phase 4C QA
 
 - Added opt-in automatic calendar sync on local edits, app focus and connectivity, plus independent Supabase Cron / Edge execution, durable owner-scoped jobs, bounded retries and renewal monitoring.
 - Added default, disabled and multiple event reminders to the editor, dedicated-calendar mapping, recurrence exceptions and portable restore.
 - Added a two-page OAuth information site, long-term authorization guidance, Apple native-calendar acceptance steps, production-specific configuration gates and a v0.3.0 release checklist. [Phase record](PHASE_4C.md)
 
-## Unreleased · Phase 4B QA
+### Phase 4B QA
 
 - Added manual two-way synchronization with a server-verified application-created calendar, conditional event writes, per-occurrence exceptions, persistent mappings and explicit conflict resolution.
 - Added per-event sync eligibility, Calendar status, deduplicated planning occupancy and safe backup restore. Disconnect pauses the binding and retains local time blocks. [Mapping design](DATABASE_SCHEMA.md) · [QA report](PHASE_4B.md)
 
 - Added an explicit QA consent entry for `calendar.app.created`. The existing read-only entry continues to request its two original scopes. [QA configuration](GOOGLE_CALENDAR_SETUP.md) · [Phase record](PHASE_4B.md)
 
-## Unreleased · Phase 4A QA
+### Phase 4A QA
 
 - Added a separate, read-only Google Calendar connection and manual calendar selection in Settings. Calendar, Today, weekly occupancy and conflict checks use the selected external events.
 - Added server-side OAuth with PKCE and encrypted credentials, a private owner-scoped cache and bounded refresh. Workspace backups continue to contain Fieldwork records only. [QA report](PHASE_4A.md)

@@ -2,7 +2,7 @@
   "name": "fieldwork-research-hub",
   "private": true,
   "packageManager": "pnpm@11.25.0",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "dev": "next dev --webpack -H 127.0.0.1",
     "build": "next build --webpack",
