@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { browserBrief } from "../lib/assistant-brief.ts";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -9,6 +10,18 @@ import {
   personalPlanOnly,
 } from "../lib/server/assistant.ts";
 import { hkDay, offsetDay } from "../lib/workspace.ts";
+test("Cloud handoff • safe, workspace-specific briefs with no credentials or fixture titles", () => {
+  for (const zh of [true, false]) {
+    assert.match(browserBrief(true, false, zh), /合成资料|synthetic inputs/);
+    assert.match(browserBrief(false, false, zh), /整批预览|one preview/);
+    assert.match(browserBrief(false, true, zh), /无变化|if unchanged/);
+    for (const mode of [true, false])
+      assert.doesNotMatch(
+        browserBrief(false, mode, zh),
+        /海岸观测|传感器|@|https?:\/\/|sb_secret|GOCSPX-/,
+      );
+  }
+});
 const task = (key, fields = { title: key }, extra = {}) => ({
   kind: "task",
   key,

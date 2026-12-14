@@ -281,6 +281,7 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
         </div>
         {state && state.mode !== "off" && (
           <AssistantDevices
+            qa={qaAssistant}
             key={state.mode}
             mode={state.mode}
             client={client}
@@ -353,7 +354,20 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
                     {l(b.plan.length === 1 ? "change" : "changes", "项")}
                   </span>
                   <strong>{label(b.state)}</strong>
+                  <small className="batch-reference">
+                    {l("Receipt", "回执")} <code>{b.id.slice(0, 8)}</code>
+                  </small>
                 </summary>
+                <div className="batch-overview">
+                  {l("New", "新增")}{" "}
+                  {b.plan.filter((o) => o.create && o.certain).length}
+                  {" · "}
+                  {l("Updates", "更新")}{" "}
+                  {b.plan.filter((o) => !o.create && o.certain).length}
+                  {" · "}
+                  {l("Needs clarification", "待核实")}{" "}
+                  {b.plan.filter((o) => !o.certain).length}
+                </div>
                 <div className="assistant-tags">
                   {b.reasons.map((r) => (
                     <small key={r}>{label(r)}</small>

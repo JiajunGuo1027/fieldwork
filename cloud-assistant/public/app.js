@@ -59,6 +59,8 @@ const errors = {
   check_revoke: "请在主站核实授权是否已撤销。",
   too_large: "请将内容拆成小于 48 KiB 的批次。",
   limited: "访问过于频繁，请稍后重试。",
+  already_signed_in: "浏览器已登录，请刷新页面核对账号授权。",
+  session_changed: "浏览器已切换授权，请刷新并核对编号。",
   unavailable:
     "暂时无法核实结果。请检查连接，使用同一份内容重试，避免重复提交。",
 };
@@ -75,7 +77,9 @@ const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Hong_Kong" }).format(
     new Date(),
   );
-const qa = location.hostname === "fieldwork-qa-assistant.netlify.app";
+const qa = location.origin === "https://fieldwork-qa-assistant.netlify.app";
+const trustedHost =
+  qa || location.origin === "https://fieldwork-assistant.netlify.app";
 el("environment").textContent = qa ? "QA 测试" : "云端助手";
 if (qa) el("email").labels[0].textContent = "QA 邮箱";
 let waiting = false,
@@ -118,11 +122,13 @@ function clear() {
     el(id).replaceChildren();
   for (const id of ["auth", "search", "proposal"]) el(id).reset();
   el("kind").querySelector("option[value=routine]")?.remove();
-  el("login").hidden = false;
+  el("login").hidden = !trustedHost;
   el("day").value = today();
   displayAction();
 }
 async function request(data) {
+  if (!trustedHost) throw Error("unavailable");
+  if (data.action === "assistant") data.device = code;
   const res = await fetch("/.netlify/functions/assistant", {
     method: "POST",
     cache: "no-store",
@@ -134,6 +140,7 @@ async function request(data) {
   if (res.status === 401) clear();
   if (res.status === 429) throw Error("limited");
   const json = await res.json();
+  if (json.error === "session_changed") clear();
   if (!res.ok) throw Error(json.error || "unavailable");
   return json;
 }
@@ -182,13 +189,18 @@ function status(d) {
   el("pair").hidden = d.state !== "pending";
   el("workspace").hidden = d.state === "pending";
   clearTimeout(timer);
-  timer = setTimeout(
-    () => {
-      clear();
-      message(errors.device_inactive);
-    },
-    Math.min(Math.max(Date.parse(d.expires) - Date.now(), 1), 2147483646),
-  );
+  // A month is longer than one browser timer's maximum delay.
+  const until = Date.parse(d.expires);
+  function expire() {
+    const left = until - Date.now();
+    if (left > 0) {
+      timer = setTimeout(expire, Math.min(left, 2147483646));
+      return;
+    }
+    clear();
+    message(errors.device_inactive);
+  }
+  expire();
   if (d.state === "pending") {
     el("pair-name").textContent = d.agent;
     el("code").textContent = d.code;

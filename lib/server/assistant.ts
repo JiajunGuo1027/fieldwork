@@ -505,11 +505,19 @@ function prepare(c: AssistantContext, q: Dict, localBlocksOnly: boolean) {
         flags.add("review");
       if (
         kind === "block" &&
-        c.agenda.available &&
+        (c.agenda.available || c.agenda.busy.length || c.agenda.cachedAt) &&
         (!c.agenda.cachedAt ||
-          !(Date.parse(c.agenda.cachedAt) >= Date.now() - 30 * 60 * 1000))
+          !(Date.parse(c.agenda.cachedAt) >= Date.now() - 30 * 60 * 1000) ||
+          Date.parse(c.agenda.cachedAt) > Date.now() + 60_000)
       )
         flags.add("stale_calendar");
+      if (
+        kind === "block" &&
+        /会议|组会|答辩|面试|会面|会谈|讲座|预约|锁定|不可移动|meeting|interview|seminar|appointment|conference/i.test(
+          corpus,
+        )
+      )
+        flags.add("scope");
     }
     if (
       link ||

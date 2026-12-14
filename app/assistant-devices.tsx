@@ -3,6 +3,7 @@ import { useState } from "react";
 import { MonitorCheck, RefreshCw } from "lucide-react";
 import type { Client } from "../lib/supabase";
 import { localInput } from "../lib/calendar";
+import { browserBrief } from "../lib/assistant-brief";
 
 type Grant = "read" | "review" | "routine";
 type Device = {
@@ -17,15 +18,40 @@ export function AssistantDevices({
   client,
   zh,
   mode,
+  qa,
   busy,
 }: {
   client: Client;
   zh: boolean;
   mode: "review" | "auto";
+  qa: boolean;
   busy: boolean;
 }) {
   const l = (en: string, cn: string) => (zh ? cn : en);
   const [list, setList] = useState<Device[]>();
+  const [brief, setBrief] = useState("");
+  async function copyBrief(daily: boolean) {
+    const value = browserBrief(qa, daily, zh);
+    setFailed(false);
+    try {
+      await navigator.clipboard.writeText(value);
+      setBrief("");
+      setNote(
+        l(
+          "Copied. Send the instructions in the paired cloud conversation.",
+          "已复制。请发到刚刚配对的云端对话。",
+        ),
+      );
+    } catch {
+      setNote(
+        l(
+          "Copy the instructions below into the paired conversation.",
+          "请选择下方文字，复制到已配对的对话。",
+        ),
+      );
+      setBrief(value);
+    }
+  }
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(false);
@@ -70,6 +96,7 @@ export function AssistantDevices({
     )
       return;
     setWorking(true);
+    setBrief("");
     setNote("");
     setFailed(false);
     try {
@@ -136,6 +163,15 @@ export function AssistantDevices({
         {l("Refresh access", "刷新授权")}
       </button>
       {note && <p role={failed ? "alert" : "status"}>{note}</p>}
+      {brief && (
+        <textarea
+          aria-label={l("Cloud instructions", "云端指令")}
+          readOnly
+          value={brief}
+          rows={6}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
       {!working && list?.length === 0 && (
         <p>
           {l("No pending or active browsers.", "暂无待授权或已授权的浏览器。")}
@@ -211,6 +247,28 @@ export function AssistantDevices({
                 : l("Revoke", "撤销授权")}
             </button>
           </div>
+          {(row.level === "review" || row.level === "routine") && (
+            <div className="assistant-access">
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy || working}
+                onClick={() => void copyBrief(false)}
+              >
+                {l("Copy initial review request", "复制首次整理指令")}
+              </button>
+              {row.level === "routine" && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy || working}
+                  onClick={() => void copyBrief(true)}
+                >
+                  {l("Copy routine request", "复制日常维护指令")}
+                </button>
+              )}
+            </div>
+          )}
         </form>
       ))}
     </details>

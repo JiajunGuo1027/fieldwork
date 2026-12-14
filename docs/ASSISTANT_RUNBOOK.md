@@ -28,6 +28,16 @@
 
 ## 来源接入顺序与可选后端
 
+
+### 先评估已有连接
+
+- [Work 支持的触发条件](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)包括符合资格账号的新 Gmail 邮件，可按发件人或主题筛选。连接应用不会自动建立触发器。建议先核实米苏与 Work 各自的账户权限，试一条已明确授权的只读查询，再看是否有必要定时轮询。Gmail 触发器属于 Work，不等于米苏已获得写入权限。先查看 [Google 应用数据控制说明](https://help.openai.com/en/articles/10408842-google-app-data-controls-faq)。
+- [Outlook 的 ChatGPT 连接](https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt)受 Entra、工作区与已同意操作范围共同限制。学校管理员未许可时停止。若连接请求权限超过需要，保留手动提供摘要的选项。
+- [Notion 官方连接说明](https://help.openai.com/en/articles/12532955-notion-app-and-setup-in-chatgpt)支持在授权页面中检索与阅读，个人连接不支持持续同步。只访问用户选定的项目或页面。需要长期增量读取时再评估单独接入。
+- 本人可用一条自然语言指令触发整理。助手只读取确实可见的资料并先查重，不能从记忆推断聊天历史已经全部覆盖。浏览器访问权限、Fieldwork 授权、外部资料读取权限及平台动作审批彼此独立。
+
+### 仅在确有需要时独立接入
+
 1. 先利用本人已经接通且可用的上下文，限制到明确涉及的资料。现有 Google Calendar 复用忙闲投影，不重新申请范围。此开发会话没有已连接的 Gmail、Outlook 或 Notion，不代表米苏的连接状态。
 2. Gmail 先检查已有只读连接。独立服务如需正文再单独授权 [gmail.readonly](https://developers.google.com/workspace/gmail/api/auth/scopes)，属于受限制范围，先核对适用政策。使用 [historyId 增量](https://developers.google.com/workspace/gmail/api/guides/sync)，失效时仅回看约定窗口，按消息 ID 去重。
 3. Outlook / 学校 Microsoft 365 优先本人委托 [Mail.ReadBasic 与 Mail.Read](https://learn.microsoft.com/en-us/graph/permissions-reference#mailreadbasic)。仅基本资料不够时再申请读取正文。学校租户可能拦截用户同意，遵循管理员要求。按文件夹保管 [deltaLink](https://learn.microsoft.com/en-us/graph/delta-query-messages)，完整分页成功后再推进。

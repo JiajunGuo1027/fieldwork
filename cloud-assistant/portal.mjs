@@ -184,12 +184,16 @@ async function handle(req, cfg) {
     !(
       ["status", "logout"].includes(input.action) && exact(input, ["action"])
     ) &&
-    !(input.action === "assistant" && exact(input, ["action", "request"]))
+    !(
+      input.action === "assistant" &&
+      exact(input, ["action", "request", "device"])
+    )
   )
     return bad();
   let s = decode(cfg, req),
     rotated = false;
   if (login) {
+    if (s) return reply(409, { error: "already_signed_in" });
     if (
       !exact(input, ["action", "agent", "email", "password"]) ||
       !["Dot", "Work"].includes(input.agent) ||
@@ -227,15 +231,26 @@ async function handle(req, cfg) {
           error?.status === 0
           ? down()
           : denied();
-      s = credentials(data.session, s.until);
+      s = { ...credentials(data.session, s.until), grantEnd: s.grantEnd };
       rotated = true;
     }
   }
+  // If the provider rotated the refresh token before a transient failure,
+  // preserve that replacement without granting data or extending access.
+  const transient = () =>
+    rotated && !logout
+      ? reply(
+          503,
+          { error: "unavailable" },
+          encode(cfg, s),
+          (Math.min(s.until, s.grantEnd ?? s.until) - Date.now()) / 1000,
+        )
+      : down();
   const db = client(s.access);
   const { data, error } = await db.auth.getUser(s.access);
   if (error || !account(data.user))
     return error?.status >= 500 || error?.status === 429 || error?.status === 0
-      ? down()
+      ? transient()
       : denied();
   const endAuth = () =>
     fetch(cfg.url + "/auth/v1/logout?scope=local", {
@@ -258,7 +273,7 @@ async function handle(req, cfg) {
   }
   if (r.error) {
     if (login || generic.has(r.error.message)) await endAuth();
-    return generic.has(r.error.message) ? denied(r.error.message) : down();
+    return generic.has(r.error.message) ? denied(r.error.message) : transient();
   }
   const device = r.data;
   if (
@@ -267,8 +282,8 @@ async function handle(req, cfg) {
     !(Date.parse(device.expires) > Date.now())
   )
     return denied();
-  const seconds =
-    (Math.min(s.until, Date.parse(device.expires)) - Date.now()) / 1000;
+  s.grantEnd = Math.min(s.until, Date.parse(device.expires));
+  const seconds = (s.grantEnd - Date.now()) / 1000;
   const send = (status, body) => reply(status, body, encode(cfg, s), seconds);
   const status = {
     ...device,
@@ -278,6 +293,8 @@ async function handle(req, cfg) {
     ).toISOString(),
   };
   if (login || input.action === "status") return send(200, status);
+  if (input.device !== device.code)
+    return send(409, { error: "session_changed" });
   if (device.state === "pending")
     return send(403, { error: "approval_required" });
   try {

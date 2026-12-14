@@ -186,6 +186,7 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     action: "assistant",
+                    device: document.getElementById("code").textContent,
                     request: { action: "read" },
                   }),
                 })

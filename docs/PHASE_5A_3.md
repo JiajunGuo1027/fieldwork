@@ -25,8 +25,9 @@
 | 既有本机与云端 QA | 5A 与 5A.2 已验收。旧版新标签未自动显示项目，但同源查询返回 200。新版本打开页面时直接询问服务器。 |
 | 关机后的 Dot、Work | 尚待上述测试。禁止预填成功。 |
 | 新版权限 | 独立 Chrome 与真实 QA Auth / Postgres A、B，托管路由由本机测试模拟，未在 Netlify 发布。配对前 403，另一账号批准失败。本人单独窗口给予 7 天日常权限，新标签恢复。首次初始化只创建预览，随后模拟任务低风险写入一次，重复命中同一回执。撤销后 401，QA A 本批撤销并关闭，B 未改。期限上限不代表已连续运行 7 天。 |
-| 工程检查 | `pnpm check`、`pnpm test` 80/80、`pnpm build` 通过。`pnpm test:ui` 4 通过，1 项需本地 Auth 服务跳过。另跑 `pnpm test:assistant:qa` 与 `pnpm test:assistant:device` 各通过一次。隔离目录首次少拷贝 OAuth 公开说明页，补齐后重跑通过。新入口浏览器测试在网络层前拦截，按同源补入 Fetch Metadata。单独验证缺失或跨站头被拒绝。 |
+| 工程检查 | `pnpm check`、`pnpm test` 82/82、`pnpm build` 通过。`pnpm test:ui` 4 通过，1 项需本地 Auth 服务跳过。另跑 `pnpm test:assistant:qa` 与 `pnpm test:assistant:device` 各通过一次。隔离目录首次少拷贝 OAuth 公开说明页，补齐后重跑通过。新入口浏览器测试在网络层前拦截，按同源补入 Fetch Metadata。单独验证缺失或跨站头被拒绝。 |
 | 无人值守 | 两条既有米苏记录无证据，仍需真实的到点运行及会话续期验证。 |
+| 跨会话验证 | 新版网关在本机连接真实 QA Auth 和数据库。11:26:40 以一天只读授权开始，等待实测。只在检查点发出请求。中间不启动保活，不保存明文账号口令。该测试不证明米苏已能定时运行。 |
 | 正式站 | 生产 20 条历史，预演只列 21–24。QA 应用 24 后无待执行项。个人登录、初始化、正式自动写入均未开始。 |
 
 [本人授权界面](screenshots/phase-5a-3/owner.png) · [独立助手界面](screenshots/phase-5a-3/gateway.png) · [窄屏检查](screenshots/phase-5a-3/gateway-mobile.png)。图片来自隔离 Chrome 合成账号，未使用用户的 Dot，也不代表真机。
