@@ -37,6 +37,10 @@ type Props = {
 };
 const feedback: Record<string, [string, string]> = {
   sign_in: ["Sign in again.", "请重新登录。"],
+  qa_content: [
+    "Test data cannot enter your personal workspace.",
+    "检测到测试内容，请移除 QA 数据后重新预览。",
+  ],
   too_large: [
     "Use a smaller file (48 KiB max).",
     "文件超过 48 KiB，请分批整理。",

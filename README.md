@@ -1,5 +1,11 @@
 # Fieldwork
 
+## Phase 5A.3 · 云端助手与首次整理
+
+在私人主站的「AI 收件箱」管理独立浏览器的只读、提议、低风险自动写入权限。首次导入始终先审一整批，随后才可选择自动维护。代码处于 QA 验证阶段，正式站仍为 v0.3.0。请勿将个人数据输入 QA。
+
+[关机联测与进度](docs/PHASE_5A_3.md) · [部署与回滚](docs/ASSISTANT_RELEASE.md) · [首次整理](docs/ASSISTANT_INITIAL_IMPORT.md) · [来源接入与定时运行](docs/ASSISTANT_RUNBOOK.md)
+
 ## Phase 5A.2 · 用一份计划更新工作区（QA）
 
 网页「AI 收件箱」支持复制整理指令、查询已有资料、粘贴或选择一份 JSON、预览和确认整批。明确项可先应用，疑问继续保留。双击 [Fieldwork-QA.cmd](Fieldwork-QA.cmd) 可在本机独立窗口使用合成资料。不要在 QA 填入个人信息。

@@ -9,6 +9,7 @@ const api = origin + "/.netlify/functions/assistant";
 const path = "docs/screenshots/phase-5a-2/";
 const title = "模拟验收 · 待审测试 " + randomUUID().slice(0, 8);
 const qa = profile();
+const sessionOnly = process.argv.includes("--session-only");
 function assert(ok, msg) {
   if (!ok) throw Error(msg);
 }
@@ -73,7 +74,11 @@ async function main() {
     );
     assert(await page.locator("#enter").isEnabled(), "submit button");
     console.log("PASS hosted login", await page.title());
-    await page.screenshot({ path: path + "portal-login.png", fullPage: true });
+    if (!sessionOnly)
+      await page.screenshot({
+        path: path + "portal-login.png",
+        fullPage: true,
+      });
     const creds = qa.credentials("B");
     await page.locator("#email").fill(creds.email);
     await page.locator("#password").fill(creds.password);
@@ -108,6 +113,52 @@ async function main() {
       "server session",
     );
     console.log("PASS authenticated QA tasks, local block and private session");
+    if (sessionOnly) {
+      // Measure the original QA login with real elapsed time. No keepalive,
+      // no copied cookie and no workspace write, not even a preview.
+      const started = Date.now();
+      const report = (label, result) =>
+        console.log(
+          new Date().toISOString(),
+          label,
+          result,
+          Math.floor((Date.now() - started) / 1000),
+          "seconds",
+        );
+      const read = (tab) =>
+        tab.evaluate(async (url) => {
+          const r = await fetch(url, {
+            method: "POST",
+            credentials: "same-origin",
+            redirect: "error",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "read", day: "2026-12-15" }),
+          });
+          return r.status;
+        }, api);
+      const second = await ctx.newPage();
+      await second.goto(origin);
+      await second.waitForLoadState("networkidle");
+      report(
+        "new-tab-project-visible",
+        await second.locator("#workspace").isVisible(),
+      );
+      report("new-tab-read", await read(second));
+      await second.close();
+      const until = async (seconds) => {
+        const left = started + seconds * 1000 - Date.now();
+        if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+      };
+      await until(29 * 60);
+      const before = await read(page);
+      report("before-expiry", before);
+      await until(30 * 60 + 10);
+      const after = await read(page);
+      report("after-expiry", after);
+      report("login-visible", await page.locator("#login").isVisible());
+      assert(before === 200 && after === 401, "expiry boundary");
+      return;
+    }
     await page.screenshot({ path: path + "portal-tasks.png", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     assert(

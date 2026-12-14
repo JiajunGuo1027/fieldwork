@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Phase 5A.3 · 2026-12-14
+
+- Added opt-in browser grants, one-time owner pairing, three permission levels, per-session revocation and conservative write limits in QA migration 24.
+- Added a separate gateway build, explicit initial import path, QA fixture screening, and automated checks against real QA and an isolated database. Preserved the hosted 5A.2 portal for the shutdown test.
+- Kept production v0.3.0, Calendar identities, both OAuth observations, and the personal workspace unchanged. [Scope and evidence](PHASE_5A_3.md).
+
 ## Unreleased · Phase 5A.2 · QA only · 2026-12-13
 
 - Published the separate [QA login site](ASSISTANT_QA_PORTAL.md) after owner approval. Added a restricted project view, review-only task drafts, local test credential viewer and a real hosted Chrome check. Anonymous requests were denied. Two submissions produced one receipt and left existing tasks unchanged. Dot and Work each queried the synthetic project and submitted a distinct draft. Both receipts matched the original QA inbox and remained pending. The Windows host was on. Windows launchers were checked without the terminal's PATH.

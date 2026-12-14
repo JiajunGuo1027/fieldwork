@@ -1,5 +1,13 @@
 # Database schema
 
+## Phase 5A.3 · Migration 24 in QA
+
+[20261214000100_assistant_devices.sql](../supabase/migrations/20261214000100_assistant_devices.sql) is additive to 21–23. Private `fieldwork_ai.devices` stores owner, id, agent label, hashed Supabase session ID, access epoch, requested/approved/expiry/revocation timestamps and a pending/read/review/routine state. No password, bearer token or OAuth material enters these rows or ordinary workspace backups. RLS is enabled with no direct table grants. Narrow functions check `auth.uid()` and `auth.sessions` with a fixed search path. Rejected and expired sessions remain identifiable as delegates.
+
+`assistant_device` requests a ten-minute handoff, checks status or revokes itself. `assistant_devices` permits only a separate, live owner session to list, authorize once (1, 7 or 30 days), or revoke. Changing access mode rotates the epoch. Public assistant RPC signatures are retained. Version 24 moves their old implementations to the non-exposed schema, wraps them with session and scope checks, and preserves the per-owner advisory lock. A browser grant cannot authorize a batch or undo history. The private schema must never be exposed via PostgREST.
+
+A single owner's review queue is limited to 20 pending device batches. More than 10 changes per request or 30 applied device items over 24 hours force review. Source keys, timestamps, evidence, before state and after fingerprints use existing batch and entry records. Deployment checks and restoration rules are in [the release checklist](ASSISTANT_RELEASE.md).
+
 ## Phase 5A.2 · QA migration 23
 
 The [standalone QA login](ASSISTANT_QA_PORTAL.md) adds no migrations or grants. It reuses authenticated `assistant_context` and `assistant_submit` for a single synthetic owner and project. Each proposed task has a stable key derived from the project ID and normalized title. The server creates an external preview and projects only its short receipt, status, count and replay flag. Rejection preserves the original audit row. Approval and undo remain in the original owner UI.

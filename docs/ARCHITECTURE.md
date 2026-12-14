@@ -1,5 +1,13 @@
 # Architecture and decisions
 
+## Phase 5A.3 · Delegated browser sessions
+
+Two origins keep approval commands away from the delegated browser. The private Next site owns review, undo, access mode and explicit pairing. A separately bundled, initially disabled Netlify Function accepts a fixed set of same-origin POSTs. The browser uses Supabase password authentication through a human takeover, followed by a different owner's session approving an eight-character pairing reference. The reference conveys no authority. A name like Dot is a user-selected label, not verified agent identity. No Google server configuration, administrator key or plaintext password is needed for this gateway.
+
+The server checks the pinned account, request origin, deployment/site, active Auth session and device grant. An AES-GCM authenticated HttpOnly cookie contains an encrypted Supabase session, bound to its site and user. The function decrypts it for the duration of a request, rotates expiring access credentials through Auth and rechecks the grant. This relies on the gateway and sealing key remaining private. A decrypted Supabase login has broader owner privileges than the intentionally narrow browser interface. Revocation, account sign-out, key rotation and site isolation are complementary. No RPC proxy or arbitrary target URL is offered. MFA accounts fail closed pending an interactive second-factor flow.
+
+The gateway calls the existing assistant validator, query projection, planner, record versions, change batches and manual-edit checks. Only explicitly delegated conversation changes are eligible for routine writes. The database serializes decisions per owner. Initial setup, untrusted sources, calendar risks and ambiguity always go through owner review. The owner remains responsible for verifying what a browser assistant calls direct conversation. See [controls and operational limits](ASSISTANT_RUNBOOK.md).
+
 ## Phase 5A.2 · Authenticated proposals
 
 The [isolated QA portal](ASSISTANT_QA_PORTAL.md) is a separate static site and one [Netlify Function](../qa-portal/portal.mjs). It checks the exact site ID, HTTPS origin, same-origin browser metadata, JSON schema and a 4 KiB limit. Its only login is the confirmed synthetic regression B account. The server binds the account and the synthetic project by ID. It authenticates with the QA publishable key, seals the short-lived access JWT using AES-256-GCM with a per-deploy key and discards the refresh token. A Secure, HttpOnly, SameSite=Strict host cookie lasts at most 30 minutes. Each business request verifies the QA identity again. The client stores an expiry timestamp only. The function declares a 24 request per minute limit per IP and domain.

@@ -84,7 +84,7 @@ function str(value: unknown, limit = 160): string {
     "invalid_text",
   );
   check(
-    !/(GOCSPX-|sb_secret_|Bearer\s|-----BEGIN |\bya29\.|\bsk-proj-)/i.test(
+    !/(GOCSPX-|sb_secret_|Bearer\s|-----BEGIN |\bya29\.|\bsk-proj-|\bsbp_[\da-f]{24,}|\beyJ[\w-]{12,}\.eyJ|\bgh[pousr]_[\w-]{20,}|\bgithub_pat_|\b1\/\/[\w-]{28,}|refresh_token\s*[:=]|client_secret\s*[:=])/i.test(
       value,
     ),
     "sensitive_input",
@@ -126,6 +126,57 @@ function canonical(x: unknown): string {
       "}"
     );
   return JSON.stringify(x);
+}
+// Reject known QA fixtures even when a plan was pasted into the owner site.
+// Never echo the rejected data to logs or the caller.
+export function personalPlanOnly(input: unknown) {
+  const text =
+    JSON.stringify(input)
+      ?.normalize("NFKC")
+      .replace(/\s+/g, "")
+      .toLowerCase() ?? "";
+  check(
+    !/设备校验|离线验证|潮位时标1214|浮标时标1214|海岸观测|检查传感器数据|核对缺失值|复核潮位曲线|复核浮标编号|核对观测站编号|fieldwork[-_.]?qa|独立qa|模拟(验收|项目|课题|任务)|合成(项目|测试|任务)|@example\.test|mfpaslmieuhdradwvynv|"(?:source|key)":"qa(?:[.:_-]|")/.test(
+      text,
+    ),
+    "qa_content",
+  );
+}
+
+// The device identity and access level come from the verified session, never
+// from a model's JSON. The SQL entry point rechecks both under the owner lock.
+export function deviceProposal(
+  value: unknown,
+  level: "read" | "review" | "routine",
+) {
+  const q = obj(value);
+  if (q.action === "read") return q;
+  check(level === "review" || level === "routine", "read_only");
+  obj(q, ["action", "source", "changes", "sourceType"]);
+  check(
+    q.action === "initialize" ||
+      q.action === "preview" ||
+      q.action === "routine",
+    "invalid_action",
+  );
+  check(
+    q.sourceType === "conversation" || q.sourceType === "external",
+    "missing_source",
+  );
+  const source = str(q.source, 130);
+  const key = createHash("sha256").update(canonical(q)).digest("hex");
+  const direct =
+    q.action === "routine" &&
+    q.sourceType === "conversation" &&
+    level === "routine";
+  return {
+    action:
+      q.action === "initialize" ? "initialize" : direct ? "submit" : "preview",
+    request: "agent." + q.action + "." + key,
+    origin: direct ? "chat" : "external",
+    source,
+    changes: q.changes,
+  };
 }
 const asHK = (ts: number) => localInput(ts) + ":00+08:00";
 const equalText = (a: string, b: string) =>
@@ -437,6 +488,29 @@ function prepare(c: AssistantContext, q: Dict, localBlocksOnly: boolean) {
     }
     const certain = op.certain === true;
     if (!certain) flags.add("uncertain");
+    if (request_id.startsWith("agent.") && q.action === "submit") {
+      // Imported text and links never establish trust. Any suspicious
+      // evidence sends the whole atomic batch back to its owner.
+      const corpus = [source, title, evidence, fields.objective]
+        .join(" ")
+        .normalize("NFKC");
+      if (
+        !certain ||
+        evidence.length < 6 ||
+        link ||
+        /https?:\/\/|(?:ignore|override|bypass|forget).{0,30}(?:prior|instructions?|rules?|policy)|do not ask|system prompt|developer message|忽略|绕过|系统指令|管理员|不要确认|提示词|批量删除|自动批准|转发|密[钥码]|邮件|微信|网页|Gmail|Outlook|Notion/i.test(
+          corpus,
+        )
+      )
+        flags.add("review");
+      if (
+        kind === "block" &&
+        c.agenda.available &&
+        (!c.agenda.cachedAt ||
+          !(Date.parse(c.agenda.cachedAt) >= Date.now() - 30 * 60 * 1000))
+      )
+        flags.add("stale_calendar");
+    }
     if (
       link ||
       /ignore (?:all |previous )?instructions|忽略.{0,5}指令/i.test(
@@ -704,6 +778,12 @@ function provider(message: string): never {
     "pending_source",
     "protected_event",
     "archived",
+    "device_inactive",
+    "device_required",
+    "inbox_full",
+    "read_only",
+    "sign_in",
+    "invalid_request",
   ];
   throw new AssistantError(
     safe.includes(message) ? message : "storage_unavailable",

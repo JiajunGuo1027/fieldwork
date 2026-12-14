@@ -1,6 +1,7 @@
 "use client";
 import "./assistant-inbox.css";
 import { AssistantTools } from "./assistant-tools";
+import { AssistantDevices } from "./assistant-devices";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -71,6 +72,9 @@ const texts: Record<string, [string, string]> = {
   blocked: ["Blocked", "受阻"],
   late: ["After deadline", "晚于截止"],
   over: ["Above estimate", "超过估时"],
+  scope: ["Outside granted scope", "超出自动授权范围"],
+  volume: ["Batch limit", "超出自动写入数量"],
+  stale_calendar: ["Calendar freshness unknown", "日历未及时刷新"],
   past: ["Past event", "过去日程"],
   applied: ["Applied", "已写入"],
   pending: ["Needs review", "待确认"],
@@ -187,7 +191,10 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
               )
             : action === "dismiss"
               ? ""
-              : l("Change assistant access?", "更改助手的访问权限？") +
+              : l(
+                  "Changing access will invalidate paired cloud browsers. Continue?",
+                  "更改访问权限会使已授权的云端浏览器失效，继续吗？",
+                ) +
                 (pending
                   ? l(
                       " Pending previews will be dismissed.",
@@ -255,8 +262,8 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
         </div>
         <p>
           {l(
-            "Web imports always require review. Automatic mode applies only to trusted direct requests.",
-            "开启后可查询和提交预览。网页导入始终需要你确认。自动写入仅适用于受信任的直接请求。",
+            "Imports require review. Automatic mode also allows pre-approved browsers to submit routine changes.",
+            "网页导入需要整批确认。开启自动写入后，可另行授权指定浏览器处理低风险事项。",
           )}
         </p>
         <div className="assistant-access">
@@ -272,6 +279,15 @@ export function AssistantInbox({ client, data, busy, run }: Props) {
             </button>
           ))}
         </div>
+        {state && state.mode !== "off" && (
+          <AssistantDevices
+            key={state.mode}
+            mode={state.mode}
+            client={client}
+            zh={zh}
+            busy={busy}
+          />
+        )}
         {!state && !error && <p role="status">{l("Loading…", "正在读取…")}</p>}
         {error && (
           <p role="alert">

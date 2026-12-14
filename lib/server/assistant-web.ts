@@ -1,5 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
-import { assistant, AssistantError, webProposal } from "./assistant.ts";
+import {
+  assistant,
+  AssistantError,
+  personalPlanOnly,
+  webProposal,
+} from "./assistant.ts";
 
 const limit = 48 * 1024;
 const prod = "https://fieldwork-personal-beta.netlify.app";
@@ -52,7 +57,7 @@ function reply(status: number, body: unknown) {
     },
   });
 }
-async function packet(req: Request) {
+export async function packet(req: Request) {
   const stream = req.body?.getReader();
   if (!stream) throw new AssistantError("invalid_json");
   const bytes = new Uint8Array(limit);
@@ -92,6 +97,7 @@ export async function handleAssistant(req: Request, cfg: Configuration) {
   if (!token || token.length > 8192) return reply(401, { error: "sign_in" });
   try {
     const data = webProposal(await packet(req));
+    if (cfg.url !== qa && data.action !== "read") personalPlanOnly(data);
     const db = createClient(cfg.url!, cfg.key!, {
       auth: {
         autoRefreshToken: false,
