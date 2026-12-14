@@ -67,30 +67,37 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         ]);
         const { host, results } = gateway;
         await owner("auto");
-        const p = await browser.newPage({
-          serviceWorkers: "block",
-          timezoneId: "Asia/Hong_Kong",
-          viewport: { width: 1260, height: 920 },
-        });
-        p.setDefaultTimeout(13000);
-        await p.route("**/*", (route) =>
-          [home, qa.url].includes(new URL(route.request().url()).origin)
-            ? route.continue()
-            : route.abort(),
-        );
-        // Exercise clipboard-denied fallback without changing the Windows clipboard.
-        await p.addInitScript(() => {
-          Object.defineProperty(navigator, "clipboard", { value: undefined });
-        });
-        await p.goto(home);
-        await p.getByLabel("邮箱").fill(credentials.email);
-        await p.getByLabel("密码").fill(credentials.password);
-        await p.getByRole("button", { name: "登录", exact: true }).click();
-        await p
-          .locator("nav")
-          .first()
-          .getByRole("button", { name: /AI Inbox|AI 收件箱/ })
-          .click();
+        async function loginOwner() {
+          const p = await browser.newPage({
+            serviceWorkers: "block",
+            timezoneId: "Asia/Hong_Kong",
+            viewport: { width: 1260, height: 920 },
+          });
+          p.setDefaultTimeout(13000);
+          await p.route("**/*", (route) =>
+            [home, qa.url].includes(new URL(route.request().url()).origin)
+              ? route.continue()
+              : route.abort(),
+          );
+          // Exercise clipboard-denied fallback without changing the Windows clipboard.
+          await p.addInitScript(() => {
+            Object.defineProperty(navigator, "clipboard", { value: undefined });
+          });
+          await p.goto(home);
+          await p.getByLabel("邮箱").fill(credentials.email);
+          await p.getByLabel("密码").fill(credentials.password);
+          await p.getByRole("button", { name: "登录", exact: true }).click();
+          return p;
+        }
+        async function openInbox(p) {
+          await p
+            .locator("nav")
+            .first()
+            .getByRole("button", { name: /AI Inbox|AI 收件箱/ })
+            .click();
+        }
+        const p = await loginOwner();
+        await openInbox(p);
         const devicePanel = p.locator(".device-access");
         await devicePanel.waitFor({ state: "visible" });
         const c = await browser.newContext({
@@ -180,6 +187,12 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
           assert.match(brief, /合成资料|synthetic inputs/);
           assert.ok(!brief.includes(num));
         }
+        await p.setViewportSize({ width: 390, height: 844 });
+        assert.ok(await devicePanel.evaluate((panel) =>
+          panel.scrollWidth <= panel.clientWidth + 1 &&
+          document.documentElement.scrollWidth <= 390,
+        ));
+        await p.setViewportSize({ width: 1260, height: 920 });
         await cloud.locator("#resume").click();
         await cloud.locator("#workspace").waitFor();
         const tab = await c.newPage();
@@ -242,6 +255,29 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
           .first()
           .waitFor();
         assert.equal(await control(), bCount);
+        // A separate owner login must see exactly the same task and receipt
+        // before and after reloading. Do not reuse the gateway cookie.
+        const applied = (await owner()).batches.find(
+          (b) => b.state === "applied" && b.source.endsWith(title),
+        );
+        assert.ok(applied && first.includes(applied.id.slice(0, 8)));
+        const fresh = await loginOwner();
+        for (const reload of [false, true]) {
+          if (reload) await fresh.reload();
+          await openInbox(fresh);
+          await fresh.locator(".batch-reference code")
+            .filter({ hasText: applied.id.slice(0, 8) }).waitFor();
+          await fresh.locator(".assistant-tools summary").first().click();
+          const form = fresh.locator(".assistant-query");
+          await form.getByLabel(/关键词|Keyword/).fill(title);
+          await form.locator("button").click();
+          const matches = fresh.locator(".assistant-results summary")
+            .filter({ hasText: title });
+          await matches.first().waitFor();
+          assert.equal(await matches.count(), 1);
+          assert.match(await matches.first().innerText(), /P1/);
+        }
+        await fresh.close();
         await cloud.setViewportSize({ width: 390, height: 844 });
         assert.ok(
           await cloud.evaluate(
@@ -268,7 +304,7 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         assert.ok(results.every((r) => [200, 401, 403].includes(r.status)));
         assert.equal(results.filter((r) => r.status === 403).length, 1);
         console.log(
-          "PASS live QA pairing, second tab, initialize, routine write, retry, query, isolation, revoke",
+          "PASS live QA pairing, second tab, initialize, routine write, retry, query, fresh owner login, reload, isolation, revoke",
         );
       } finally {
         gateway?.close();

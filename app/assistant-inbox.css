@@ -137,6 +137,7 @@
   min-width: 0;
 }
 .assistant-tools textarea,
+.device-access textarea,
 .assistant-query input {
   margin: 6px 0 0;
   display: block;
@@ -156,6 +157,11 @@
     13px/1.5 ui-monospace,
     monospace;
 }
+.device-access textarea {
+  line-height: 1.65;
+  resize: vertical;
+}
+.device-access textarea:focus-visible,
 .assistant-tools textarea:focus-visible {
   outline: 2px solid var(--accent);
 }
