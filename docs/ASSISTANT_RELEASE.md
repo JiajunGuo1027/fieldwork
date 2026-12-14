@@ -46,8 +46,8 @@
 ### 3. 独立浏览器入口
 
 - [ ] 另获明确许可，先在独立 QA 站验证新包，失败保留原部署。正式入口只使用单独的 Free 项目，域名拟为 `fieldwork-assistant.netlify.app`，尚未占用或发布。只公开登录壳，主站门禁不动。域名不可用时同步更新主机白名单并重测，禁止通配。
-- [ ] 在空目录用 `cloud-assistant/stage.ps1` 生成最小白名单包。仅打包静态页和函数，禁止直接从仓库、.netlify 关联目录或整个用户目录发布。独立站仅 production 上下文设 `FW_ASSISTANT_CONTEXT=production`、`FW_ASSISTANT_SESSION`。后者由本地工具在内存组装为 base64url 编码的配置，编码不提供保密性。内容只含环境、站点 ID、受限用户 ID、邮箱 SHA-256、目标项目 publishable key 和独立的随机 32 字节封装密钥。不得进入构建资产、命令历史、聊天或日志。使用自定义开关，因为 [Netlify 运行时变量](https://docs.netlify.com/build/functions/environment-variables/)不同于构建变量。不同站点使用各自独立密钥。
-- [ ] 核对部署别名、匿名、跨域、错误站点、错误环境、过期和已撤销访问均被拒绝。验证发布资产、无明文凭据、浏览器防缓存、函数限速、正常登录及批准权隔离。核实生产访问日志不包含请求体、Cookie 和授权字段。新站只读配对后再升级到提议。不得把助手登录当成主站登录。
+- [ ] 在空目录用 `cloud-assistant/stage.ps1` 生成最小白名单包。脚本会离线核对 9 个文件、静态安全响应头、限速声明、两个域名、站点标识、运行环境及匿名拒绝。本机已通过，仍需检查实际托管结果。仅打包静态页和函数，禁止直接从仓库、.netlify 关联目录或整个用户目录发布。独立站仅 production 上下文设 `FW_ASSISTANT_CONTEXT=production`、`FW_ASSISTANT_SESSION`。后者由本地工具在内存组装为 base64url 编码的配置，编码不提供保密性。内容只含环境、站点 ID、受限用户 ID、邮箱 SHA-256、目标项目 publishable key 和独立的随机 32 字节封装密钥。不得进入构建资产、命令历史、聊天或日志。使用自定义开关，因为 [Netlify 运行时变量](https://docs.netlify.com/build/functions/environment-variables/)不同于构建变量。不同站点使用各自独立密钥。
+- [ ] 核对部署别名、匿名、跨域、错误站点、错误环境、过期和已撤销访问均被拒绝。验证发布资产、无明文凭据、浏览器防缓存、函数限速、正常登录及批准权隔离。核实生产访问日志不包含请求体、Cookie 和授权字段。新站只读配对后再升级到提议。不得把助手登录当成主站登录。 按 [Netlify 限速说明](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/)，Free 支持按域名和 IP 限制。这里配置每 60 秒 24 次，平台执行可能延迟约 10 秒。独立授权、服务器校验和数据库限额始终生效。
 - [ ] 不从 QA 克隆数据、不把个人资料放到测试区、不执行正式自动写入测试。第一份真实资料按[整批预览](ASSISTANT_INITIAL_IMPORT.md)由本人确认，之后再决定是否开启限期自动维护。
 
 ### 4. 应急停用与回滚

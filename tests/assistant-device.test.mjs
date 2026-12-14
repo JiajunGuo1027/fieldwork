@@ -46,6 +46,8 @@ test("Cloud assistant • rejects QA on personal import and prevents self-issued
     "独立 QA · 摘要",
     "qa:synthetic",
     "模拟课题",
+    "QA · 工作区初始化",
+    "QA Review 145fdbac",
     "离线验证 · 潮位时标 1214 D",
   ])
     assert.throws(() => personalPlanOnly({ source: text }), /qa_content/);
@@ -303,6 +305,48 @@ test("Cloud assistant • versioned SQL using distinct Auth session ids", async 
         await control("dismiss", v.batch);
         await use(a, d.sid);
       }
+      const extraTime = {
+        ...task("later-block", {
+          title: "Second work session",
+          task_id: id,
+          starts_at: day + "T11:00:00+08:00",
+          ends_at: day + "T11:30:00+08:00",
+        }),
+        kind: "block",
+      };
+      const blocked = task("block-progress", { status: "Waiting / Blocked" }, {
+        id, version,
+      });
+      for (const changes of [[extraTime, blocked], [blocked, extraTime]]) {
+        const proposal = await call(batch(changes));
+        assert.equal(proposal.state, "pending");
+        assert.ok(proposal.reasons.includes("blocked"));
+        await use(a, owner);
+        await control("dismiss", proposal.batch);
+        await use(a, d.sid);
+      }
+      const stale = await assistant(
+        {
+          rpc: async (name, args) => {
+            const result = await api.rpc(name, args);
+            if (name === "assistant_context") {
+              result.data.agenda.available = false;
+              result.data.agenda.cachedAt = new Date(
+                Date.now() - 31 * 60_000,
+              ).toISOString();
+            }
+            return result;
+          },
+        },
+        deviceProposal(batch([extraTime]), "routine"),
+        true,
+      );
+      assert.equal(stale.state, "pending");
+      assert.ok(stale.reasons.includes("stale_calendar"));
+      await use(a, owner);
+      await control("dismiss", stale.batch);
+      await use(a, d.sid);
+      assert.equal((await rpc("workspace_snapshot")).blocks.length, 1);
       const progress = await call(patch("progress", { status: "In Progress" }));
       assert.equal(progress.state, "applied", JSON.stringify(progress.reasons));
       await assert.rejects(

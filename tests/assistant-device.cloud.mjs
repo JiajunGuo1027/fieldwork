@@ -1,17 +1,14 @@
-// Deliberate split: real QA Auth and Postgres, real Chrome, local server handler.
-// Static files and Netlify function routing are intercepted *only* inside the
-// disposable browser context. The currently published portal is never changed.
+// Real QA Auth and Postgres, two isolated Chrome profiles, loopback HTTP.
+// The deployed Netlify portal and the other user's records are not modified.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { profile, withQA } from "../qa-portal/profile.mjs";
-import { portal } from "../cloud-assistant/portal.mjs";
+import { openTestGateway } from "./assistant-loopback.mjs";
 
 const qa = profile(),
-  home = "http://127.0.0.1:3157",
-  host = "https://fieldwork-qa-assistant.netlify.app";
+  home = "http://127.0.0.1:3157";
 const api = "/.netlify/functions/assistant";
 const id = randomUUID().slice(0, 8),
   title = "设备校验 " + id;
@@ -19,19 +16,6 @@ const root = "docs/screenshots/phase-5a-3/";
 const save =
   process.argv.includes("--pictures") ||
   process.env.FIELDWORK_QA_CAPTURE === "1";
-const assets = new Map([
-  ["/", "index.html"],
-  ["/app.js", "app.js"],
-  ["/cloud.css", "cloud.css"],
-  ["/style.css", "style.css"],
-  ["/mark.svg", "mark.svg"],
-]);
-const types = {
-  css: "text/css",
-  js: "text/javascript",
-  html: "text/html",
-  svg: "image/svg+xml",
-};
 async function rpc(db, name, params = {}) {
   const { data, error } = await db.rpc(name, params);
   if (error) throw Error("QA RPC: " + name + " " + error.code);
@@ -70,7 +54,18 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         channel: "chrome",
         headless: true,
       });
+      let gateway, grantId;
       try {
+        gateway = await openTestGateway(site, cfg, [
+          credentials.email,
+          credentials.password,
+          qa.key,
+          cfg,
+          "access_token",
+          "refresh_token",
+          "password_hash",
+        ]);
+        const { host, results } = gateway;
         await owner("auto");
         const p = await browser.newPage({
           serviceWorkers: "block",
@@ -83,6 +78,10 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
             ? route.continue()
             : route.abort(),
         );
+        // Exercise clipboard-denied fallback without changing the Windows clipboard.
+        await p.addInitScript(() => {
+          Object.defineProperty(navigator, "clipboard", { value: undefined });
+        });
         await p.goto(home);
         await p.getByLabel("邮箱").fill(credentials.email);
         await p.getByLabel("密码").fill(credentials.password);
@@ -99,76 +98,31 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
           timezoneId: "Asia/Hong_Kong",
           viewport: { width: 1200, height: 910 },
         });
-        const tested = [];
-        await c.route("**/*", async (route) => {
-          const source = route.request(),
-            url = new URL(source.url());
-          if (url.origin !== host) return route.abort();
-          if (url.pathname === api && source.method() === "POST") {
-            const headers = await source.allHeaders();
-            // Playwright's pre-network interception precedes Chromium's Fetch Metadata.
-            // Supply only the browser-same-origin case in this isolated test. The
-            // gateway contract suite separately tests missing and cross-site metadata.
-            if (
-              headers.origin === host &&
-              new URL(source.frame().url()).origin === host
-            )
-              headers["sec-fetch-site"] ??= "same-origin";
-            const req = new Request(source.url(), {
-              method: "POST",
-              headers,
-              body: source.postDataBuffer(),
-            });
-            const r = await portal(req, site, cfg, "production");
-            const body = await r.text();
-            const code = JSON.parse(body).error;
-            tested.push(r.status);
-            if (![200, 401].includes(r.status))
-              console.log(
-                "QA request status",
-                r.status,
-                /^[a-z_]+$/.test(code) ? code : "invalid",
-              );
-            if (
-              [
-                credentials.email,
-                credentials.password,
-                qa.key,
-                cfg,
-                "access_token",
-                "refresh_token",
-                "password_hash",
-              ].some((s) => body.includes(s))
-            ) {
-              await route.abort();
-              throw Error("unexpected data");
-            }
-            return route.fulfill({
-              status: r.status,
-              headers: Object.fromEntries(r.headers),
-              body,
-            });
-          }
-          const f = assets.get(url.pathname);
-          if (!f) return route.abort();
-          const folder = ["style.css", "mark.svg"].includes(f)
-            ? "qa-portal"
-            : "cloud-assistant";
-          return route.fulfill({
-            status: 200,
-            contentType: types[f.split(".").pop()] + "; charset=utf-8",
-            body: await readFile(folder + "/public/" + f),
-          });
-        });
+        await c.route("**/*", (route) =>
+          new URL(route.request().url()).origin === host
+            ? route.continue()
+            : route.abort(),
+        );
         const cloud = await c.newPage();
         cloud.setDefaultTimeout(14000);
-        await cloud.goto(host);
+        const response = await cloud.goto(host);
+        assert.match(
+          response.headers()["content-security-policy"],
+          /connect-src 'self'/,
+        );
         await cloud.locator("#email").fill(credentials.email);
         await cloud.locator("#password").fill(credentials.password);
         await cloud.locator("#enter").click();
         await cloud.locator("#code").waitFor({ timeout: 5000 });
         const num = await cloud.locator("#code").textContent();
         assert.ok(/^[a-f0-9]{8}$/.test(num));
+        const sealed = (await c.cookies()).filter(
+          (x) => x.name === "__Host-fw_gateway" && x.httpOnly && x.secure &&
+            x.path === "/" && x.sameSite === "Strict",
+        );
+        assert.equal(sealed.length, 1);
+        assert.ok(!(await cloud.locator("#email").inputValue()));
+        assert.ok(!(await cloud.locator("#password").inputValue()));
         assert.ok(
           await cloud.evaluate(
             () =>
@@ -197,6 +151,7 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         );
         const row = (await devices()).find((r) => r.id.startsWith(num));
         assert.ok(row);
+        grantId = row.id;
         assert.ok(
           (
             await other.rpc("assistant_devices", {
@@ -215,6 +170,16 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         p.once("dialog", (d) => d.accept());
         await item.locator('[type="submit"]').click();
         await item.getByRole("button", { name: /撤销授权|Revoke/ }).waitFor();
+        for (const [label, expected] of [
+          [/复制首次整理指令|Copy initial review request/, /整批预览|one preview/],
+          [/复制日常维护指令|Copy routine request/, /无变化|if unchanged/],
+        ]) {
+          await item.getByRole("button", { name: label }).click();
+          const brief = await devicePanel.locator("textarea").inputValue();
+          assert.match(brief, expected);
+          assert.match(brief, /合成资料|synthetic inputs/);
+          assert.ok(!brief.includes(num));
+        }
         await cloud.locator("#resume").click();
         await cloud.locator("#workspace").waitFor();
         const tab = await c.newPage();
@@ -250,12 +215,20 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
           );
           return cloud.locator("#result").textContent();
         }
-        assert.match(await submit("initialize", doc), /待本人确认/);
+        const preview = await submit("initialize", doc);
+        assert.match(preview, /待本人确认/);
         assert.equal((await snapshot()).tasks.length, 0);
         let review = (await owner()).batches.find(
           (b) => b.state === "pending" && b.source.endsWith(title),
         );
         assert.ok(review);
+        const receipt = review.id.slice(0, 8);
+        assert.ok(preview.includes(receipt));
+        await p.getByRole("button", {name: /刷新助手记录|Refresh assistant/}).click();
+        const summary = p.locator(".assistant-panel .batch-reference code")
+          .filter({hasText: receipt});
+        await summary.waitFor();
+        assert.equal(await summary.count(), 1);
         await owner("dismiss", review.id);
         const first = await submit("routine", doc);
         assert.match(first, /已写入/);
@@ -290,22 +263,28 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
         await item.waitFor({ state: "detached" });
         await cloud.locator("#search button").click();
         await cloud.locator("#login").waitFor();
-        assert.equal(tested.at(-1), 401);
+        assert.equal(results.at(-1).status, 401);
+        assert.ok(results.every((r) => r.sameOrigin && r.private));
+        assert.ok(results.every((r) => [200, 401, 403].includes(r.status)));
+        assert.equal(results.filter((r) => r.status === 403).length, 1);
         console.log(
           "PASS live QA pairing, second tab, initialize, routine write, retry, query, isolation, revoke",
         );
       } finally {
+        gateway?.close();
         await browser.close();
         const h = await owner();
         for (const x of h.batches.filter((r) => r.source.endsWith(title))) {
           if (x.state === "applied") await owner("undo", x.id);
           if (x.state === "pending") await owner("dismiss", x.id);
         }
-        for (const d of await devices())
+        for (const d of await devices()) {
+          assert.equal(d.id, grantId);
           await rpc(db, "assistant_devices", {
             action: "revoke",
             target: d.id,
           });
+        }
         await owner("off");
         assert.equal((await snapshot()).tasks.length, 0);
         assert.equal(await control(), bCount);

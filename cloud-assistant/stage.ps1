@@ -16,6 +16,8 @@ try {
     Copy-Item -LiteralPath qa-portal/netlify.toml -Destination $stage
     pnpm.cmd dlx esbuild@0.27.4 cloud-assistant/portal.mjs --bundle --platform=node --target=node22 --format=esm '--banner:js=import { createRequire as buildRequire } from ''node:module'';const require=buildRequire(import.meta.url);' "--outfile=$stage/lib/portal.mjs"
     if ($LASTEXITCODE) { throw 'Gateway bundle failed' }
+    node.exe tests/assistant-stage.mjs "$stage" | Out-Host
+    if ($LASTEXITCODE) { throw 'Gateway verification failed' }
     Write-Output $stage
 } finally {
     Pop-Location
