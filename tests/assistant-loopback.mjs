@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { Readable } from "node:stream";
+import { qaSite } from "../qa-portal/project.mjs";
 
 const qaHost = "https://fieldwork-qa-assistant.netlify.app";
 const types = {
@@ -48,7 +49,10 @@ async function loadPortal(host) {
 
 export async function openTestGateway(site, cfg, forbidden) {
   const config = JSON.parse(Buffer.from(cfg, "base64url").toString());
-  if (config.environment !== "qa" || config.site !== site)
+  const restricted = site === qaSite;
+  if (restricted
+    ? !config.project || config.environment || config.site
+    : config.environment !== "qa" || config.site !== site)
     throw Error("QA only");
   const headers = Object.fromEntries(
     (await readFile("qa-portal/public/_headers", "utf8"))
@@ -102,7 +106,7 @@ export async function openTestGateway(site, cfg, forbidden) {
         body: Readable.toWeb(req),
         duplex: "half",
       });
-      const r = await portal(request, site, cfg, "production");
+      const r = await portal(request, site, cfg, restricted ? "qa-preview" : "production");
       const body = await r.text();
       if (forbidden.some((s) => body.includes(s))) throw Error("private");
       results.push({

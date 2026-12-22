@@ -2,6 +2,7 @@
 // Never import the admin client, owner tables, or Google credentials here.
 import {
   createHash,
+  createHmac,
   createCipheriv,
   createDecipheriv,
   randomBytes,
@@ -16,6 +17,14 @@ import {
 } from "../lib/server/assistant.ts";
 import { packet } from "../lib/server/assistant-web.ts";
 
+import {
+  qaSite,
+  qaMail,
+  projectPreview,
+  readProject,
+} from "../qa-portal/project.mjs";
+
+export { qaSite };
 const targets = {
   qa: {
     url: "https://mfpaslmieuhdradwvynv.supabase.co",
@@ -50,8 +59,25 @@ const exact = (q, keys) =>
   Object.keys(q).length === keys.length &&
   keys.every((k) => Object.hasOwn(q, k));
 function settings(encoded, siteId, context) {
-  if (!encoded || context !== "production") return;
-  const o = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+  const limited = siteId === qaSite;
+  if (!encoded || context !== (limited ? "qa-preview" : "production")) return;
+  let o = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+  let project;
+  if (limited) {
+    // Preserve the original QA-only account and project binding. A separate
+    // key and cookie format prevent interchange with the legacy deployment.
+    if (
+      !exact(o, ["project", "key", "user", "seal"]) ||
+      !id.test(o.project) || !/^[a-f0-9]{64}$/.test(o.seal)
+    ) return;
+    project = o.project;
+    o = {
+      site: qaSite, environment: "qa", key: o.key, user: o.user,
+      emailHash: sha(qaMail).toString("hex"),
+      seal: createHmac("sha256", bytes(o.seal))
+        .update("fieldwork.qa.paired-preview.v1").digest("hex"),
+    };
+  }
   if (
     !exact(o, ["environment", "site", "key", "user", "emailHash", "seal"]) ||
     !Object.hasOwn(targets, o.environment) ||
@@ -67,6 +93,7 @@ function settings(encoded, siteId, context) {
   return {
     ...o,
     ...t,
+    project,
     seal: bytes(o.seal),
     aad: Buffer.from([cookie, t.origin, o.site, o.user, "v1"].join("|")),
   };
@@ -218,7 +245,7 @@ async function handle(req, cfg) {
         ? reply(429, { error: "limited" })
         : denied();
     }
-    s = credentials(data.session);
+    s = credentials(data.session, cfg.project ? Date.now() + 86_400_000 : undefined);
   } else {
     if (!s) return logout ? reply(200, { state: "logged_out" }, "") : denied();
     if (s.ttl - Date.now() <= 90000) {
@@ -231,7 +258,7 @@ async function handle(req, cfg) {
           error?.status === 0
           ? down()
           : denied();
-      s = { ...credentials(data.session, s.until), grantEnd: s.grantEnd };
+      s = { ...credentials(data.session, s.until), grantEnd: s.grantEnd, queried: s.queried };
       rotated = true;
     }
   }
@@ -287,6 +314,12 @@ async function handle(req, cfg) {
   const send = (status, body) => reply(status, body, encode(cfg, s), seconds);
   const status = {
     ...device,
+    // Even an owner who chooses a broader grant cannot enable unattended
+    // changes through the public QA site.
+    ...(cfg.project ? {
+      projectPreview: true,
+      state: device.state === "routine" ? "review" : device.state,
+    } : {}),
     environment: cfg.environment,
     expires: new Date(
       Math.min(s.until, Date.parse(device.expires)),
@@ -298,6 +331,32 @@ async function handle(req, cfg) {
   if (device.state === "pending")
     return send(403, { error: "approval_required" });
   try {
+    if (cfg.project) {
+      const req = input.request;
+      if (req?.action === "read" && exact(req, ["action", "day"]) &&
+        typeof req.day === "string" && /^\d{4}-\d\d-\d\d$/.test(req.day)) {
+        const result = await readProject(db, cfg.project, req.day);
+        // A QA receipt must follow an actual authenticated query in this
+        // session. Old transcript values alone cannot pass the power-off test.
+        s.queried = Date.now();
+        return send(200, {device: status, result: {
+          ...result, queriedAt: new Date(s.queried).toISOString(),
+        }});
+      }
+      if (status.state === "read") return send(403, {error: "read_only"});
+      if (req?.action !== "preview" || !exact(req, ["action", "title"]))
+        return send(403, {error: "preview_only"});
+      if (!s.queried || s.queried > Date.now() || Date.now() - s.queried > 600_000)
+        return send(409, {error: "query_first"});
+      const plan = await projectPreview(db, cfg.project, [req.title]);
+      const q = deviceProposal({...plan, sourceType: "external"}, "review");
+      const result = await assistant(db, q, true);
+      return send(200, {device: status, result: {
+        state: result.state,
+        receipt: result.batch.slice(0, 8),
+        replayed: result.replayed,
+      }});
+    }
     const q = deviceProposal(input.request, device.state);
     if (q.action !== "read" && cfg.environment === "personal")
       personalPlanOnly(q);

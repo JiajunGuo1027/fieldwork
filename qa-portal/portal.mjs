@@ -1,7 +1,6 @@
 // Only built for the standalone QA site. The main app and the portal share
 // Fieldwork's validator, conflict checks and authenticated database functions.
 import {
-  createHash,
   randomBytes,
   createCipheriv,
   createDecipheriv,
@@ -12,12 +11,11 @@ import {
   AssistantError,
   webProposal,
 } from "../lib/server/assistant.ts";
-import { localInput } from "../lib/calendar.ts";
+import { qaMail as email, qaSite, readProject, projectPreview } from "./project.mjs";
 
-export const site = "c2622738-0408-4dfd-b394-d2c6c5afbfd3";
+export const site = qaSite;
 export const origin = "https://fieldwork-qa-assistant.netlify.app";
 const url = "https://mfpaslmieuhdradwvynv.supabase.co";
-const email = "fieldwork-qa-regression-b@example.test";
 const cookie = "__Host-fw_qa";
 const age = 30 * 60;
 const aad = Buffer.from(origin + "|" + site + "|v1");
@@ -180,41 +178,7 @@ async function handle(req, siteId, settings) {
     typeof input.day === "string" &&
     /^\d{4}-\d\d-\d\d$/.test(input.day)
   ) {
-    const { records } = await assistant(db, { action: "read", day: input.day });
-    const project = records.find(
-      (r) => r.kind === "project" && r.id === cfg.project,
-    );
-    if (!project || project.title !== "海岸观测")
-      return reply(409, { error: "workspace" });
-    const items = records.filter(
-      (r) =>
-        ["task", "milestone"].includes(r.kind) && r.project_id === project.id,
-    );
-    const tasks = items.filter((r) => r.kind === "task");
-    const label = (k) => items.find((r) => r.id === k)?.title;
-    const blocks = records.filter(
-      (r) =>
-        r.kind === "block" &&
-        !r.google_sync &&
-        tasks.some((t) => t.id === r.task_id),
-    );
-    return reply(200, {
-      project: project.title,
-      tasks: tasks.map((t) => ({
-        title: t.title,
-        parent: label(t.parent_id),
-        milestone: label(t.milestone_id),
-        priority: t.priority,
-        due: t.due_at ? localInput(t.due_at).replace("T", " ") : t.due,
-        minutes: t.estimated_minutes,
-        status: t.status,
-      })),
-      blocks: blocks.map((b) => ({
-        title: b.title,
-        start: localInput(b.starts_at),
-        end: localInput(b.ends_at),
-      })),
-    });
+    return reply(200, await readProject(db, cfg.project, input.day));
   }
   // No owner RPC, global search, application of plans, edits, or calendar actions.
   if (
@@ -224,38 +188,10 @@ async function handle(req, siteId, settings) {
     input.titles.length >= 1 &&
     input.titles.length <= 5
   ) {
-    if (
-      input.titles.some(
-        (t) =>
-          typeof t !== "string" ||
-          !t.trim() ||
-          t.length > 80 ||
-          /[\x00-\x1f\x7f<>]/.test(t),
-      )
-    )
-      return invalid();
-    const titles = input.titles.map((t) => t.trim().normalize("NFKC"));
-    if (new Set(titles).size !== titles.length) return invalid();
-    const { records } = await assistant(db, {
-      action: "read",
-      kind: "project",
-    });
-    if (!records.some((r) => r.id === cfg.project && r.title === "海岸观测"))
-      return reply(409, { error: "workspace" });
-    const changes = titles.map((title) => ({
-      kind: "task",
-      key:
-        "portal." +
-        createHash("sha256")
-          .update(cfg.project + "|" + title)
-          .digest("hex"),
-      fields: { title, project_id: cfg.project },
-      certain: true,
-      evidence: "独立 QA 网页提交的模拟任务，仅供本人审核。",
-    }));
+    const plan = await projectPreview(db, cfg.project, input.titles);
     const r = await assistant(
       db,
-      webProposal({ action: "preview", source: "独立 QA · 海岸观测", changes }),
+      webProposal(plan),
       true,
     );
     return reply(200, {
@@ -271,10 +207,12 @@ export async function portal(req, siteId, settings) {
   try {
     return await handle(req, siteId, settings);
   } catch (e) {
+    if (e instanceof AssistantError && e.message === "invalid") return invalid();
     if (
       e instanceof AssistantError &&
       [
         "assistant_off",
+        "workspace",
         "duplicate_task",
         "pending_source",
         "stale_preview",

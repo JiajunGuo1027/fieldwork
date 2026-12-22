@@ -37,7 +37,7 @@ for (const name of allowed) {
   const content = await readFile(file, "utf8");
   assert.ok(!/sb_secret_[\w-]{16,}|GOCSPX-[\w-]{12,}|-----BEGIN [\w ]*PRIVATE KEY-----|sb_publishable_[\w-]{16,}/.test(content));
   if (name.startsWith("public/"))
-    assert.ok(!/supabase\.co|FW_ASSISTANT_|SERVICE_ROLE|\.env\b|access_token|refresh_token/i.test(content));
+    assert.ok(!/supabase\.co|FW_ASSISTANT_|FW_QA_SESSION|SERVICE_ROLE|\.env\b|access_token|refresh_token/i.test(content));
 }
 const guards = await readFile(join(root, "public/_headers"), "utf8");
 for (const directive of [
@@ -95,5 +95,22 @@ for (const [environment, host] of Object.entries(hosts)) {
   assert.equal(await call(hosts[environment === "qa" ? "personal" : "qa"]), 403);
   assert.equal(await call(host), 401);
 }
+const restrictedSite = "c2622738-0408-4dfd-b394-d2c6c5afbfd3";
+// The real QA site must never use the general-purpose credentials.
+assert.equal(await call(hosts.qa, restrictedSite), 403);
+runtime.clear();
+const restricted = {
+  key: "sb_publishable_test", project: randomUUID(), user: randomUUID(),
+  seal: randomBytes(32).toString("hex"),
+};
+const configure = (value) => runtime.set("FW_QA_SESSION",
+  Buffer.from(JSON.stringify(value)).toString("base64url"));
+configure({...restricted, environment: "personal"});
+assert.equal(await call(hosts.qa, restrictedSite), 403);
+configure(restricted);
+assert.equal(await call(hosts.qa), 403);
+assert.equal(await call(hosts.personal, restrictedSite), 403);
+assert.equal(await call("https://preview--fieldwork-qa-assistant.netlify.app", restrictedSite), 403);
+assert.equal(await call(hosts.qa, restrictedSite), 401);
 assert.equal(requests, 0);
-console.log("PASS 9 staging files, headers, bundled Netlify entry, two host and context guards, anonymous denial, no network");
+console.log("PASS 9 staging files, headers, bundled Netlify entry, restricted QA site, host and context guards, anonymous denial, no network");

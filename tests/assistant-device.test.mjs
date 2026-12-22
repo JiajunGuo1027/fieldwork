@@ -49,6 +49,7 @@ test("Cloud assistant • rejects QA on personal import and prevents self-issued
     "QA · 工作区初始化",
     "QA Review 145fdbac",
     "离线验证 · 潮位时标 1214 D",
+    "定时核验 · 观测时标 1214 S",
   ])
     assert.throws(() => personalPlanOnly({ source: text }), /qa_content/);
   assert.doesNotThrow(() =>

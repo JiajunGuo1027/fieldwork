@@ -136,7 +136,7 @@ export function personalPlanOnly(input: unknown) {
       .replace(/\s+/g, "")
       .toLowerCase() ?? "";
   check(
-    !/设备校验|离线验证|潮位时标1214|浮标时标1214|海岸观测|模拟课题·海湾采样|检查传感器数据|核对缺失值|复核潮位曲线|复核浮标编号|核对观测站编号|fieldwork[-_.]?qa|独立qa|模拟(验收|项目|课题|任务)|合成(项目|测试|任务)|@example\.test|mfpaslmieuhdradwvynv|"(?:source|key)":"qa(?:[.·:_-]|review[a-f0-9]{8}|")/.test(
+    !/设备校验|离线验证|定时核验|潮位时标1214|浮标时标1214|海岸观测|模拟课题·海湾采样|检查传感器数据|核对缺失值|复核潮位曲线|复核浮标编号|核对观测站编号|fieldwork[-_.]?qa|独立qa|模拟(验收|项目|课题|任务)|合成(项目|测试|任务)|@example\.test|mfpaslmieuhdradwvynv|"(?:source|key)":"qa(?:[.·:_-]|review[a-f0-9]{8}|")/.test(
       text,
     ),
     "qa_content",

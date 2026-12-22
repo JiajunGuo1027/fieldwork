@@ -38,6 +38,10 @@ const reasons = {
   review_mode: "全部预览",
 };
 const errors = {
+  query_first: "请先查询 QA 项目，核对最新结果后再提交。标题已保留。",
+  preview_only: "独立 QA 站只能提交单项待审预览。",
+  invalid: "请输入一条不超过 80 个字符的模拟任务标题。",
+  workspace: "指定的 QA 项目暂不可用。",
   sign_in: "请由本人接管并登录。请检查账号、密码和会话有效期。",
   assistant_off: "助手访问已关闭。请由本人在主站启用。",
   device_limit: "待授权请求过多，请先在主站核对并关闭不使用的请求。",
@@ -81,12 +85,20 @@ const qa = location.origin === "https://fieldwork-qa-assistant.netlify.app";
 const trustedHost =
   qa || location.origin === "https://fieldwork-assistant.netlify.app";
 el("environment").textContent = qa ? "QA 测试" : "云端助手";
-if (qa) el("email").labels[0].textContent = "QA 邮箱";
+if (qa) {
+  document.title = "Fieldwork QA · 云端助手";
+  el("email").labels[0].textContent = "QA 邮箱";
+  el("login").querySelector("p").textContent =
+    "仅供指定合成账号使用。请由本人接管登录，再到 QA 工作区的 AI 收件箱核对编号。请勿输入个人资料或正式账号。";
+  el("pair").querySelector("p").textContent =
+    "在已登录的 QA 工作区打开「AI 收件箱 → 云端浏览器授权」。请本人核对 8 位编号，选择所需权限后授权。";
+}
 let waiting = false,
   timer,
   next,
   query,
-  code;
+  code,
+  projectPreview = false;
 function message(text = "") {
   el("notice").textContent = text;
   el("notice").hidden = !text;
@@ -169,6 +181,10 @@ async function run(op, quiet = false) {
   }
 }
 function displayAction() {
+  if (projectPreview) {
+    el("submit").textContent = "提交至 QA 待确认";
+    return;
+  }
   el("submit").textContent =
     el("kind").value === "routine" && el("sourceType").value === "conversation"
       ? "按预授权范围执行"
@@ -184,6 +200,25 @@ function status(d) {
   }
   if (code !== d.code) clear();
   code = d.code;
+  if (qa && d.projectPreview && !projectPreview) {
+    projectPreview = true;
+    el("changes").querySelector("h2").textContent = "模拟任务预览";
+    el("changes").querySelector("p").textContent =
+      "仅限本测试项目，最多 1 天。先查询，10 分钟内可提交一条待审，不写入任务或日历。禁止真实资料。";
+    for (const id of ["kind", "sourceType", "term", "days"]) {
+      el(id).hidden = true;
+      el(id).labels[0].hidden = true;
+    }
+    el("kind").value = "preview";
+    el("payload").labels[0].textContent = "模拟任务标题";
+    el("payload").rows = 3;
+    el("payload").maxLength = 80;
+    el("payload").placeholder = "一条测试任务，最多 80 个字符";
+    el("proposal").querySelector("details").hidden = true;
+    el("search").parentElement.querySelector("h2").textContent = "查询 QA 项目";
+    el("search").querySelector("button").textContent = "查询项目和任务";
+    displayAction();
+  }
   el("login").hidden = true;
   el("logout").hidden = false;
   el("pair").hidden = d.state !== "pending";
@@ -238,6 +273,25 @@ function entry(parent, title, info, raw) {
   el(parent).append(li);
 }
 async function lookup(offset = 0) {
+  if (projectPreview) {
+    const data = await request({
+      action: "assistant",
+      request: {action: "read", day: el("day").value},
+    });
+    status(data.device);
+    const r = data.result;
+    el("records").replaceChildren();
+    el("found").textContent = r.project + " · " + r.tasks.length + " 个任务 · 查询于 " + time(r.queriedAt);
+    for (const t of r.tasks) {
+      entry("records", t.title, [
+        t.priority, t.status, t.due && "截止 " + t.due,
+        t.minutes != null ? t.minutes + " 分钟" : "",
+        t.parent ? "父任务 " + t.parent : t.milestone && "里程碑 " + t.milestone,
+      ].filter(Boolean).join(" · "));
+    }
+    for (const b of r.blocks) entry("records", b.title, b.start + " – " + b.end);
+    return;
+  }
   if (!offset)
     query = {
       action: "read",
@@ -326,6 +380,20 @@ el("proposal").onsubmit = (e) => {
   e.preventDefault();
   void run(async () => {
     el("result").hidden = true;
+    if (projectPreview) {
+      const data = await request({
+        action: "assistant",
+        request: { action: "preview", title: el("payload").value },
+      });
+      status(data.device);
+      const r = data.result;
+      el("result").textContent =
+        states[r.state] + " · 回执 " + r.receipt +
+        (r.replayed ? " · 已有回执" : "");
+      el("result").hidden = false;
+      el("payload").value = "";
+      return;
+    }
     let doc;
     try {
       doc = JSON.parse(el("payload").value);

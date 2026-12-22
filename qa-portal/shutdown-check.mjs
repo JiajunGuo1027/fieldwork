@@ -4,6 +4,7 @@ import { withQA } from "./profile.mjs";
 const expected = new Map([
   ["Dot", "离线验证 · 潮位时标 1214 D"],
   ["Work", "离线验证 · 浮标时标 1214 W"],
+  ["Dot scheduled", "定时核验 · 观测时标 1214 S"],
 ]);
 const when = (iso) =>
   new Intl.DateTimeFormat("zh-CN", {
@@ -28,15 +29,18 @@ async function inspect() {
       pending: h.batches.filter((b) => b.state === "pending").length,
     });
     for (const [agent, title] of expected) {
-      const matches = h.batches.filter(
-        (b) =>
-          b.source === "独立 QA · 海岸观测" &&
-          b.plan.some((op) => op.fields?.title === title),
+      const matches = h.batches.filter((b) =>
+        b.plan.some((op) => op.fields?.title === title),
       );
       const m = matches[0],
         op = m?.plan[0];
+      const paired = /^(Dot|Work) · [0-9a-f]{8} · 独立 QA · 海岸观测$/.exec(m?.source);
+      const expectedSource = paired
+        ? paired[1] === agent.split(" ")[0]
+        : !agent.includes("scheduled") && m?.source === "独立 QA · 海岸观测";
       const ok =
         matches.length === 1 &&
+        expectedSource &&
         m.state === "pending" &&
         m.plan.length === 1 &&
         op.kind === "task" &&
@@ -46,6 +50,7 @@ async function inspect() {
       console.log({
         agent,
         validPreview: ok,
+        paired: Boolean(paired),
         matches: matches.length,
         receipt: m?.id.slice(0, 8),
         state: m?.state,
