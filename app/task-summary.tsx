@@ -4,14 +4,14 @@ import type { Translate } from "./research-editor";
 
 export function TaskSummary({
   task: t,
-  projectTitle,
+  parentTitle,
   prereqs,
   archived,
   onOpen,
   l,
 }: {
   task: TaskRecord;
-  projectTitle?: string;
+  parentTitle?: string;
   prereqs: TaskRecord[];
   archived: boolean;
   onOpen: () => void;
@@ -36,7 +36,7 @@ export function TaskSummary({
         </button>
         <small>
           {[
-            projectTitle,
+            parentTitle,
             t.status,
             deadline,
             archived && l("Archived", "已归档"),
@@ -47,8 +47,8 @@ export function TaskSummary({
         {inheritedArchive && (
           <small>
             {l(
-              "Restore the archived ancestor in Research.",
-              "请在研究树中恢复已归档的上级记录。",
+              "Restore the archived parent first.",
+              "请先恢复已归档的上级记录。",
             )}
           </small>
         )}

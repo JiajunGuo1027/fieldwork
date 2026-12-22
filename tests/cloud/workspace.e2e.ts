@@ -138,24 +138,26 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
     await page.getByLabel("邮箱").fill(qa.credentials(who).email);
     await page.getByLabel("密码").fill(qa.credentials(who).password);
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await expect(page.locator("mark")).toHaveText("Private workspace");
+    await expect(page.locator("mark")).toHaveText("QA workspace");
   }
   const nav = (name: string) =>
     page.locator("nav").getByRole("button", { name, exact: true }).click();
   await page.goto("/");
   await login("A");
   await nav("Tasks");
+  await expect(page.locator(".managerRow")).toHaveCount(0);
+  await nav("Research");
   await page
     .getByRole("button", { name: "Toggle completion for Check calibration" })
     .click();
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
   await page.reload();
-  await nav("Tasks");
+  await nav("Research");
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
   await nav("Settings");
   await page.getByRole("button", { name: "Sign out" }).click();
   await login("A");
-  await nav("Tasks");
+  await nav("Research");
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
   await nav("Settings");
   const download = page.waitForEvent("download");
@@ -179,7 +181,7 @@ test("two real cloud accounts, CRUD, reload, new login and portable backup", asy
   });
   await expect.poll(() => snapshot(b), { timeout: 15000 }).toEqual(backup);
   await page.reload();
-  await nav("Tasks");
+  await nav("Research");
   await expect(page.locator(".taskrow .checked")).toHaveCount(1);
   if (process.env.FIELDWORK_SCREENSHOTS) {
     await page.screenshot({

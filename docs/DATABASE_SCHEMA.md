@@ -1,5 +1,7 @@
 # Database schema
 
+The Research and Tasks views share the existing task table. A null `project_id` identifies independent tasks. The parent constraint keeps each subtree under the same project and milestone. Separating the views requires no migration, record transfer or backup format change.
+
 ## Migration 25 · Dot renewal
 
 [20261222000100_dot_renewal.sql](../supabase/migrations/20261222000100_dot_renewal.sql) adds two nullable timestamps on private `fieldwork_ai.devices`. Only an approved Dot routine grant may have `rolling_since`. The existing `assistant_device` RPC accepts an activity action for that enrolled session and records `last_renewed_at` and the new expiry together. The eight-character code is a consistency check in addition to the authenticated session binding. Existing grants stay fixed until explicitly enrolled. No new API grants, credentials or changes to workspace export v4.

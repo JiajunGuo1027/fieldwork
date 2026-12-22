@@ -1,5 +1,9 @@
 # Personal Research & Life Hub 阶段性开发报告
 
+## 2026-12-22 · 任务视图分离
+
+独立任务及子任务归「任务」，项目下的任务和子任务归「研究项目」。Demo 覆盖快速新建、全局搜索和按归属打开。独立 QA 浏览器验证父子任务跨页移动、归档恢复、筛选、刷新后关联和手机布局。测试只操作本轮创建的合成数据，保留已有 QA 记录。无需数据库迁移。
+
 ## 2026-12-22 · 助手发布
 
 [正式主站](https://fieldwork-personal-beta.netlify.app/assistant)保留门禁，[助手入口](https://fieldwork-assistant.netlify.app/)已上线。迁移、备份、隔离和回读见[发布记录](ASSISTANT_RELEASE.md)。首次整理需本人在正式收件箱预览并整体确认。尚未证明米苏能在 Windows 关机后定时写入。

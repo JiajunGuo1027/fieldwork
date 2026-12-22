@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 · Separate task views
+
+- Research shows project tasks and their subtasks. Tasks shows independent tasks and their subtasks, including archived results. Moving a tree or assigning a project opens its destination view.
+- Global search still covers both groups. Today, planning, deadlines, calendar and assistant scope are unchanged.
+
 ## 2026-12-22 · Dot renewal and Calendar worker
 
 - Enabled sliding 30-day access on one explicitly approved Dot pairing. Successful workspace reads renew it. Revocation, fixed-duration devices and manual review rules remain in force.

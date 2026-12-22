@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Flag,
   Folder,
-  Layers3,
   ListChecks,
   Plus,
 } from "lucide-react";
@@ -36,6 +35,7 @@ import ResearchEditor, { type Draft, type Translate } from "./research-editor";
 type Props = {
   initial?: Draft | null;
   mode: "Tasks" | "Research";
+  onNavigate: (mode: "Tasks" | "Research") => void;
   data: Workspace;
   client: Client | null;
   owner: string;
@@ -48,6 +48,7 @@ type Props = {
 };
 export default function ResearchManager({
   mode,
+  onNavigate,
   initial,
   data,
   client,
@@ -74,7 +75,6 @@ export default function ResearchManager({
     [collapsed, setCollapsed] = useState<string[]>([]);
   const [archived, setArchived] = useState(false),
     [query, setQuery] = useState(""),
-    [project, setProject] = useState(""),
     [status, setStatus] = useState(""),
     [priority, setPriority] = useState(""),
     [due, setDue] = useState(""),
@@ -82,6 +82,13 @@ export default function ResearchManager({
     [notice, setNotice] = useState("");
   const active = activeTasks(data),
     activeIds = new Set(active.map((t) => t.id));
+  const filtered = !!(query || status || priority || due);
+  const showTree = research || (!archived && !filtered);
+  const canReorder = research || (showTree && order === "manual");
+  function followTask(projectId: string | null) {
+    const destination = projectId ? "Research" : "Tasks";
+    if (destination !== mode) onNavigate(destination);
+  }
   const today = hkDay();
   function base(title = "") {
     return {
@@ -140,7 +147,7 @@ export default function ResearchManager({
               .filter(Boolean),
           }
         : null;
-    return run(
+    const saved = await run(
       async () => {
         if (task) {
           await client!
@@ -189,6 +196,8 @@ export default function ResearchManager({
         };
       },
     );
+    if (saved && task) followTask(task.project_id);
+    return saved;
   }
   async function action(d: Draft, op: "archive" | "delete" | "complete") {
     const { kind, row } = d;
@@ -355,7 +364,7 @@ export default function ResearchManager({
     };
   }
   function controls(d: Draft) {
-    const rows = research
+    const rows = canReorder
         ? siblings(data, d.kind, d.row.id).filter(
             (x) => archived || !x.archived_at,
           )
@@ -363,7 +372,7 @@ export default function ResearchManager({
       i = rows.findIndex((x) => x.id === d.row.id);
     return (
       <div className="recordActions">
-        {research && (
+        {canReorder && (
           <>
             <span
               draggable={!busy}
@@ -391,26 +400,26 @@ export default function ResearchManager({
             >
               ↓
             </button>
-            {d.kind === "tasks" && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setNotice("");
-                  setMove({
-                    root: d.row,
-                    stamps: Object.fromEntries(
-                      subtree(data.tasks, d.row.id).map((t) => [
-                        t.id,
-                        t.updated_at,
-                      ]),
-                    ),
-                  });
-                }}
-              >
-                {l("Move tree", "移动子树")}
-              </button>
-            )}
           </>
+        )}
+        {d.kind === "tasks" && (
+          <button
+            disabled={busy}
+            onClick={() => {
+              setNotice("");
+              setMove({
+                root: d.row,
+                stamps: Object.fromEntries(
+                  subtree(data.tasks, d.row.id).map((t) => [
+                    t.id,
+                    t.updated_at,
+                  ]),
+                ),
+              });
+            }}
+          >
+            {l("Move tree", "移动子树")}
+          </button>
         )}
         <button disabled={busy} onClick={() => setDraft(d)}>
           {l("Edit", "编辑")}
@@ -452,18 +461,33 @@ export default function ResearchManager({
       </span>
     );
   }
-  const visible = archived ? data.tasks : active;
-  function taskRow(t: TaskRecord, tree: boolean): React.ReactNode {
+  const visible = (archived ? data.tasks : active).filter((task) => {
+    if (research) return !!task.project_id;
+    return !task.project_id && (!archived || !activeIds.has(task.id));
+  });
+  const sortTasks = research || order === "manual" ? manualOrder : taskOrder;
+  const childrenByParent = new Map<string, TaskRecord[]>();
+  if (showTree) {
+    for (const task of visible) {
+      if (!task.parent_id) continue;
+      const siblings = childrenByParent.get(task.parent_id) ?? [];
+      siblings.push(task);
+      childrenByParent.set(task.parent_id, siblings);
+    }
+    for (const children of childrenByParent.values()) children.sort(sortTasks);
+  }
+  function taskRow(t: TaskRecord): React.ReactNode {
     const d: Draft = { kind: "tasks", row: t };
-    const children = tree
-      ? visible.filter((x) => x.parent_id === t.id).sort(manualOrder)
-      : [];
+    const children = childrenByParent.get(t.id) ?? [];
     const prereqs = data.dependencies
       .filter((e) => e.task_id === t.id)
       .map((e) => data.tasks.find((x) => x.id === e.requires_id)!);
     return (
       <div key={t.id} className="taskBranch">
-        <div className="taskrow managerRow" {...(tree ? dragTarget(d) : {})}>
+        <div
+          className="taskrow managerRow"
+          {...(canReorder ? dragTarget(d) : {})}
+        >
           {children.length > 0 && expander("t" + t.id, t.title)}
           <button
             className={"check " + (t.status === "Completed" ? "checked" : "")}
@@ -476,17 +500,17 @@ export default function ResearchManager({
           </button>
           <TaskSummary
             task={t}
-            projectTitle={
-              tree
-                ? undefined
-                : data.projects.find((p) => p.id === t.project_id)?.title
+            parentTitle={
+              !showTree && t.parent_id
+                ? data.tasks.find((p) => p.id === t.parent_id)?.title
+                : undefined
             }
             prereqs={prereqs}
             archived={!activeIds.has(t.id)}
             onOpen={() => setDraft(d)}
             l={l}
           />
-          {tree && (
+          {(research || !archived) && (
             <button
               className="addChild"
               onClick={() =>
@@ -499,9 +523,7 @@ export default function ResearchManager({
           {controls(d)}
         </div>
         {children.length > 0 && !collapsed.includes("t" + t.id) && (
-          <div className="branchChildren">
-            {children.map((child) => taskRow(child, true))}
-          </div>
+          <div className="branchChildren">{children.map(taskRow)}</div>
         )}
       </div>
     );
@@ -536,9 +558,7 @@ export default function ResearchManager({
           {controls({ kind: "milestones", row: m })}
         </div>
         {!collapsed.includes("m" + m.id) && (
-          <div className="branchChildren">
-            {tasks.map((t) => taskRow(t, true))}
-          </div>
+          <div className="branchChildren">{tasks.map(taskRow)}</div>
         )}
       </section>
     );
@@ -596,40 +616,42 @@ export default function ResearchManager({
                 (t) => t.project_id === p.id && !t.milestone_id && !t.parent_id,
               )
               .sort(manualOrder)
-              .map((t) => taskRow(t, true))}
+              .map(taskRow)}
           </>
         )}
       </section>
     );
   }
-  const list = (
-    archived ? data.tasks.filter((t) => !activeIds.has(t.id)) : active
-  )
-    .filter((t) => {
-      const date = t.due ?? (t.due_at ? hkInput(t.due_at).slice(0, 10) : "");
-      return (
-        (!query ||
-          [t.title, t.description, t.notes]
-            .join(" ")
-            .toLowerCase()
-            .includes(query.toLowerCase())) &&
-        (!project || (t.project_id ?? "none") === project) &&
-        (!status || t.status === status) &&
-        (!priority || t.priority === priority) &&
-        (!due ||
-          (due === "none"
-            ? !date
-            : due === "overdue"
-              ? date && date < today && t.status !== "Completed"
-              : due === "today"
-                ? date === today
-                : !!date))
-      );
-    })
-    .sort(order === "manual" ? manualOrder : taskOrder);
-  const standalone = visible
-    .filter((t) => !t.project_id && !t.parent_id)
+  const projects = data.projects
+    .filter((p) => archived || !p.archived_at)
     .sort(manualOrder);
+  // A matching subtask stays reachable when its parent is filtered out.
+  const list = research
+    ? []
+    : visible
+        .filter((t) => {
+          if (showTree) return !t.parent_id;
+          const date =
+            t.due ?? (t.due_at ? hkInput(t.due_at).slice(0, 10) : "");
+          return (
+            (!query ||
+              [t.title, t.description, t.notes]
+                .join(" ")
+                .toLowerCase()
+                .includes(query.toLowerCase())) &&
+            (!status || t.status === status) &&
+            (!priority || t.priority === priority) &&
+            (!due ||
+              (due === "none"
+                ? !date
+                : due === "overdue"
+                  ? date && date < today && t.status !== "Completed"
+                  : due === "today"
+                    ? date === today
+                    : !!date))
+          );
+        })
+        .sort(sortTasks);
   return (
     <div className="researchManager">
       <div className="managementBar">
@@ -665,34 +687,21 @@ export default function ResearchManager({
       {notice && <p role="status">{notice}</p>}
       {research ? (
         <>
-          {data.projects
-            .filter((p) => archived || !p.archived_at)
-            .sort(manualOrder)
-            .map(projectCard)}
-          <section className="card">
-            <header className="cardhead">
-              <h2>
-                <Layers3 />
-                {l("Independent tasks", "独立任务")}
-              </h2>
-              <button className="addChild" onClick={() => setDraft(newTask())}>
-                + {l("Task", "任务")}
-              </button>
-            </header>
-            {standalone.map((t) => taskRow(t, true))}
-            {!standalone.length && (
-              <small>{l("No independent tasks", "暂无独立任务")}</small>
-            )}
-          </section>
+          {projects.map(projectCard)}
+          {!projects.length && (
+            <p className="card">
+              {l("No research projects yet.", "暂无研究项目。")}
+            </p>
+          )}
         </>
       ) : (
         <section className="card">
           <header className="cardhead">
             <h2>
               <ListChecks />
-              {l("Task list", "任务列表")}
+              {l("Independent tasks", "独立任务")}
             </h2>
-            <small>{list.length}</small>
+            <small>{showTree ? visible.length : list.length}</small>
           </header>
           <form
             className="quickCreate"
@@ -722,19 +731,6 @@ export default function ResearchManager({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <select
-              aria-label={l("Filter by project", "按项目筛选")}
-              value={project}
-              onChange={(e) => setProject(e.target.value)}
-            >
-              <option value="">{l("All projects", "全部项目")}</option>
-              <option value="none">{l("No project", "无项目")}</option>
-              {data.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
             <select
               aria-label={l("Filter by status", "按状态筛选")}
               value={status}
@@ -783,9 +779,16 @@ export default function ResearchManager({
               <option value="manual">{l("Display order", "显示顺序")}</option>
             </select>
           </div>
-          {list.map((t) => taskRow(t, false))}
+          {list.map(taskRow)}
           {!list.length && (
-            <p>{l("No matching tasks.", "没有符合条件的任务。")}</p>
+            <p>
+              {filtered || archived
+                ? l("No matching tasks.", "没有符合条件的任务。")
+                : l(
+                    "No independent tasks yet. Project tasks are in Research.",
+                    "暂无独立任务。项目任务可在「研究项目」中查看。",
+                  )}
+            </p>
           )}
         </section>
       )}
@@ -841,9 +844,10 @@ export default function ResearchManager({
                     ),
                   }),
                 )
-              )
+              ) {
                 setMove(null);
-              else
+                followTask(project);
+              } else
                 setNotice(
                   l(
                     "Move failed. Close and reopen the tree to check changes.",

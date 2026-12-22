@@ -1,5 +1,9 @@
 # Architecture and decisions
 
+## Project and independent task views
+
+ResearchManager partitions task rows by project membership after applying archive visibility. Research renders the project and milestone trees. Tasks renders only independent roots and their children, sorting siblings by priority or display order. Search, filters and archive results in Tasks use a flat list so a matching child remains accessible when its parent is hidden. Global search, creation and moves route to the matching view. Planning, prerequisites, the assistant and the calendar continue to use the full workspace.
+
 ## Phase 5A.3 · Delegated browser sessions
 
 The separately approved Dot pairing uses a 720-hour inactivity window. After a successful workspace read the gateway requests renewal under the existing owner lock. The database checks the same authenticated session, approved grant, epoch, access mode, device code, revocation and expiry again. The encrypted cookie follows the returned deadline, capped at 30 days. Status checks, token rotation and writes alone do not renew access. Enrollment is a separate owner-authorized operational change for one identified session. The browser cannot enroll itself. Replacement devices start with a fixed deadline.

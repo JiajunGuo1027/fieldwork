@@ -387,6 +387,7 @@ export default function Dashboard({
               key={page + targetKey}
               initial={targetDraft}
               mode={page}
+              onNavigate={go}
               data={data}
               run={run}
               client={client}
@@ -648,7 +649,7 @@ export default function Dashboard({
                       series: hit.series,
                     });
                   } else {
-                    go(hit.kind === "tasks" ? "Tasks" : "Research");
+                    go(hit.kind === "tasks" && !hit.row.project_id ? "Tasks" : "Research");
                     setTargetDraft(hit);
                   }
                   setTargetKey((k) => k + 1);
@@ -697,7 +698,7 @@ export default function Dashboard({
                 (d) => ({ ...d, tasks: [...d.tasks, task] }),
               );
               if (!saved) return;
-              go("Tasks");
+              go(task.project_id ? "Research" : "Tasks");
               if (
                 (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
                   "value",

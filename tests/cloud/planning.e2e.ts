@@ -90,7 +90,7 @@ test("daily decisions, risk, weekly goals and v4 restore across real QA accounts
     await page.getByLabel("邮箱").fill(qa.credentials("A").email);
     await page.getByLabel("密码").fill(qa.credentials("A").password);
     await btn("登录").click();
-    await expect(page.locator("mark")).toHaveText("Private workspace");
+    await expect(page.locator("mark")).toHaveText("QA workspace");
   }
   const focus = page.getByRole("region", {
       name: "Today’s focus",
@@ -296,6 +296,8 @@ test("daily decisions, risk, weekly goals and v4 restore across real QA accounts
       focus.getByRole("button", { name: "Toggle completion for " + titles[0] }),
     ).toHaveAttribute("aria-pressed", "true");
     await nav("Tasks");
+    await expect(btn("Toggle completion for " + titles[0])).toHaveCount(0);
+    await nav("Research");
     await expect(btn("Toggle completion for " + titles[0])).toHaveAttribute(
       "aria-pressed",
       "true",

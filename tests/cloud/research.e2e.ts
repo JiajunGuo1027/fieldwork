@@ -66,7 +66,7 @@ test("research tree and task list share durable records, protected relationships
     await page.getByLabel("邮箱").fill(qa.credentials("A").email);
     await page.getByLabel("密码").fill(qa.credentials("A").password);
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await expect(page.locator("mark")).toHaveText("Private workspace");
+    await expect(page.locator("mark")).toHaveText("QA workspace");
   };
   async function nav(name: string) {
     const btn = page.locator("nav").getByRole("button", { name, exact: true });
@@ -123,6 +123,7 @@ test("research tree and task list share durable records, protected relationships
     await button("Quick add").click();
     await expect(button(quick)).toBeVisible();
     await nav("Research");
+    await expect(row(quick)).toHaveCount(0);
     await button("Create project").click();
     await title(project);
     await dialog
@@ -220,15 +221,17 @@ test("research tree and task list share durable records, protected relationships
     await expect(page.locator(".metric b").first()).toHaveText("0/3");
     await nav("Tasks");
     await screenshot("02-tasks-desktop.png");
+    await expect(row(quick)).toBeVisible();
+    await expect(row(parent)).toHaveCount(0);
+    await expect(row(child)).toHaveCount(0);
+    await expect(page.getByLabel("Filter by project")).toHaveCount(0);
     await page.getByLabel("Search tasks").fill("repeatability");
     await page.getByLabel("Filter by status").selectOption("Waiting / Blocked");
     await page.getByLabel("Filter by priority").selectOption("P2");
-    await page.getByLabel("Filter by project").selectOption(task.project_id);
     await page.getByLabel("Filter by deadline").selectOption("dated");
-    await expect(page.locator(".managerRow")).toHaveCount(1);
-    await button("Toggle completion for " + child).click();
     await expect(page.locator(".managerRow")).toHaveCount(0);
     await nav("Research");
+    await button("Toggle completion for " + child).click();
     await expect(card.locator(".leafProgress").first()).toHaveText("1/1");
     await page.reload();
     await nav("Research");
@@ -252,6 +255,10 @@ test("research tree and task list share durable records, protected relationships
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(row(child)).toHaveCount(0);
+    await page.getByLabel("Sort tasks").selectOption("manual");
+    await expect(page.locator(".recordTitle").first()).toHaveText(quick);
+    await nav("Research");
     await button(child).click();
     await dialog.getByLabel("Display order · lower first").fill("-5");
     await dialog
@@ -262,12 +269,17 @@ test("research tree and task list share durable records, protected relationships
       .getByRole("button", { name: "Archive", exact: true })
       .click();
     await expect(button(child)).toHaveCount(0);
+    await nav("Tasks");
     await page.getByLabel("Archived tasks").check();
+    await expect(row(child)).toHaveCount(0);
+    await nav("Research");
+    await page.getByLabel("Include archived").check();
     await row(child)
       .getByRole("button", { name: "Restore", exact: true })
       .click();
-    await expect(button(child)).toHaveCount(0);
-    await page.getByLabel("Archived tasks").uncheck();
+    await expect(row(child).getByRole("button", { name: "Archive", exact: true })).toBeVisible();
+    await page.getByLabel("Include archived").uncheck();
+    await expect(row(child)).toBeVisible();
     const backup = await snapshot(a);
     const edited = backup.tasks.find((t: { id: string }) => t.id === task.id);
     expect(edited).toMatchObject({
@@ -278,8 +290,6 @@ test("research tree and task list share durable records, protected relationships
       notes: "Compare three independent trials.",
       reference_links: ["https://example.org/reference"],
     });
-    await page.getByLabel("Sort tasks").selectOption("manual");
-    await expect(page.locator(".recordTitle").first()).toHaveText(child);
 
     expect(
       backup.tasks.find((t: { id: string }) => t.id === task.id).completed_at,

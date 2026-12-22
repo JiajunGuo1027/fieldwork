@@ -60,6 +60,51 @@ test("demo supports inline hierarchy editing without a cloud session", async ({
   await expect(milestone.locator(".managerRow")).toContainText(
     "Collect samples",
   );
+  const nav = (name: string) =>
+    page.locator("nav").getByRole("button", { name, exact: true }).click();
+  const row = (title: string) =>
+    page.locator(".managerRow").filter({
+      has: page.getByRole("button", { name: title, exact: true }),
+    });
+  await row("Collect samples")
+    .getByRole("button", { name: "+ Subtask" })
+    .click();
+  await form.getByLabel("Title", { exact: true }).fill("Check labels");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await nav("Tasks");
+  await expect(row("Collect samples")).toHaveCount(0);
+  await expect(row("Check labels")).toHaveCount(0);
+  await page.getByLabel("Quick task title").fill("Book train tickets");
+  await page.getByRole("button", { name: "Quick add", exact: true }).click();
+  await row("Book train tickets")
+    .getByRole("button", { name: "+ Subtask" })
+    .click();
+  await form.getByLabel("Title", { exact: true }).fill("Check ticket price");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(row("Check ticket price")).toBeVisible();
+  await page.getByLabel("Search tasks").fill("Check");
+  await expect(row("Check ticket price")).toBeVisible();
+  await expect(row("Book train tickets")).toHaveCount(0);
+  await expect(row("Check labels")).toHaveCount(0);
+  await nav("Research");
+  await expect(row("Check labels")).toBeVisible();
+  await expect(row("Book train tickets")).toHaveCount(0);
+  await expect(row("Check ticket price")).toHaveCount(0);
+  await nav("Tasks");
+  await page.keyboard.press("Control+k");
+  await form.getByLabel("Search workspace").fill("Check labels");
+  await form.getByText("Check labels", { exact: true }).click();
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue(
+    "Check labels",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator("h1")).toHaveText("Research");
+  await page.getByRole("button", { name: "New task", exact: true }).click();
+  await form.getByLabel("Task title").fill("Check project assignment");
+  await form.getByLabel("Project", { exact: true }).selectOption({ index: 1 });
+  await form.getByRole("button", { name: "Create task", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("Research");
+  await expect(row("Check project assignment")).toBeVisible();
 });
 
 test("calendar demo saves weekend preferences, supports Chinese dark mode and form-based planning", async ({
