@@ -17,7 +17,7 @@
 | 后续日历规划 | 评估主动选入、透明且有独立映射的任务截止提醒。所有者验收后再安排正式发布。 |
 | 5A · 本机 QA 已验收 | [本机对话读写](PHASE_5A.md)通过，基线 `30e3a03`。 |
 | 5A.2 · 云端 QA 已验收 | [批量导入与审核](PHASE_5A_2.md)在 QA 通过。Work 和 Dot 均可在[独立登录站](ASSISTANT_QA_PORTAL.md)读取合成资料、写入待审任务。关机运行和无人值守仍需独立验证。[正式部署](ASSISTANT_RELEASE.md)与[个人初始化](ASSISTANT_INITIAL_IMPORT.md)各待授权。 |
-| 5A.3 · 入口已上线 | [正式发布](ASSISTANT_RELEASE.md)完成。首批需本人审核，真实云端配对、关机后操作和[无人值守维护](ASSISTANT_RUNBOOK.md)另验。 |
+| 5A.3 · 已上线 | [正式发布](ASSISTANT_RELEASE.md)、首批确认、云端配对及米苏按使用续期已启用。按[运行说明](ASSISTANT_RUNBOOK.md)区分定时访问、实际写入与物理关机实测。 |
 | 5B · 待授权 | 优先复用已获准的连接。依次评估 Gmail、Outlook 与学校租户、现有 Google Calendar、Notion、当前上下文、手动选取的微信内容及指定站点。保留依据，外部文本不能下指令。[来源调研](PHASE_5_PROPOSAL.md) |
 | 5C · 待授权 | 每日与每周规划、增量检查、临时变更重排、必要的提醒。先验证定时工具与批准行为，再决定是否采用独立后台和单独计费的模型。[可行性和估价](PHASE_5A_2_FEASIBILITY.md) |
 | 6 · 移动与可靠性 | PWA、离线读取、设备和跨区域验证。 |

@@ -2,6 +2,8 @@
 
 ## Phase 5A.3 · 云端助手与首次整理
 
+已单独获准长期使用的米苏浏览器每次成功查询工作区后，授权从查询时起有效 30 天。可在 [AI 收件箱](https://fieldwork-personal-beta.netlify.app/assistant)的「云端浏览器授权」随时撤销。新设备仍需本人配对。只更新授权时长，不改变低风险写入和人工审核范围。
+
 2026-12-22 已发布。本人在[私人主站的 AI 收件箱](https://fieldwork-personal-beta.netlify.app/assistant)选择「全部预览」，可直接在「批量整理」选择文件，也可给[独立助手入口](https://fieldwork-assistant.netlify.app/)配对。首次只预览一整批，确认前不会创建任务。请勿将个人资料输入 QA。参见[首次整理](docs/ASSISTANT_INITIAL_IMPORT.md)与[授权和撤销](docs/ASSISTANT_RUNBOOK.md)。
 
 [关机联测与进度](docs/PHASE_5A_3.md) · [部署与回滚](docs/ASSISTANT_RELEASE.md) · [首次整理](docs/ASSISTANT_INITIAL_IMPORT.md) · [来源接入与定时运行](docs/ASSISTANT_RUNBOOK.md)

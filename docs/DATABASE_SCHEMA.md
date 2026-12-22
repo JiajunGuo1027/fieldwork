@@ -1,5 +1,9 @@
 # Database schema
 
+## Migration 25 · Dot renewal
+
+[20261222000100_dot_renewal.sql](../supabase/migrations/20261222000100_dot_renewal.sql) adds two nullable timestamps on private `fieldwork_ai.devices`. Only an approved Dot routine grant may have `rolling_since`. The existing `assistant_device` RPC accepts an activity action for that enrolled session and records `last_renewed_at` and the new expiry together. The eight-character code is a consistency check in addition to the authenticated session binding. Existing grants stay fixed until explicitly enrolled. No new API grants, credentials or changes to workspace export v4.
+
 ## Phase 5A.3 · Migrations 21–24 in QA and production
 
 On 2026-12-22 the production history matched all 24 local versions. All four private assistant tables have owner policies and RLS. All seven public assistant RPCs restrict execution to authenticated callers among the API roles. PostgREST rejected the private schema. New recovery archives must also cover `fieldwork_ai`. The workspace export stays at v4.

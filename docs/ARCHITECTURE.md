@@ -2,6 +2,10 @@
 
 ## Phase 5A.3 · Delegated browser sessions
 
+The separately approved Dot pairing uses a 720-hour inactivity window. After a successful workspace read the gateway requests renewal under the existing owner lock. The database checks the same authenticated session, approved grant, epoch, access mode, device code, revocation and expiry again. The encrypted cookie follows the returned deadline, capped at 30 days. Status checks, token rotation and writes alone do not renew access. Enrollment is a separate owner-authorized operational change for one identified session. The browser cannot enroll itself. Replacement devices start with a fixed deadline.
+
+The Calendar worker explicitly imports Buffer from node:buffer for the UTF-8 snapshot size check, including Deno runtimes without a global Buffer. Calendar selection, write targets and the 15-minute trigger are unchanged.
+
 Deployed 2026-12-22. The owner uses `fieldwork-personal-beta.netlify.app/assistant` behind the team gate. Only the sign-in shell on `fieldwork-assistant.netlify.app` is public. Its function checks both the actual site and exact canonical origin. The deployment permalink can serve a static sign-in shell, but the function rejects that origin. The QA host uses a different sealing key, a fixed synthetic identity and a single project. No mail connector credentials are passed into these applications.
 
 Two origins keep approval commands away from the delegated browser. The private Next site owns review, undo, access mode and explicit pairing. A separately bundled, initially disabled Netlify Function accepts a fixed set of same-origin POSTs. The browser uses Supabase password authentication through a human takeover, followed by a different owner's session approving an eight-character pairing reference. The reference conveys no authority. A name like Dot is a user-selected label, not verified agent identity. No Google server configuration, administrator key or plaintext password is needed for this gateway.

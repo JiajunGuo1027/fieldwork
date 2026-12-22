@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 · Dot renewal and Calendar worker
+
+- Enabled sliding 30-day access on one explicitly approved Dot pairing. Successful workspace reads renew it. Revocation, fixed-duration devices and manual review rules remain in force.
+- Restored the background busy-calendar refresh when the Edge runtime has no global Buffer. Confirmed the scheduled run refreshed both the primary busy calendar and the dedicated sync target.
+
 ## 2026-12-22 · Phase 5A.3 deployed
 
 - Published the private owner inbox and separate paired gateway from `23b3955`. The gateway requires a new browser to get owner approval. The QA gateway limits proposals to a single synthetic project.
