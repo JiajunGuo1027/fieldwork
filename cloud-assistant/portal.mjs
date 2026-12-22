@@ -310,8 +310,8 @@ async function handle(req, cfg) {
   )
     return denied();
   s.grantEnd = Math.min(s.until, Date.parse(device.expires));
-  const seconds = (s.grantEnd - Date.now()) / 1000;
-  const send = (status, body) => reply(status, body, encode(cfg, s), seconds);
+  const send = (status, body) =>
+    reply(status, body, encode(cfg, s), (s.grantEnd - Date.now()) / 1000);
   const status = {
     ...device,
     // Even an owner who chooses a broader grant cannot enable unattended
@@ -361,6 +361,31 @@ async function handle(req, cfg) {
     if (q.action !== "read" && cfg.environment === "personal")
       personalPlanOnly(q);
     const result = await assistant(db, q, true);
+    // Only a successful workspace read counts as activity. No background
+    // keepalive, extension on token rotation, or retry of a committed write.
+    if (
+      q.action === "read" && device.rolling === true &&
+      device.agent === "Dot" && device.state === "routine"
+    ) {
+      const renewed = await db.rpc("assistant_device", {
+        action: "activity",
+        agent_name: device.code,
+      });
+      if (renewed.error)
+        return generic.has(renewed.error.message)
+          ? denied(renewed.error.message)
+          : transient();
+      const next = renewed.data;
+      const now = Date.now();
+      if (
+        !next?.rolling || next.agent !== device.agent ||
+        next.code !== device.code || next.state !== device.state ||
+        !(Date.parse(next.expires) > now)
+      )
+        return denied();
+      s.until = s.grantEnd = Math.min(Date.parse(next.expires), now + life * 1000);
+      status.expires = new Date(s.grantEnd).toISOString();
+    }
     return send(200, { device: status, result });
   } catch (e) {
     if (e instanceof AssistantError) {

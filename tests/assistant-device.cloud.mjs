@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 import { profile, withQA } from "../qa-portal/profile.mjs";
 import { openTestGateway } from "./assistant-loopback.mjs";
@@ -13,6 +14,25 @@ const api = "/.netlify/functions/assistant";
 const id = randomUUID().slice(0, 8),
   title = "设备校验 " + id;
 const root = "docs/screenshots/phase-5a-3/";
+const rolling = process.env.FIELDWORK_QA_ROLLING === "1";
+function enrollRegressionDot(deviceId) {
+  assert.match(deviceId, /^[a-f0-9-]{36}$/);
+  assert.equal(qa.credentials("A").email, "fieldwork-qa-regression-a@example.test");
+  // The gateway cannot opt itself in. Use the operator's QA-only CLI to
+  // shorten this new grant, then observe both server and browser renewal.
+  const sql = `update fieldwork_ai.devices d
+    set rolling_since=clock_timestamp(),expires_at=now()+interval '1 hour'
+    from auth.users u where u.id=d.owner_id and u.email='fieldwork-qa-regression-a@example.test'
+    and d.id='${deviceId}' and d.agent='Dot' and d.access_level='routine'
+    and d.revoked_at is null and d.approved_at>now()-interval '2 minutes'
+    and d.rolling_since is null returning 'opted_in' as result`;
+  const result = execFileSync("pwsh.exe", ["-NoProfile", "-Command",
+    `pnpm.cmd dlx supabase@3.4.0 db query --remote=mfpaslmieuhdradwvynv --yes @'
+${sql.replace(/\s+/g, " ")}
+'@
+exit $LASTEXITCODE`], { windowsHide: true, stdio: "pipe", encoding: "utf8" });
+  assert.ok(result.includes("opted_in"));
+}
 const save =
   process.argv.includes("--pictures") ||
   process.env.FIELDWORK_QA_CAPTURE === "1";
@@ -193,8 +213,22 @@ test("Browser grant • real QA A owner and separate QA device, QA B stays uncha
           document.documentElement.scrollWidth <= 390,
         ));
         await p.setViewportSize({ width: 1260, height: 920 });
+        if (rolling) enrollRegressionDot(row.id);
         await cloud.locator("#resume").click();
         await cloud.locator("#workspace").waitFor();
+        if (rolling) {
+          const expiresIn = async () => (await c.cookies()).find(
+            (x) => x.name === "__Host-fw_gateway",
+          ).expires - Date.now() / 1000;
+          assert.match(await cloud.locator("#expiry").textContent(), /自动续期/);
+          assert.ok(await expiresIn() < 3700);
+          await cloud.locator("#search button").click();
+          await cloud.locator("#found").filter({ hasText: "本页" }).waitFor();
+          assert.ok(await expiresIn() > 29 * 86400);
+          const renewed = (await devices()).find((d) => d.id === row.id);
+          assert.ok(Date.parse(renewed.expires) > Date.now() + 29 * 86400000);
+          console.log("PASS QA active read extends owner deadline and sealed browser cookie");
+        }
         const tab = await c.newPage();
         await tab.goto(host);
         await tab.locator("#workspace").waitFor({ timeout: 12000 });

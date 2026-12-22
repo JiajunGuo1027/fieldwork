@@ -228,6 +228,53 @@ test("Cloud assistant • versioned SQL using distinct Auth session ids", async 
       await assert.rejects(control(), /owner_only/);
     },
   );
+  await t.test("Only an enrolled live Dot session can roll its own deadline", async () => {
+    const enrolled = await pend();
+    const code = enrolled.id.slice(0, 8);
+    await list("approve", enrolled.id, "routine", 30);
+    await use(a, enrolled.sid);
+    assert.equal((await device()).rolling, false);
+    await assert.rejects(device("activity", code), /device_inactive/);
+    await assert.rejects(
+      sql.exec("update fieldwork_ai.devices set rolling_since=now()"),
+      /permission denied/,
+    );
+    await sql.exec("reset role");
+    await sql.query(
+      "update fieldwork_ai.devices set rolling_since=clock_timestamp(),expires_at=now()+interval '1 hour' where id=$1",
+      [enrolled.id],
+    );
+    await use(b, other);
+    await assert.rejects(device("activity", code), /device_inactive/);
+    await use(a, owner);
+    await assert.rejects(device("activity", code), /device_inactive/);
+    await use(a, enrolled.sid);
+    const before = await device();
+    assert.equal(before.rolling, true);
+    await assert.rejects(device("activity", "wrong"), /device_inactive/);
+    assert.equal((await device()).expires, before.expires);
+    const updated = await device("activity", code);
+    assert.equal(updated.state, "routine");
+    assert.ok(Date.parse(updated.expires) - Date.parse(before.expires) > 29 * 86400000);
+    assert.ok(Math.abs(Date.parse(updated.expires) - Date.now() - 30 * 86400000) < 5000);
+    await assert.rejects(control("auto"), /owner_only/);
+    const risky = await call(batch([task("renewed", { title: "review", status: "Completed" })]));
+    assert.equal(risky.state, "pending");
+    await use(a, owner);
+    await control("dismiss", risky.batch);
+    await list("revoke", enrolled.id);
+    await use(a, enrolled.sid);
+    await assert.rejects(device("activity", code), /device_inactive/);
+    await assert.rejects(rows(), /device_inactive/);
+    const replacement = await pend();
+    await list("approve", replacement.id, "routine", 30);
+    await use(a, replacement.sid);
+    assert.equal((await device()).rolling, false);
+    await sql.exec("reset role");
+    await sql.query("update fieldwork_ai.devices set rolling_since=clock_timestamp(), expires_at=now() where id=$1", [replacement.id]);
+    await sql.exec("set role authenticated");
+    await assert.rejects(device("activity", replacement.id.slice(0, 8)), /device_inactive/);
+  });
   const d = await pend();
   await list("approve", d.id, "routine", 7);
   await use(a, d.sid);

@@ -245,7 +245,9 @@ function status(d) {
   }
   el("access").textContent = d.agent + " · " + levels[d.state] + " · " + code;
   el("expiry").textContent =
-    "授权最晚到 " + time(d.expires) + "，可随时在主站撤销。";
+    (d.rolling && !d.projectPreview
+      ? "长期授权 · 成功查询后自动续期 30 天。若不再查询，有效至 "
+      : "授权最晚到 ") + time(d.expires) + "，可随时在主站撤销。";
   el("changes").hidden = d.state === "read";
   el("read").hidden = d.state !== "read";
   if (
