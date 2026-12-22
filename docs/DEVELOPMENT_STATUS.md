@@ -1,5 +1,9 @@
 # Personal Research & Life Hub 阶段性开发报告
 
+## 2026-12-22 · 助手发布
+
+[正式主站](https://fieldwork-personal-beta.netlify.app/assistant)保留门禁，[助手入口](https://fieldwork-assistant.netlify.app/)已上线。迁移、备份、隔离和回读见[发布记录](ASSISTANT_RELEASE.md)。首次整理需本人在正式收件箱预览并整体确认。尚未证明米苏能在 Windows 关机后定时写入。
+
 ## 2026-12-14 · Phase 5A.3 发布准备
 
 以 `a2a2dcd` 为基线。独立浏览器授权在真实 QA A 完成，QA B 为[关机联测](PHASE_5A_3.md)保留。拟发布的入口尚未托管。正式库完成加密备份和四项迁移预演，生产迁移、主站发布、独立登录入口与本人首次批次分别待授权。不得把 QA 浏览器成功记为正式使用或定时运行通过。

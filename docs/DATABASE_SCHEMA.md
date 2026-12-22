@@ -1,6 +1,8 @@
 # Database schema
 
-## Phase 5A.3 · Migration 24 in QA
+## Phase 5A.3 · Migrations 21–24 in QA and production
+
+On 2026-12-22 the production history matched all 24 local versions. All four private assistant tables have owner policies and RLS. All seven public assistant RPCs restrict execution to authenticated callers among the API roles. PostgREST rejected the private schema. New recovery archives must also cover `fieldwork_ai`. The workspace export stays at v4.
 
 [20261214000100_assistant_devices.sql](../supabase/migrations/20261214000100_assistant_devices.sql) is additive to 21–23. Private `fieldwork_ai.devices` stores owner, id, agent label, hashed Supabase session ID, access epoch, requested/approved/expiry/revocation timestamps and a pending/read/review/routine state. No password, bearer token or OAuth material enters these rows or ordinary workspace backups. RLS is enabled with no direct table grants. Narrow functions check `auth.uid()` and `auth.sessions` with a fixed search path. Rejected and expired sessions remain identifiable as delegates.
 

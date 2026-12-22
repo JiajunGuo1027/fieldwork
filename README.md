@@ -2,7 +2,7 @@
 
 ## Phase 5A.3 · 云端助手与首次整理
 
-在私人主站的「AI 收件箱」管理独立浏览器的只读、提议、低风险自动写入权限。首次导入始终先审一整批，随后才可选择自动维护。代码处于 QA 验证阶段，正式站仍为 v0.3.0。请勿将个人数据输入 QA。
+2026-12-22 已发布。本人在[私人主站的 AI 收件箱](https://fieldwork-personal-beta.netlify.app/assistant)选择「全部预览」，可直接在「批量整理」选择文件，也可给[独立助手入口](https://fieldwork-assistant.netlify.app/)配对。首次只预览一整批，确认前不会创建任务。请勿将个人资料输入 QA。参见[首次整理](docs/ASSISTANT_INITIAL_IMPORT.md)与[授权和撤销](docs/ASSISTANT_RUNBOOK.md)。
 
 [关机联测与进度](docs/PHASE_5A_3.md) · [部署与回滚](docs/ASSISTANT_RELEASE.md) · [首次整理](docs/ASSISTANT_INITIAL_IMPORT.md) · [来源接入与定时运行](docs/ASSISTANT_RUNBOOK.md)
 

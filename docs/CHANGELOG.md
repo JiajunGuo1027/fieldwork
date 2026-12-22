@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 · Phase 5A.3 deployed
+
+- Published the private owner inbox and separate paired gateway from `23b3955`. The gateway requires a new browser to get owner approval. The QA gateway limits proposals to a single synthetic project.
+- Applied migrations 21–24 with no seed data. Verified the v4 snapshot, Calendar binding and event mappings against the protected backup. Personal import and scheduled writes remain separate owner decisions.
+
 ## Unreleased · Phase 5A.3 · 2026-12-14
 
 - Added opt-in browser grants, one-time owner pairing, three permission levels, per-session revocation and conservative write limits in QA migration 24.
