@@ -1,5 +1,9 @@
 # Architecture and decisions
 
+## Assistant task order
+
+The assistant submits an ordered list. Applying or approving a plan holds the owner's transaction lock. Each new task gets its sibling position before the database records the undo hash. Assistant reads sort the returned task projection after computing the workspace fingerprint. This keeps open previews valid across the function upgrade and preserves the original workspace snapshot and backup format.
+
 ## Project and independent task views
 
 ResearchManager partitions task rows by project membership after applying archive visibility. Research renders the project and milestone trees. Tasks renders only independent roots and their children, sorting siblings by priority or display order. Search, filters and archive results in Tasks use a flat list so a matching child remains accessible when its parent is hidden. Global search, creation and moves route to the matching view. Planning, prerequisites, the assistant and the calendar continue to use the full workspace.

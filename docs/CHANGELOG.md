@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 · Assistant task order
+
+- New project tasks and subtasks follow the submitted sequence within each sibling group, even when the database assigns identical timestamps. Assistant reads reflect that sequence and subsequent manual moves. Existing rows keep their saved positions.
+
 ## 2026-12-22 · Separate task views
 
 - Research shows project tasks and their subtasks. Tasks shows independent tasks and their subtasks, including archived results. Moving a tree or assigning a project opens its destination view.

@@ -140,6 +140,79 @@ test("Assistant • authenticated RPC and real graph/calendar migrations", async
   await assert.rejects(split(blocked.batch), /uncertain_reference/);
   await owner("dismiss", blocked.batch);
   assert.equal((await read()).records.length, 0);
+  await t.test(
+    "project and milestone tasks append in plan order without reordering earlier siblings",
+    async () => {
+      const p = randomUUID(),
+        m = randomUUID(),
+        [left, right] = [randomUUID(), randomUUID()];
+      await sql.query("insert into projects(id,title) values ($1,'QA order')", [
+        p,
+      ]);
+      await sql.query(
+        "insert into milestones(id,title,project_id) values ($1,'QA section',$2)",
+        [m, p],
+      );
+      await sql.query(
+        `insert into tasks(id,project_id,title,sort_order)
+      values ($1,$3,'second',8),($2,$3,'first',3)`,
+        [left, right, p],
+      );
+      const create = (key, fields) =>
+        op("task", key, { title: key, project_id: p, ...fields });
+      const batch = request("order.batch", [
+        create("A"),
+        create("sectionA", { milestone_id: m }),
+        create("B"),
+        create("sectionB", { milestone_id: m }),
+        create("C"),
+        create("partA", { parent_id: "$A" }),
+        create("partB", { parent_id: "$A" }),
+      ]);
+      const submitted = await call(batch);
+      assert.equal(submitted.state, "applied");
+      assert.equal((await call(batch)).replayed, true);
+      const positions = async () =>
+        Object.fromEntries(
+          (await snapshot()).tasks.map((t) => [t.title, t.sort_order]),
+        );
+      const expected = {
+        first: 3,
+        second: 8,
+        A: 9,
+        B: 10,
+        C: 11,
+        sectionA: 1,
+        sectionB: 2,
+        partA: 1,
+        partB: 2,
+      };
+      assert.deepEqual(await positions(), expected);
+      const updated = await call(
+        request("order.patch", [
+          patch(await row(submitted.items[0].id), "A.priority", {
+            priority: "P1",
+          }),
+          create("D"),
+        ]),
+      );
+      assert.equal(updated.state, "applied");
+      assert.deepEqual(await positions(), { ...expected, D: 12 });
+      assert.deepEqual(
+        (await read()).records
+          .filter((t) => t.kind === "task" && !t.milestone_id && !t.parent_id)
+          .map((t) => t.title),
+        ["first", "second", "A", "B", "C", "D"],
+      );
+      await owner("undo", updated.batch);
+      assert.deepEqual(await positions(), expected);
+      // The separate update changed the original row version. Retain stale-undo protection.
+      await assert.rejects(owner("undo", submitted.batch), /undo_changed/);
+      await sql.query("delete from tasks where project_id=$1", [p]);
+      await sql.query("delete from milestones where id=$1", [m]);
+      await sql.query("delete from projects where id=$1", [p]);
+    },
+  );
   const bulk = request("first", [
     op("project", "p", { title: "合成项目" }),
     op("milestone", "m", { title: "计划", project_id: "$p" }),

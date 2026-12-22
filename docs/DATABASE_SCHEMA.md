@@ -2,6 +2,10 @@
 
 The Research and Tasks views share the existing task table. A null `project_id` identifies independent tasks. The parent constraint keeps each subtree under the same project and milestone. Separating the views requires no migration, record transfer or backup format change.
 
+## Migration 26 · Assistant task order
+
+`20261222000200_assistant_task_order.sql` replaces two invoker functions without changing grants. For inserts only, `fieldwork_ai.edit` appends to the maximum `sort_order` within the same owner, project, milestone and parent, comparing nullable IDs with null-safe equality. Archived siblings count as in `reorder_research`. An exhausted integer range aborts the batch. Edits retain their position. The device check in `public.assistant_context` still precedes access. The returned sibling order uses position, creation time and ID. No existing row is rewritten.
+
 ## Migration 25 · Dot renewal
 
 [20261222000100_dot_renewal.sql](../supabase/migrations/20261222000100_dot_renewal.sql) adds two nullable timestamps on private `fieldwork_ai.devices`. Only an approved Dot routine grant may have `rolling_since`. The existing `assistant_device` RPC accepts an activity action for that enrolled session and records `last_renewed_at` and the new expiry together. The eight-character code is a consistency check in addition to the authenticated session binding. Existing grants stay fixed until explicitly enrolled. No new API grants, credentials or changes to workspace export v4.
