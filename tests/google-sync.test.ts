@@ -118,6 +118,32 @@ it("paginates read-only scopes and selected calendars, retaining moved instances
   );
 });
 
+it("commits the busy calendar snapshot without a global Buffer and enforces the UTF-8 byte limit", async () => {
+  const { commits, errors, store } = fixture();
+  const snapshot = (summary: string) =>
+    refreshGoogleCalendar(store, "synthetic", "g", {
+      now,
+      fetch: async (url) => {
+        const items = url.toString().includes("calendarList")
+          ? [{ ...calendar, summary }]
+          : [];
+        // Keep Node's own Buffer-dependent response parser out of this test.
+        return { ok: true, json: async () => ({ items }) } as Response;
+      },
+    });
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "Buffer");
+  try {
+    Reflect.deleteProperty(globalThis, "Buffer");
+    await snapshot("合成日历");
+    await assert.rejects(snapshot("日".repeat(1_200_000)), /calendar_limit/);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, "Buffer", descriptor);
+  }
+  assert.equal(commits.length, 1);
+  assert.equal(commits[0][2][0].name, "合成日历");
+  assert.deepEqual(errors, ["calendar_limit"]);
+});
+
 it("retries transient quota or network failures and leaves selection opt-in", async () => {
   const { commits, store } = fixture([]);
   let tries = 0;

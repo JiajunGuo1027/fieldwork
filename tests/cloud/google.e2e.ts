@@ -144,7 +144,7 @@ test("real QA login with synthetic Google responses: read-only views, selection,
   await page.getByLabel("邮箱").fill(qa.credentials("A").email);
   await page.getByLabel("密码").fill(qa.credentials("A").password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(page.locator("mark")).toHaveText("Private workspace");
+  await expect(page.locator("mark")).toHaveText("QA workspace");
   await nav("Settings");
   const integration = page.getByRole("region", { name: "Integrations" });
   await expect(integration.getByText("calendar-qa@example.test")).toBeVisible();
